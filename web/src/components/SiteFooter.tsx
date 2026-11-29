@@ -25,6 +25,7 @@ export async function SiteFooter() {
             {(
               [
                 ['/roadmap', t('roadmap')],
+                ['/tutorials', t('tutorials')],
                 ['/guide', t('guide')],
                 ['/about', t('about')],
                 ['/resources', t('resources')],

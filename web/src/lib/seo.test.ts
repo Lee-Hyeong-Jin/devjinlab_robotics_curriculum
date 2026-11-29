@@ -222,3 +222,23 @@ describe('composeTitle', () => {
     expect(composeTitle(long, 'Robotics Tutorial', 'Learn Robotics')).toBe(long)
   })
 })
+
+describe('indexNowKey (ADR 0021)', () => {
+  it('is the configured key, or nothing when it is missing or malformed', async () => {
+    const { indexNowKey } = await import('./seo')
+    const before = process.env.RC_INDEXNOW_KEY
+    try {
+      delete process.env.RC_INDEXNOW_KEY
+      expect(indexNowKey()).toBeNull()
+      process.env.RC_INDEXNOW_KEY = ' 0123456789abcdef0123456789abcdef '
+      expect(indexNowKey()).toBe('0123456789abcdef0123456789abcdef')
+      for (const bad of ['short', 'has spaces in it', '../../etc/passwd', 'x'.repeat(129)]) {
+        process.env.RC_INDEXNOW_KEY = bad
+        expect(indexNowKey(), bad).toBeNull()
+      }
+    } finally {
+      if (before === undefined) delete process.env.RC_INDEXNOW_KEY
+      else process.env.RC_INDEXNOW_KEY = before
+    }
+  })
+})

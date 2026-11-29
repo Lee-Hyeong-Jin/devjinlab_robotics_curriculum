@@ -334,10 +334,27 @@ SMTP 를 설정하지 않은 서버는 인증 링크를 **보낼 수 없다**. �
    curl -s https://<주소>/ | grep -o '<meta name="[a-z-]*site-verification"[^>]*>'   # 넣은 토큰이 보여야 한다
    ```
 
-   확인이 끝나면 두 도구 모두에 `https://<주소>/sitemap.xml` 을 제출한다. 사이트맵은 한국어 주소와
-   영어 주소(`?lang=en`)를 각각 싣는다. 영어 색인을 앞당기려면 Search Console 의
-   URL 검사에서 `https://<주소>/?lang=en` 과 `https://<주소>/guide?lang=en` 의 색인을 직접 요청한다. 토큰은 비밀이 아니다
+   확인이 끝나면 두 도구 모두에 `https://<주소>/sitemap.xml` 을 제출한다. 사이트맵은 영어 주소(기본,
+   매개변수 없음)와 한국어 주소(`?lang=ko`)를 각각 싣는다(ADR 0018). 색인을 앞당기려면 Search Console 의
+   URL 검사에서 `https://<주소>/`, `https://<주소>/tutorials`, `https://<주소>/guide` 와 각각의
+   `?lang=ko` 주소의 색인을 직접 요청한다. 네이버 서치어드바이저에서는 "요청 → 웹 페이지 수집"에
+   `?lang=ko` 주소를 넣는다. 토큰은 비밀이 아니다
    (페이지 소스에 그대로 나간다). 값을 비우면 태그가 사라지고, 그러면 소유 확인도 풀린다.
+4-A. **바뀐 주소를 알린다(IndexNow, 선택, ADR 0021).** `.env` 에 `RC_INDEXNOW_KEY` 를 넣으면
+   (`openssl rand -hex 16` 으로 만든다) 웹이 `/indexnow-key.txt` 로 키를 내보내고, 배포 스크립트가
+   배포에 성공할 때마다 사이트맵의 주소를 네이버·Bing·Yandex 에 알린다. Google 은 IndexNow 를 받지
+   않으므로 위 4번(Search Console)이 따로 필요하다.
+
+   ```bash
+   curl -s https://<주소>/indexnow-key.txt                      # 넣은 키가 보여야 한다
+   RC_INDEXNOW_KEY=<키> python3 scripts/ops/indexnow.py --base-url https://<주소> --dry-run
+   grep indexnow deploy.log | tail -3                           # 배포 뒤: "indexnow: announced"
+   ```
+
+   **순위에 대해.** 여기까지가 사이트가 할 수 있는 일이다(색인 허용, 제목·설명, 구조화 데이터,
+   사이트맵, 내부 링크, 알림). 특정 검색어의 순위는 검색 엔진이 정하며, 주로 다른 사이트가 이 사이트를
+   얼마나 링크하는지와 시간이 좌우한다. Search Console 의 "실적" 보고서에서 검색어별 노출·순위를 본다.
+
 5. **공유 미리보기 확인.** 카카오톡·슬랙 등은 링크를 한 번 긁으면 결과를 캐시한다. 제목·설명·
    이미지(`/og-image.png`)를 바꾼 뒤 미리보기가 그대로면 각 서비스의 캐시 초기화 도구를 쓴다
    (카카오: 공유 디버거의 캐시 초기화).

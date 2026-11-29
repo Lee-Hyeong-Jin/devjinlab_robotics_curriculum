@@ -192,6 +192,10 @@ services:
       # of the meta tag each one asks for). Empty = no tag.
       RC_GOOGLE_SITE_VERIFICATION: ${RC_GOOGLE_SITE_VERIFICATION:-}
       RC_NAVER_SITE_VERIFICATION: ${RC_NAVER_SITE_VERIFICATION:-}
+      # IndexNow key (8-128 letters, digits or dashes; make one with `openssl rand -hex 16`).
+      # Set: /indexnow-key.txt serves it and a deploy announces the sitemap's addresses to
+      # the search engines that take IndexNow (Bing, Naver, Yandex). Empty = neither happens.
+      RC_INDEXNOW_KEY: ${RC_INDEXNOW_KEY:-}
       PORT: "3000"
       HOSTNAME: 0.0.0.0
     ports:
