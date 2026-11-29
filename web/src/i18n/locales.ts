@@ -25,6 +25,23 @@ export const LOCALE_COOKIE = 'NEXT_LOCALE'
  */
 export const LOCALE_PARAM = 'lang'
 
+/**
+ * Where an address that pins the default language should lead: the same address without the
+ * pin, or `null` when it pins nothing or another language.
+ *
+ * `/?lang=en` was the address of the English page while Korean was the default, and it is the
+ * address search engines indexed and other sites linked to. It now shows the same page as `/`.
+ * A canonical tag only hints at that; a permanent redirect states it, and moves the old
+ * address's standing to the new one (ADR 0018, amendment of 2026-11-29).
+ */
+export function withoutDefaultLocalePin(pathname: string, search: string): string | null {
+  const params = new URLSearchParams(search)
+  if (params.get(LOCALE_PARAM) !== DEFAULT_LOCALE) return null
+  params.delete(LOCALE_PARAM)
+  const rest = params.toString()
+  return rest ? `${pathname}?${rest}` : pathname
+}
+
 export function isLocale(value: string | undefined | null): value is Locale {
   return !!value && (LOCALES as readonly string[]).includes(value)
 }

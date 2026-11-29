@@ -142,8 +142,25 @@ announce() {
   fi
 }
 
+# Look at the live site the way a crawler does (scripts/ops/seo_audit.py) and say so in the
+# log. It does not roll the deploy back: a page that is up but mis-tagged is for a person to
+# judge, and the log line is what the regression checklist tells them to read.
+audit() {
+  local base
+  base="$(docker compose -p "$PROJECT" exec -T web printenv RC_PUBLIC_URL 2>/dev/null || true)"
+  if [ -z "$base" ]; then
+    return 0
+  fi
+  if python3 scripts/ops/seo_audit.py --base-url "$base" >"$DEPLOY_DIR/seo-audit.log" 2>&1; then
+    log "seo audit: ok"
+  else
+    log "seo audit: FAILED - see seo-audit.log ($(grep -c '^FAIL' "$DEPLOY_DIR/seo-audit.log") problem(s))"
+  fi
+}
+
 if bring_up && healthy; then
   log "deployed ${target:0:7}"
+  audit || true
   announce || true
   exit 0
 fi

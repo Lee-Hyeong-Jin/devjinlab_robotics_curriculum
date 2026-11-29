@@ -38,3 +38,22 @@ describe('isLocale', () => {
     expect(isLocale(undefined)).toBe(false)
   })
 })
+
+describe('withoutDefaultLocalePin (ADR 0018 amendment)', () => {
+  it('drops ?lang=en and keeps everything else of the address', async () => {
+    const { withoutDefaultLocalePin } = await import('./locales')
+    expect(withoutDefaultLocalePin('/', '?lang=en')).toBe('/')
+    expect(withoutDefaultLocalePin('/guide', '?lang=en')).toBe('/guide')
+    expect(withoutDefaultLocalePin('/roadmap', '?course=robotics-research&lang=en')).toBe(
+      '/roadmap?course=robotics-research',
+    )
+    expect(withoutDefaultLocalePin('/modules/m1/l1', '?lang=en&x=1')).toBe('/modules/m1/l1?x=1')
+  })
+
+  it('leaves an address alone when it pins Korean, nothing, or something unknown', async () => {
+    const { withoutDefaultLocalePin } = await import('./locales')
+    for (const search of ['', '?lang=ko', '?lang=fr', '?lang=EN', '?language=en', '?q=lang%3Den']) {
+      expect(withoutDefaultLocalePin('/guide', search), search).toBeNull()
+    }
+  })
+})

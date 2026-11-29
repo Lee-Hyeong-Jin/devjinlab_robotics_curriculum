@@ -1,6 +1,6 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 
-import { LOCALE_COOKIE, LOCALE_PARAM, isLocale } from '@/i18n/locales'
+import { LOCALE_COOKIE, LOCALE_PARAM, isLocale, withoutDefaultLocalePin } from '@/i18n/locales'
 import { CURRENT_PATH_HEADER } from '@/lib/api/client'
 import {
   adminForbidden,
@@ -93,6 +93,12 @@ function reportPageView(request: NextRequest, response: NextResponse, event: Nex
 
 /** Missing content answers 404 and the `/lessons/{id}` shortcut 308 (`lib/content-status.ts`). */
 async function respond(request: NextRequest, headers: Headers): Promise<NextResponse> {
+  // The retired address of the English page (`?lang=en`) moves permanently to the address that
+  // is canonical now. Page loads only: a form post or a data request is left alone.
+  if (isDocumentRequest(request.method, request.headers)) {
+    const target = withoutDefaultLocalePin(request.nextUrl.pathname, request.nextUrl.search)
+    if (target !== null) return NextResponse.redirect(new URL(target, request.nextUrl), 308)
+  }
   const target = contentTarget(request.nextUrl.pathname)
   if (target && isDocumentRequest(request.method, request.headers)) {
     const verdict = await contentVerdict(target, request.headers.get('cookie'))
