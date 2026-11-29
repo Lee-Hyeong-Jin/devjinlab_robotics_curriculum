@@ -237,7 +237,8 @@
     "notReviewed": "This lesson has not yet been reviewed by a domain expert.",
     "howWritten": "How this course is written",
     "expectedResult": "Expected result (try it first, then open)",
-    "ifThisFailed": "If this failed"
+    "ifThisFailed": "If this failed",
+    "lastUpdated": "Last updated"
   },
   "resources": {
     "title": "Resources",

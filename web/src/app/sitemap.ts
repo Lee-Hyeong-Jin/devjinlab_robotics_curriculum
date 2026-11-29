@@ -1,9 +1,9 @@
 import type { MetadataRoute } from 'next'
 
 import { defaultCourseId, publicContentEnabled } from '@/lib/api/config'
-import { getCourse, getCourses } from '@/lib/api/queries'
+import { getContentDates, getCourse, getCourses } from '@/lib/api/queries'
 import { LOCALES } from '@/i18n/locales'
-import { languageAlternates } from '@/lib/seo'
+import { languageAlternates, xmlEscape } from '@/lib/seo'
 
 /** Static pages worth listing, most important first. */
 const ROOTS = ['/', '/roadmap', '/tutorials', '/guide', '/about', '/resources'] as const
@@ -25,7 +25,6 @@ export const dynamic = 'force-dynamic'
  * `/modules/{module}/{lesson}` form, not the `/lessons/{id}` shortcut, so a crawler is not
  * handed two addresses for one page.
  */
-type Entry = MetadataRoute.Sitemap[number]
 
 /**
  * One `<url>` per language version of a page, each carrying the full set of alternates.
@@ -34,40 +33,55 @@ type Entry = MetadataRoute.Sitemap[number]
  * to be discovered second-hand. Search engines ask for every language version to be listed
  * in its own right, with the same `hreflang` set on each.
  */
-function versions(
-  path: string,
-  changeFrequency: Entry['changeFrequency'],
-  priority: number,
-): MetadataRoute.Sitemap {
-  const languages = languageAlternates(path)
+function versions(path: string, lastModified?: string | null): MetadataRoute.Sitemap {
+  const plain = languageAlternates(path)
+  // The framework writes these strings into the XML as they are. An address with two query
+  // parameters (`?course=x&lang=ko`) therefore has to arrive escaped, or the whole file is
+  // not well-formed XML and a search engine may refuse all of it.
+  const languages = Object.fromEntries(
+    Object.entries(plain).map(([locale, url]) => [locale, xmlEscape(url)]),
+  )
   const urls = [...new Set(LOCALES.map((locale) => languages[locale]))].filter(
     (url): url is string => typeof url === 'string',
   )
-  return urls.map((url) => ({ url, changeFrequency, priority, alternates: { languages } }))
+  // `lastmod` only when the deployment knows it (ADR 0022). No `changefreq` or `priority`:
+  // search engines ignore both, and a guessed value is noise.
+  return urls.map((url) => ({
+    url,
+    ...(lastModified ? { lastModified } : {}),
+    alternates: { languages },
+  }))
 }
+
+/** Pages built from the whole curriculum change whenever any of it does. */
+const CURRICULUM_WIDE: ReadonlySet<string> = new Set(['/', '/roadmap', '/tutorials', '/resources'])
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!publicContentEnabled()) return []
 
-  const courses = await getCourses()
+  const [courses, dates] = await Promise.all([getCourses(), getContentDates()])
   const entries: MetadataRoute.Sitemap = ROOTS.flatMap((path) =>
-    versions(path, 'weekly', path === '/' ? 1 : 0.9),
+    versions(path, CURRICULUM_WIDE.has(path) ? dates.latest : null),
   )
 
   for (const summary of courses) {
     // The default course is the bare `/roadmap`, already listed above. `/roadmap?course=<it>`
     // names that page as its canonical, so listing it would hand the crawler a duplicate.
     if (summary.id !== defaultCourseId()) {
-      entries.push(...versions(`/roadmap?course=${encodeURIComponent(summary.id)}`, 'weekly', 0.9))
+      entries.push(
+        ...versions(`/roadmap?course=${encodeURIComponent(summary.id)}`, dates.courses[summary.id]),
+      )
     }
 
     const course = await getCourse(summary.id)
     for (const stage of course?.stages ?? []) {
       for (const mod of stage.modules ?? []) {
         const modulePath = `/modules/${encodeURIComponent(mod.id)}`
-        entries.push(...versions(modulePath, 'monthly', 0.7))
+        entries.push(...versions(modulePath, dates.modules[mod.id]))
         for (const lessonId of await getModuleLessons(mod.id)) {
-          entries.push(...versions(`${modulePath}/${encodeURIComponent(lessonId)}`, 'monthly', 0.6))
+          entries.push(
+            ...versions(`${modulePath}/${encodeURIComponent(lessonId)}`, dates.lessons[lessonId]),
+          )
         }
       }
     }

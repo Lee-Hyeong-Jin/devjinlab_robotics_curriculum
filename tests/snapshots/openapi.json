@@ -206,6 +206,38 @@
         }
       }
     },
+    "/api/v1/content/lastmod": {
+      "get": {
+        "tags": [
+          "content"
+        ],
+        "summary": "Get Content Dates",
+        "description": "When each course, module and lesson last changed (ADR 0022).\n\nThe dates come from the repository's history, recorded when the deployment was built. A\ndeployment without that record answers with empty maps: a page then simply has no date,\nwhich is better than a made-up one. A sitemap reads this in one request.",
+        "operationId": "get_content_dates_api_v1_content_lastmod_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentDates"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/modules/{module_id}": {
       "get": {
         "tags": [
@@ -6311,6 +6343,56 @@
           "week1_retention"
         ],
         "title": "Cohorts"
+      },
+      "ContentDates": {
+        "properties": {
+          "courses": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "object",
+            "title": "Courses"
+          },
+          "modules": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "object",
+            "title": "Modules"
+          },
+          "lessons": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "object",
+            "title": "Lessons"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest",
+            "description": "The most recent change anywhere in the content."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "courses",
+          "modules",
+          "lessons"
+        ],
+        "title": "ContentDates",
+        "description": "Last change per course, module and lesson id; empty when the deployment has no record."
       },
       "Course": {
         "properties": {

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `sitemap.xml` was not well-formed XML: the `&` in an address with two query parameters
+  (`/roadmap?course=…&lang=ko`) was written unescaped, so a strict parser rejected the whole
+  file. Addresses are now escaped, and the end-to-end suite parses the sitemap.
+
+### Added
+- The sitemap carries `lastmod`, and a lesson shows "Last updated" (also `dateModified` in its
+  structured data). The dates are each file's last commit, recorded at deploy time
+  (`scripts/ops/content_dates.py`, ADR 0022); a deployment without that record leaves them out.
+  New endpoint `GET /api/v1/content/lastmod`.
+
+### Changed
+- The sitemap no longer lists `changefreq` and `priority`, which search engines ignore.
+
 ### Added
 - "Robotics tutorials" (`/tutorials`): every lesson of every course on one page, by module, with
   a summary and the time it takes. It is linked from the landing page and the footer and listed

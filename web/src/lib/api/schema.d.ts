@@ -128,6 +128,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/content/lastmod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Content Dates
+         * @description When each course, module and lesson last changed (ADR 0022).
+         *
+         *     The dates come from the repository's history, recorded when the deployment was built. A
+         *     deployment without that record answers with empty maps: a page then simply has no date,
+         *     which is better than a made-up one. A sitemap reads this in one request.
+         */
+        get: operations["get_content_dates_api_v1_content_lastmod_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/modules/{module_id}": {
         parameters: {
             query?: never;
@@ -1794,6 +1818,29 @@ export interface components {
             retained: number;
             /** Week1 Retention */
             week1_retention: number | null;
+        };
+        /**
+         * ContentDates
+         * @description Last change per course, module and lesson id; empty when the deployment has no record.
+         */
+        ContentDates: {
+            /** Courses */
+            courses: {
+                [key: string]: string;
+            };
+            /** Modules */
+            modules: {
+                [key: string]: string;
+            };
+            /** Lessons */
+            lessons: {
+                [key: string]: string;
+            };
+            /**
+             * Latest
+             * @description The most recent change anywhere in the content.
+             */
+            latest?: string | null;
         };
         /** Course */
         Course: {
@@ -4087,6 +4134,35 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_content_dates_api_v1_content_lastmod_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentDates"];
                 };
             };
             /** @description Service Unavailable */

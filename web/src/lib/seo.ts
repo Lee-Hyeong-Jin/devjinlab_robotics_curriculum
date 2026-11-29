@@ -349,3 +349,13 @@ export function metaDescription(text: string | null | undefined, limit = 160): s
   const lastSpace = cut.lastIndexOf(' ')
   return `${(lastSpace > limit * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`
 }
+
+/** Escape the five characters XML reserves, for text and attribute values alike. */
+export function xmlEscape(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}

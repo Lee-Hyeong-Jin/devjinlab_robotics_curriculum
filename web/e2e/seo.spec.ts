@@ -328,6 +328,54 @@ test('the study guide is a published page built from the curriculum', async ({ p
   await expect(page.locator('footer a[href="/guide"]')).toBeVisible()
 })
 
+test('the sitemap is well formed: one entry per address, alternates, honest dates', async ({
+  page,
+}) => {
+  if (!(await publishing(page))) test.skip(true, 'the sitemap is empty until content is published')
+  const xml = await (await page.request.get('/sitemap.xml')).text()
+  // Well-formed XML: a bare `&` in an address with two parameters once made the whole file
+  // unparseable. The browser's own parser is the judge.
+  const parseError = await page.evaluate(
+    (text) =>
+      new DOMParser().parseFromString(text, 'application/xml').querySelector('parsererror')
+        ?.textContent ?? null,
+    xml,
+  )
+  expect(parseError, 'sitemap.xml is not well-formed XML').toBeNull()
+  expect(xml).not.toMatch(/&(?!amp;|lt;|gt;|quot;|apos;)/)
+  const entries = xml.split('<url>').slice(1)
+  expect(entries.length).toBeGreaterThan(100)
+  const unescape = (value: string) => value.replaceAll('&amp;', '&')
+  const locs = entries.map((entry) => unescape(/<loc>([^<]+)<\/loc>/.exec(entry)?.[1] ?? ''))
+  expect(new Set(locs).size, 'an address is listed twice').toBe(locs.length)
+  const origin = new URL(locs[0] ?? '').origin
+  const now = Date.now()
+  for (const entry of entries) {
+    const loc = unescape(/<loc>([^<]+)<\/loc>/.exec(entry)?.[1] ?? '')
+    expect(loc.startsWith(origin), loc).toBe(true)
+    // Every language version names the full set of alternates, itself included.
+    expect(entry, loc).toContain('hreflang="x-default"')
+    expect(entry, loc).toContain('hreflang="ko"')
+    expect(entry, loc).toContain('hreflang="en"')
+    // Guessed hints are left out; a date is given only when it is known, and never a future one.
+    expect(entry, loc).not.toContain('<changefreq>')
+    expect(entry, loc).not.toContain('<priority>')
+    const lastmod = /<lastmod>([^<]+)<\/lastmod>/.exec(entry)?.[1]
+    if (lastmod !== undefined) {
+      const when = Date.parse(lastmod)
+      expect(Number.isNaN(when), `${loc} lastmod ${lastmod}`).toBe(false)
+      expect(when, `${loc} lastmod ${lastmod}`).toBeLessThanOrEqual(now + 60_000)
+    }
+  }
+  // Private and utility pages are never advertised.
+  for (const path of ['/login', '/signup', '/profile', '/admin', '/search', '/review', '/quiz']) {
+    expect(
+      locs.some((loc) => new URL(loc).pathname.includes(path)),
+      path,
+    ).toBe(false)
+  }
+})
+
 test('the tutorials index links every lesson from one page', async ({ page }) => {
   const response = await page.goto('/tutorials')
   expect(response?.status()).toBe(200)
