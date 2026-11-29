@@ -280,3 +280,43 @@ on the line is written automatically.
 Still open, and only the owner can do them: the Search Console steps above (resubmit the
 sitemap, URL inspection, Performance comparison). Nothing here is evidence that the search
 positions have returned.
+
+## Search Console evidence supplied by the owner (added 2026-11-29, afternoon)
+
+The audit itself has no Search Console access. The owner pasted the following from URL
+inspection; it is recorded as given.
+
+| | `/?lang=ko` | `/` |
+|---|---|---|
+| Last crawl | 2026-11-29 14:06:27 | 2026-11-29 12:36:12 |
+| Crawled as | Googlebot smartphone | Googlebot smartphone |
+| Crawl allowed / page fetch / indexing allowed | yes / successful / yes | yes / successful / yes |
+| User-declared canonical | `https://learnrobotics.devjinlab.com/?lang=ko` | `https://learnrobotics.devjinlab.com/` |
+| Google-selected canonical | the inspected URL | the inspected URL |
+| Discovered through | `sitemap.xml`; referring page `/` | `sitemap.xml`; referring pages on okky.kr and instagram.com |
+
+The owner also reported that, before this, addresses with `?lang=` (both `en` and `ko`) were
+not indexed. The headline status of the two inspections ("URL is on Google" or not) was not
+included.
+
+What this changes:
+
+- **Hypothesis H1 as written above is not supported.** It assumed the page that ranked was
+  `/?lang=en`. If that address was never indexed, it cannot have held the positions. The page
+  that ranked was the plain address, whose language changed from Korean to English on 11-25.
+  The redirect from `?lang=en` is harmless tidying; it should not be expected to restore
+  anything.
+- **H4 (Cloudflare blocking Googlebot) is ruled out**: both fetches succeeded today.
+- **Crawling, indexing permission and canonical selection are healthy today** for both
+  language versions of the home page: Google selects each as its own canonical, so the two are
+  not being folded into one. Whether `?lang=ko` was folded before today cannot be told from
+  this.
+- **The sitemap is being read**: it is named as the discovery source, after the fix.
+- The loss of the two positions is therefore **not explained by a crawl, index or canonical
+  defect visible today**. What remains is how Google ranks the page: re-evaluation after the
+  language of the plain address changed (11-25), the content release of 11-28 (H3), or the
+  volatility of a new site (H5). None can be verified from outside Google.
+
+Recommendation: make no further change to URLs, language handling, canonicals, titles or the
+landing copy for at least two weeks, and read Search Console → Performance for the two queries
+(positions by day, and which page was shown).
