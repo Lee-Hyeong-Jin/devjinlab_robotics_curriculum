@@ -33,6 +33,6 @@ Status of the work behind `SEO_AUDIT.md`. Checked items are done on branch `next
 - [x] ADR 0018 amendment, RUNBOOK, CHANGELOG
 
 ## Waiting on the owner
-- [ ] Merge pull request #74 and the audit commit; deploy
+- [x] Merge pull request #74 and the audit commit; deploy (done 2026-11-29 13:56 KST; production audit: 0 problems)
 - [ ] Search Console: steps 1–6 of "Google Search Console verification"
 - [ ] Resubmit the sitemap; request indexing

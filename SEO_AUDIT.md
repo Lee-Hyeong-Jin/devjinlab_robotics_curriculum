@@ -255,3 +255,28 @@ Run on 2026-11-29 on branch `next` with the changes of this audit.
 Not run: the Playwright `journey` and `mail` suites (they need accounts and a mail sink and do
 not touch the changed code paths; CI runs them), and the new `e2e (seo)` CI leg itself, which
 runs only once the branch is pushed.
+
+## Deployment status (added 2026-11-29 14:00 KST)
+
+The fixes described above were deployed to production on 2026-11-29: the sitemap fix at 13:45
+(`0888825`, pull request #74) and the redirect, head metadata and audit tooling at 13:56
+(`675b01b`, pull request #75). Where earlier sections say "not yet deployed", that was the
+state when they were written.
+
+Checked on production after the deploy:
+
+| Check | Result |
+|---|---|
+| `python3 scripts/ops/seo_audit.py --base-url https://learnrobotics.devjinlab.com` | 0 problems (1 before) |
+| `GET /?lang=en`, `GET /guide?lang=en` | 308 → `/`, 308 → `/guide` |
+| `sitemap.xml` | well-formed, 396 entries, 392 with `lastmod` |
+| Title and canonical inside `<head>` for a browser user agent on `/` | yes |
+| CI on `675b01b`, including the new `e2e (seo)` leg | 13 of 13 checks passed |
+
+The deploy of 13:56 was run by the script version that predates the audit step, so
+`deploy.log` has no `seo audit:` line for it; the audit was run by hand. From the next deploy
+on the line is written automatically.
+
+Still open, and only the owner can do them: the Search Console steps above (resubmit the
+sitemap, URL inspection, Performance comparison). Nothing here is evidence that the search
+positions have returned.
