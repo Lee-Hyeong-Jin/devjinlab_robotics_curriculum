@@ -60,7 +60,7 @@
     "resourcesBody": "The textbooks, lectures, papers, code and datasets chosen for each lesson, in one place.",
     "openResources": "Open the library",
     "h1": "Learn robotics, from the basics to research level",
-    "lead": "Free robotics tutorials that lay out what to study and in what order — for someone learning robotics for the first time and for someone preparing for graduate-level research. Every lesson comes with a study plan, recommended resources and a quiz, in English and Korean.",
+    "lead": "A free robotics course built from step-by-step tutorials. It lays out what to study and in what order — for a beginner learning robotics from scratch and for someone preparing for graduate-level research. Every lesson comes with a study plan, recommended resources and a quiz, in English and Korean.",
     "readGuide": "Read how to learn robotics",
     "whatTitle": "What you learn in these robotics tutorials",
     "whatBody": "Everything needed to make a robot move, perceive its surroundings and decide for itself, in order. These are the modules of the Robotics Expert Course.",
@@ -116,7 +116,7 @@
   },
   "guide": {
     "title": "How to learn robotics",
-    "lead": "Robotics ties together mathematics, control, perception and software, which makes it hard to decide what to study first. This guide lays out an order and a method that someone learning on their own can follow, based on the robotics tutorials on this site.",
+    "lead": "Robotics ties together mathematics, control, perception and software, which makes it hard to decide what to study first. This guide is a robotics learning roadmap for self-study: an order and a method that a beginner learning on their own can follow, based on the free robotics tutorials on this site.",
     "beforeTitle": "Before you start",
     "beforeBody": "High-school mathematics and the ability to read Python are enough. The maths robotics needs, such as linear algebra and coordinate transforms, is covered in the first module, so you can begin without a separate preparation phase. You do not need a robot or a simulator.",
     "pathTitle": "What to learn, and in what order",

@@ -6,20 +6,20 @@ import { STATIC_SECURITY_HEADERS } from './src/lib/security-headers'
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
 /**
- * Clients that must find `<title>` and the meta tags inside `<head>`.
+ * Clients that must find `<title>` and the meta tags inside `<head>`: all of them.
  *
  * Next streams a dynamic page's metadata into the body unless the user agent matches this
- * pattern, and for a match it holds the response until the metadata is in `<head>`. Its built-in
- * list leaves out Googlebot (which runs scripts and would pick the tags up from the body) and
- * the link-preview clients Korean readers use. Measured on this app, a cold request for a lesson
- * as Googlebot got no title, description, canonical or robots tag in `<head>` at all.
+ * pattern, and for a match it holds the response until the metadata is in `<head>`. A search
+ * engine honours `rel=canonical` and the robots directive only in `<head>`, so a crawler that
+ * is not recognised would see a page with neither. The pattern used to be a list of crawler
+ * names, which is a list to keep up to date and a difference between what a crawler and a
+ * browser are sent. Measured on production on 2026-11-29, a browser loading the home page had
+ * its title, canonical and robots tag in the body, also after scripts had run.
  *
- * So the pattern is generic instead of a list to keep up to date: anything that calls itself a
- * bot, crawler, spider, scraper or preview, plus the well-known agents whose names say none of
- * those. A false positive costs that client a slightly later first byte and nothing else.
+ * Matching everything removes both problems: one document for every client. The cost is a
+ * slightly later first byte on dynamic pages, the same one crawlers were already paying.
  */
-const HTML_LIMITED_BOTS =
-  /bot|crawl|spider|scrap|preview|slurp|yeti|daum\/|daumoa|facebookexternalhit|facebookcatalog|whatsapp|embedly|quora|tumblr|vkshare|ia_archiver|lighthouse|google-|-google|googleweblight|mediapartners|bingpreview|skypeuri/i
+const HTML_LIMITED_BOTS = /.*/
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

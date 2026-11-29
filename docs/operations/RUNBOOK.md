@@ -354,6 +354,11 @@ SMTP 를 설정하지 않은 서버는 인증 링크를 **보낼 수 없다**. �
    (`?course=…&lang=ko`)의 `&` 를 이스케이프하지 않아 파일 전체가 잘못된 XML 이었다. 그 시기에 Search
    Console 이나 네이버에 사이트맵을 제출했다면 "읽을 수 없음"으로 남아 있을 수 있으니 다시 제출한다.
 
+   **배포 뒤 크롤러 관점 점검.** 배포 스크립트가 `scripts/ops/seo_audit.py` 를 돌려 `deploy.log` 에
+   `seo audit: ok` 또는 `FAILED` 를 남긴다(실패해도 배포는 되돌리지 않는다). 실패하면 배포 디렉터리의
+   `seo-audit.log` 를 본다. 손으로 돌릴 때: `python3 scripts/ops/seo_audit.py --base-url https://<주소>`.
+   바꾸기 전에 확인할 것은 `SEO_REGRESSION_CHECKLIST.md`, 2026-11-29 사고 기록은 `SEO_AUDIT.md`.
+
 4-A. **바뀐 주소를 알린다(IndexNow, 선택, ADR 0021).** `.env` 에 `RC_INDEXNOW_KEY` 를 넣으면
    (`openssl rand -hex 16` 으로 만든다) 웹이 `/indexnow-key.txt` 로 키를 내보내고, 배포 스크립트가
    배포에 성공할 때마다 사이트맵의 주소를 네이버·Bing·Yandex 에 알린다. Google 은 IndexNow 를 받지

@@ -188,8 +188,21 @@ jobs:
             auth_mode: server
             cookie_secure: "0"
             e2e_auth: "1"
+          # The site as production serves it to a crawler: accounts on, the curriculum
+          # published (RC_PUBLIC_CONTENT). The smoke leg runs unpublished, where the SEO
+          # checks have nothing to look at and skip, so a noindex, a wrong canonical or a
+          # broken sitemap would otherwise reach production unseen.
+          - suite: seo
+            specs: seo
+            auth_mode: server
+            cookie_secure: "0"
+            e2e_auth: ""
+            public_content: "1"
     env:
       RC_API_BASE_URL: http://127.0.0.1:8000
+      # Read by the API and by the web app alike; empty everywhere but the seo leg.
+      RC_PUBLIC_CONTENT: ${{ matrix.public_content }}
+      RC_PUBLIC_URL: ${{ matrix.public_content && 'http://127.0.0.1:3000' || '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -268,6 +281,22 @@ jobs:
         env:
           E2E_AUTH: ${{ matrix.e2e_auth }}
         run: npx playwright test ${{ matrix.specs }}
+
+      # The same audit a deploy runs against production, here against the build under test:
+      # raw HTML as a browser, as Googlebot and with either Accept-Language, robots.txt, the
+      # sitemap, redirects and internal links. The server Playwright started is gone by now.
+      - name: Crawler audit (seo)
+        if: matrix.suite == 'seo'
+        working-directory: web
+        env:
+          RC_AUTH_MODE: ${{ matrix.auth_mode }}
+        run: |
+          npm run start >"$RUNNER_TEMP/web.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:3000/ && break
+            sleep 1
+          done
+          python3 ../scripts/ops/seo_audit.py --base-url http://127.0.0.1:3000
 
       - name: Upload the Playwright report
         if: always()

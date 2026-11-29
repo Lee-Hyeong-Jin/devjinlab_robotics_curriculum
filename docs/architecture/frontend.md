@@ -292,8 +292,11 @@ API 가 커리큘럼 읽기를 익명에게 열고, 웹은 그 페이지를 색�
   Next 는 동적 페이지의 메타데이터를 본문으로 스트리밍하고, 내장 목록에 든 봇에게만 `<head>` 를
   보장한다. 그 목록에 Googlebot 과 카카오톡 스크래퍼가 없어서, 콜드 요청의 레슨 페이지에는
   `<head>` 에 title·description·canonical·robots 가 **하나도 없었다**(372개 URL 크롤로 확인).
-  목록 대신 일반 패턴(`bot|crawl|spider|scrap|preview|…`)을 쓴다. 인앱 브라우저(`KAKAOTALK`,
-  `NAVER(inapp…)`)는 사람이므로 걸리지 않게 했다.
+  처음에는 목록 대신 일반 패턴(`bot|crawl|spider|scrap|preview|…`)을 썼으나, 2026-11-29 부터는
+  **모든 클라이언트**(`/.*/`)에 적용한다. 패턴에 걸리지 않는 크롤러는 canonical·robots 가 본문에 있는
+  문서를 받게 되고(검색 엔진은 `<head>` 밖의 두 태그를 무시한다), 운영에서 브라우저로 연 홈 화면은
+  스크립트 실행 뒤에도 title·canonical 이 `<head>` 에 없었다. 크롤러와 브라우저가 같은 문서를 받는
+  편이 단순하고 안전하다. 대가는 동적 페이지의 첫 바이트가 조금 늦어지는 것이다(SEO_AUDIT.md).
 - **소유 확인 태그**: `RC_GOOGLE_SITE_VERIFICATION`, `RC_NAVER_SITE_VERIFICATION` 이 있으면
   `<meta>` 로 내보낸다(RUNBOOK §8.2).
 - **사이트맵**은 `/` 를 포함하고, 기본 코스의 `/roadmap?course=<기본>` 은 넣지 않는다 — 그 주소의

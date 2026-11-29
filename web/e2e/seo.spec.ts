@@ -269,12 +269,32 @@ test('korean is remembered once the reader arrives at a korean address', async (
   // The next page has no `?lang=`: it stays Korean, because arriving there was a choice.
   await page.goto('/roadmap')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ko')
-  // An address that pins English still wins, and does not overwrite what was stored.
+  // The retired English address (`?lang=en`) only redirects to the plain one; it neither
+  // overrides nor overwrites what was stored.
   await page.goto(`${MODULE}?lang=en`)
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await page.goto('/roadmap')
+  expect(new URL(page.url()).search).toBe('')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ko')
   await context.close()
+})
+
+test('the retired english addresses move permanently to the canonical ones', async ({ page }) => {
+  // `?lang=en` was the English page's address while Korean was the default, and it is what
+  // search engines indexed. One hop, permanent, to the address that is canonical now.
+  for (const [from, to] of [
+    ['/?lang=en', '/'],
+    ['/guide?lang=en', '/guide'],
+    ['/roadmap?course=robotics-research&lang=en', '/roadmap?course=robotics-research'],
+    [`${LESSON}?lang=en`, LESSON],
+  ] as const) {
+    const response = await page.request.get(from, { maxRedirects: 0 })
+    expect(response.status(), from).toBe(308)
+    const location = new URL(response.headers()['location'] ?? '', 'http://x.test')
+    expect(`${location.pathname}${location.search}`, from).toBe(to)
+  }
+  // The addresses in use are not redirected: the plain one and the Korean one answer directly.
+  for (const path of ['/', '/guide', '/?lang=ko', '/guide?lang=ko']) {
+    expect((await page.request.get(path, { maxRedirects: 0 })).status(), path).toBe(200)
+  }
 })
 
 test('the titles carry the words people search with', async ({ page }) => {
@@ -284,23 +304,21 @@ test('the titles carry the words people search with', async ({ page }) => {
     await expect(page.locator('main h1')).toHaveCount(1)
     return page.title()
   }
-  expect(await title('/?lang=ko')).toMatch(/로보틱스 강의/)
-  expect(await title('/?lang=en')).toMatch(/Learn Robotics/)
-  expect(await title('/?lang=en')).toMatch(/Robotics Tutorials/)
+  // English first, at the plain addresses, before anything stores a language: visiting a
+  // `?lang=ko` address is remembered as a choice.
+  expect(await title('/')).toMatch(/Learn Robotics/)
+  expect(await title('/')).toMatch(/Robotics Tutorials/)
+  // The words are in the visible heading too, not only in the tab title.
+  await expect(page.locator('main h1')).toContainText(/Learn robotics/i)
   // A lesson with a short name, so the label fits (a long name drops it: `composeTitle`).
-  const short = '/modules/m2-kinematics/m2-forward-kinematics'
-  expect(await title(`${short}?lang=ko`)).toMatch(/로보틱스 강의/)
   // A lesson title says what kind of page it is (the label is dropped only when the lesson's
   // own name leaves no room for it).
-  expect(await title(`${short}?lang=en`)).toBe(
-    'Forward kinematics — Robotics Tutorial | Learn Robotics',
-  )
-  expect(await title('/guide?lang=en')).toMatch(/How to Learn Robotics/)
-  // The words are in the visible heading too, not only in the tab title.
-  await page.goto('/?lang=en')
-  await expect(page.locator('main h1')).toContainText(/Learn robotics/i)
-  await page.goto('/?lang=ko')
+  const short = '/modules/m2-kinematics/m2-forward-kinematics'
+  expect(await title(short)).toBe('Forward kinematics — Robotics Tutorial | Learn Robotics')
+  expect(await title('/guide')).toMatch(/How to Learn Robotics/)
+  expect(await title('/?lang=ko')).toMatch(/로보틱스 강의/)
   await expect(page.locator('main h1')).toContainText('로보틱스 강의')
+  expect(await title(`${short}?lang=ko`)).toMatch(/로보틱스 강의/)
 })
 
 test('the study guide is a published page built from the curriculum', async ({ page }) => {

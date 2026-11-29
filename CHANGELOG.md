@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The retired address of an English page (`?lang=en`) now redirects permanently to the plain
+  address instead of answering with a canonical tag (ADR 0018, amendment of 2026-11-29).
+- Title, description, canonical and robots tags are inside `<head>` for every client, not only
+  for recognised crawlers.
+- CI has an `e2e (seo)` leg that tests the site as production publishes it, and a deploy logs
+  the result of a crawler's-eye audit (`scripts/ops/seo_audit.py`). See `SEO_AUDIT.md` and
+  `SEO_REGRESSION_CHECKLIST.md`.
+
 ### Fixed
 - `sitemap.xml` was not well-formed XML: the `&` in an address with two query parameters
   (`/roadmap?course=…&lang=ko`) was written unescaped, so a strict parser rejected the whole
