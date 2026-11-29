@@ -228,6 +228,17 @@ class Module(ModuleSummary):
     lessons: list[LessonSummary]
 
 
+class ContentDates(Schema):
+    """Last change per course, module and lesson id; empty when the deployment has no record."""
+
+    courses: dict[str, datetime]
+    modules: dict[str, datetime]
+    lessons: dict[str, datetime]
+    latest: datetime | None = Field(
+        default=None, description="The most recent change anywhere in the content."
+    )
+
+
 class CourseSummary(Schema):
     id: str
     title: str

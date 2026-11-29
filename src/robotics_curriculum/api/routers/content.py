@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -18,6 +19,7 @@ from robotics_curriculum.api.deps import (
 from robotics_curriculum.api.log import lang_var
 from robotics_curriculum.api.problems import problem_responses
 from robotics_curriculum.api.schemas import (
+    ContentDates,
     Course,
     CourseSummary,
     GoalPath,
@@ -37,6 +39,12 @@ from robotics_curriculum.api.schemas import (
 from robotics_curriculum.content import Course as CourseModel
 from robotics_curriculum.content import Lesson as LessonModel
 from robotics_curriculum.content import ResourceKind, level_label
+from robotics_curriculum.content.dates import (
+    course_updated,
+    lesson_updated,
+    load_dates,
+    module_updated,
+)
 from robotics_curriculum.content.lesson_blocks import FIGURES_DIRNAME, image_refs
 from robotics_curriculum.content.papers import paper_index, resolve_lesson_papers
 from robotics_curriculum.content.problem_set import ProblemSetParseError, parse_problem_sets
@@ -82,6 +90,37 @@ def get_course(course_id: str, index: Index) -> Course:
         **_summary(course).model_dump(),
         stages=stages,
         goals=[GoalPath.of(course, goal, lang) for goal in course.goals],
+    )
+
+
+@router.get("/content/lastmod", response_model=ContentDates)
+def get_content_dates(index: Index, state: State) -> ContentDates:
+    """When each course, module and lesson last changed (ADR 0022).
+
+    The dates come from the repository's history, recorded when the deployment was built. A
+    deployment without that record answers with empty maps: a page then simply has no date,
+    which is better than a made-up one. A sitemap reads this in one request.
+    """
+    root = state.settings.curriculum_dir
+    dates = load_dates(root)
+    lessons: dict[str, datetime] = {}
+    modules: dict[str, datetime] = {}
+    courses: dict[str, datetime] = {}
+    if dates:
+        for course in index.courses:
+            if (when := course_updated(course, dates, root)) is not None:
+                courses[course.id] = when
+            for module in course.modules:
+                if (when := module_updated(module, dates, root)) is not None:
+                    modules[module.id] = when
+                for lesson in module.lessons:
+                    if (when := lesson_updated(lesson, dates, root)) is not None:
+                        lessons[lesson.id] = when
+    return ContentDates(
+        courses=courses,
+        modules=modules,
+        lessons=lessons,
+        latest=max(courses.values(), default=None),
     )
 
 

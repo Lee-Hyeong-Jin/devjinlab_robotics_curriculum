@@ -118,6 +118,14 @@ healthy() {
 
 git merge --quiet --ff-only "$target"
 
+# Record when each content file last changed, for the sitemap's lastmod (ADR 0022). The image
+# has no git history, so the dates are taken here. Without them pages simply carry no date.
+if python3 scripts/ops/content_dates.py >/dev/null; then
+  log "content dates recorded"
+else
+  log "content dates not recorded (the deploy continues without lastmod)"
+fi
+
 # Tell the search engines that take IndexNow what is on the site now (ADR 0021). Only when the
 # deployment has a key, and never a reason for a deploy to fail.
 announce() {

@@ -171,6 +171,7 @@ export function lessonSchema(
   lesson: Lesson,
   path: string,
   moduleTitle: string | null,
+  dateModified?: string | null,
 ): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
@@ -183,6 +184,7 @@ export function lessonSchema(
     timeRequired: isoDuration(lesson.estimated_minutes),
     teaches: lesson.objectives,
     keywords: lesson.tags.length > 0 ? lesson.tags.join(', ') : undefined,
+    ...(dateModified ? { dateModified } : {}),
     provider: PROVIDER,
     isAccessibleForFree: true,
     ...(moduleTitle ? { isPartOf: { '@type': 'LearningResource', name: moduleTitle } } : {}),

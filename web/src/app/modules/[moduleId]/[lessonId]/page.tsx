@@ -16,6 +16,7 @@ import { ResourceRow } from '@/components/ResourceRow'
 import { StudyPanel } from '@/components/StudyPanel'
 import { isNotFound } from '@/lib/api/errors'
 import {
+  getContentDates,
   getLesson,
   getLessonProgress,
   getModule,
@@ -100,12 +101,14 @@ export default async function LessonPage({ params }: Params) {
     getTranslations('problem'),
     getLocale(),
   ])
-  const [lesson, progress, mod, status] = await Promise.all([
+  const [lesson, progress, mod, status, dates] = await Promise.all([
     loadLesson(lessonId),
     getLessonProgress(lessonId),
     getModule(moduleId).catch((): Module | null => null),
     getStatus(),
+    getContentDates(),
   ])
+  const updated = dates.lessons[lessonId] ?? null
 
   // The body carries the whole lesson, including the sections this screen shows as
   // their own UI (the study-method card, the quiz screen); rendering them again
@@ -146,7 +149,7 @@ export default async function LessonPage({ params }: Params) {
     <>
       <JsonLd
         data={[
-          lessonSchema(lesson, lessonPath, mod?.title ?? null),
+          lessonSchema(lesson, lessonPath, mod?.title ?? null, updated),
           breadcrumbs([
             [t('toModule'), '/roadmap'],
             [mod?.title ?? moduleId, `/modules/${encodeURIComponent(moduleId)}`],
@@ -241,6 +244,12 @@ export default async function LessonPage({ params }: Params) {
           </Card>
 
           <p className="text-muted text-sm">
+            {updated ? (
+              <>
+                {t('lastUpdated')} <time dateTime={updated}>{formatDate(updated, locale)}</time>
+                .{' '}
+              </>
+            ) : null}
             {lesson.review
               ? t('reviewed', {
                   reviewer: lesson.review.reviewer,

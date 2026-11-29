@@ -11,6 +11,7 @@ import { apiGet, apiGetOrNull } from './client'
 import { defaultCourseId } from './config'
 import type {
   AuthProvider,
+  ContentDates,
   Course,
   CourseSummary,
   Lesson,
@@ -72,6 +73,18 @@ export function getModule(moduleId: string): Promise<Module> {
     `/api/v1/modules/${encodeURIComponent(moduleId)}` as '/api/v1/modules/{module_id}',
     { cache: 'content', tags: ['content', `module:${moduleId}`] },
   )
+}
+
+/**
+ * `GET /api/v1/content/lastmod` — when each course, module and lesson last changed (ADR 0022).
+ * Empty maps when it cannot be read or the deployment recorded no dates.
+ */
+export async function getContentDates(): Promise<ContentDates> {
+  const dates = await apiGetOrNull('/api/v1/content/lastmod', {
+    cache: 'content',
+    tags: ['content'],
+  })
+  return dates ?? { courses: {}, modules: {}, lessons: {}, latest: null }
 }
 
 /** `GET /api/v1/modules/{module_id}`, or `null` when it cannot be read. */

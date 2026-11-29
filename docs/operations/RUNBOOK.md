@@ -340,6 +340,20 @@ SMTP 를 설정하지 않은 서버는 인증 링크를 **보낼 수 없다**. �
    `?lang=ko` 주소의 색인을 직접 요청한다. 네이버 서치어드바이저에서는 "요청 → 웹 페이지 수집"에
    `?lang=ko` 주소를 넣는다. 토큰은 비밀이 아니다
    (페이지 소스에 그대로 나간다). 값을 비우면 태그가 사라지고, 그러면 소유 확인도 풀린다.
+   **사이트맵의 수정일(`lastmod`, ADR 0022).** 배포 스크립트가 빌드 전에
+   `python3 scripts/ops/content_dates.py` 로 파일별 마지막 커밋 날짜를 `curriculum/.lastmod.json` 에
+   기록하고, 사이트맵과 레슨 화면이 그 날짜를 쓴다. 스크립트를 쓰지 않는 배포에서는 `lastmod` 가 빠질
+   뿐 다른 영향은 없다. 확인:
+
+   ```bash
+   curl -s https://<주소>/sitemap.xml | grep -c '<lastmod>'            # 0 이 아니어야 한다
+   curl -s https://<주소>/sitemap.xml | python3 -c "import sys,xml.dom.minidom as m; m.parse(sys.stdin); print('ok')"
+   ```
+
+   둘째 줄은 사이트맵이 올바른 XML 인지 본다. 2026-11-29 이전 버전은 매개변수가 둘인 주소
+   (`?course=…&lang=ko`)의 `&` 를 이스케이프하지 않아 파일 전체가 잘못된 XML 이었다. 그 시기에 Search
+   Console 이나 네이버에 사이트맵을 제출했다면 "읽을 수 없음"으로 남아 있을 수 있으니 다시 제출한다.
+
 4-A. **바뀐 주소를 알린다(IndexNow, 선택, ADR 0021).** `.env` 에 `RC_INDEXNOW_KEY` 를 넣으면
    (`openssl rand -hex 16` 으로 만든다) 웹이 `/indexnow-key.txt` 로 키를 내보내고, 배포 스크립트가
    배포에 성공할 때마다 사이트맵의 주소를 네이버·Bing·Yandex 에 알린다. Google 은 IndexNow 를 받지

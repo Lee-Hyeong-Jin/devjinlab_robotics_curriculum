@@ -4,6 +4,7 @@ import {
   breadcrumbs,
   courseListSchema,
   isoDuration,
+  lessonSchema,
   organizationSchema,
   webSiteSchema,
 } from './structured-data'
@@ -69,5 +70,25 @@ describe('isoDuration', () => {
     expect(isoDuration(45)).toBe('PT45M')
     expect(isoDuration(0)).toBeUndefined()
     expect(isoDuration(null)).toBeUndefined()
+  })
+})
+
+describe('lesson structured data', () => {
+  const lesson = {
+    title: 'PID control',
+    summary: 'What each term does.',
+    lang: 'en',
+    estimated_minutes: 90,
+    objectives: ['Tune a loop'],
+    tags: ['control'],
+  } as unknown as Parameters<typeof lessonSchema>[0]
+
+  it('carries dateModified only when the deployment knows it (ADR 0022)', () => {
+    process.env.RC_PUBLIC_URL = 'https://x.test'
+    expect(lessonSchema(lesson, '/modules/m3/pid', 'M3')).not.toHaveProperty('dateModified')
+    expect(lessonSchema(lesson, '/modules/m3/pid', 'M3', null)).not.toHaveProperty('dateModified')
+    expect(
+      lessonSchema(lesson, '/modules/m3/pid', 'M3', '2026-11-28T15:00:00+09:00'),
+    ).toMatchObject({ dateModified: '2026-11-28T15:00:00+09:00', name: 'PID control' })
   })
 })

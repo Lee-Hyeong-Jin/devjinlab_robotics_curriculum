@@ -19,7 +19,7 @@ GET. 진행도·노트·퀴즈 기록·리포트·`/me`·`/admin`·모든 쓰기
 | `POST /api/v1/progress/*`, `/quiz/runs`, `/review/*`, `/me/tokens` with `RC_AUTH_REQUIRE_VERIFIED_EMAIL=1` and an unverified address | 401 | 403 | 403 | 403 | `write:progress` |
 | `POST /api/v1/auth/logout` | 401 | ✔ | ✔ | ✔ | session |
 | `GET /metrics` (internal network only) | 200 | 200 | 200 | 200 | — |
-| `GET /api/v1/courses`, `/modules/*`, `/lessons/*`, `/resources`, `/search` | 401 (`RC_PUBLIC_CONTENT=1` 이면 200) | ✔ | ✔ | ✔ | `read:progress` |
+| `GET /api/v1/courses`, `/modules/*`, `/lessons/*`, `/resources`, `/search`, `/content/lastmod` | 401 (`RC_PUBLIC_CONTENT=1` 이면 200) | ✔ | ✔ | ✔ | `read:progress` |
 | `GET /api/v1/roadmap` (호출자의 진행도를 담는다) | 401 | ✔ | ✔ | ✔ | `read:progress` |
 | `GET /api/v1/progress/*`, `/reports/*` (own data only) | 401 | ✔ | ✔ | ✔ | `read:progress` |
 | `POST /api/v1/progress/start|stop|log|done|undone` (own data only) | 401 | ✔ | ✔ | ✔ | `write:progress` |

@@ -242,3 +242,16 @@ describe('indexNowKey (ADR 0021)', () => {
     }
   })
 })
+
+describe('xmlEscape', () => {
+  it('escapes what XML reserves, so an address with two parameters stays well-formed', async () => {
+    const { xmlEscape } = await import('./seo')
+    expect(xmlEscape('https://x.test/roadmap?course=a&lang=ko')).toBe(
+      'https://x.test/roadmap?course=a&amp;lang=ko',
+    )
+    expect(xmlEscape(`<a href="x">'&'</a>`)).toBe(
+      '&lt;a href=&quot;x&quot;&gt;&apos;&amp;&apos;&lt;/a&gt;',
+    )
+    expect(xmlEscape('https://x.test/plain')).toBe('https://x.test/plain')
+  })
+})
