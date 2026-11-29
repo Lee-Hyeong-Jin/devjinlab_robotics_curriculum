@@ -118,8 +118,25 @@ healthy() {
 
 git merge --quiet --ff-only "$target"
 
+# Tell the search engines that take IndexNow what is on the site now (ADR 0021). Only when the
+# deployment has a key, and never a reason for a deploy to fail.
+announce() {
+  local key base
+  key="$(docker compose -p "$PROJECT" exec -T web printenv RC_INDEXNOW_KEY 2>/dev/null || true)"
+  base="$(docker compose -p "$PROJECT" exec -T web printenv RC_PUBLIC_URL 2>/dev/null || true)"
+  if [ -z "$key" ] || [ -z "$base" ]; then
+    return 0
+  fi
+  if RC_INDEXNOW_KEY="$key" python3 scripts/ops/indexnow.py --base-url "$base"; then
+    log "indexnow: announced"
+  else
+    log "indexnow: announcement failed (the deploy stands)"
+  fi
+}
+
 if bring_up && healthy; then
   log "deployed ${target:0:7}"
+  announce || true
   exit 0
 fi
 

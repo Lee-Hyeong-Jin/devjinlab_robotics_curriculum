@@ -328,6 +328,35 @@ test('the study guide is a published page built from the curriculum', async ({ p
   await expect(page.locator('footer a[href="/guide"]')).toBeVisible()
 })
 
+test('the tutorials index links every lesson from one page', async ({ page }) => {
+  const response = await page.goto('/tutorials')
+  expect(response?.status()).toBe(200)
+  await expect(page.locator('main h1')).toHaveText(/Robotics tutorials/i)
+  expect(await page.title()).toMatch(/Robotics Tutorials/i)
+  // A reader who came for one topic, and a crawler, reach any lesson in one step from here.
+  const lessons = await page
+    .locator('main a[href^="/modules/"]')
+    .evaluateAll((links) =>
+      links.map((a) => a.getAttribute('href') ?? '').filter((href) => href.split('/').length === 4),
+    )
+  expect(new Set(lessons).size).toBeGreaterThanOrEqual(50)
+  const types = await page.locator('script[type="application/ld+json"]').evaluateAll((scripts) =>
+    scripts.flatMap((script) => {
+      const parsed = JSON.parse(script.textContent ?? 'null')
+      return (Array.isArray(parsed) ? parsed : [parsed]).map((item) => item?.['@type'])
+    }),
+  )
+  expect(types).toEqual(['CollectionPage', 'ItemList', 'BreadcrumbList'])
+  if (await publishing(page)) {
+    // The footer and the sitemap belong to the published site.
+    await expect(page.locator('footer a[href="/tutorials"]')).toBeVisible()
+    expect((await meta(page, 'robots')) ?? '').not.toContain('noindex')
+    expect(await (await page.request.get('/sitemap.xml')).text()).toContain('/tutorials</loc>')
+  }
+  await page.goto('/tutorials?lang=ko')
+  await expect(page.locator('main h1')).toHaveText('로보틱스 강의 목록')
+})
+
 test('missing content answers 404 and the lesson shortcut redirects', async ({ page }) => {
   // Statuses a crawler reads from the first line of the response, not from the page text.
   if (!(await publishing(page))) test.skip(true, 'an anonymous request gets no answer here')

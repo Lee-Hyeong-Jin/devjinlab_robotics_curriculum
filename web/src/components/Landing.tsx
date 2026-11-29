@@ -111,6 +111,9 @@ export async function Landing() {
           <ButtonLink href="/guide" kind="secondary">
             {t('readGuide')}
           </ButtonLink>
+          <ButtonLink href="/tutorials" kind="secondary">
+            {t('browseTutorials')}
+          </ButtonLink>
         </div>
         <dl className="mt-8 grid max-w-xl grid-cols-3 gap-4">
           {[

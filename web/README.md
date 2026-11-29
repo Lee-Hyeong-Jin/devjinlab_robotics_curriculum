@@ -68,6 +68,7 @@ RC_AUTH_MODE=server RC_AUTH_COOKIE_SECURE=0 RC_DATA_DIR=$(mktemp -d) \
 | `RC_PUBLIC_URL`               | `http://localhost:3000` | canonical·hreflang·사이트맵·OpenGraph 의 기준 주소                                                                                                                                                                                                                   |
 | `RC_GOOGLE_SITE_VERIFICATION` | (없음)                  | Google Search Console 소유 확인 토큰 (RUNBOOK §8.2)                                                                                                                                                                                                                  |
 | `RC_NAVER_SITE_VERIFICATION`  | (없음)                  | 네이버 서치어드바이저 소유 확인 토큰                                                                                                                                                                                                                                 |
+| `RC_INDEXNOW_KEY`             | (없음)                  | IndexNow 키(8~128자 영숫자·대시). 넣으면 `/indexnow-key.txt` 가 키를 내보내고 배포 스크립트가 사이트맵 주소를 네이버·Bing 에 알린다(ADR 0021, RUNBOOK §8.2).                                                                                                         |
 
 ## 구조
 

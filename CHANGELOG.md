@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- "Robotics tutorials" (`/tutorials`): every lesson of every course on one page, by module, with
+  a summary and the time it takes. It is linked from the landing page and the footer and listed
+  in the sitemap, so any lesson is one step from every page.
+- Optional IndexNow support (ADR 0021): with `RC_INDEXNOW_KEY` set, the site serves
+  `/indexnow-key.txt` and a deploy announces the sitemap's addresses to the search engines that
+  take IndexNow (Bing, Naver, Yandex). Off by default.
+
 ### Changed
 - GitHub Discussions is on for the repository: README, the issue chooser and the footer link
   of a compose deployment (`RC_COMMUNITY_URL` default) lead there (#54).

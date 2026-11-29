@@ -73,6 +73,17 @@ const DEFAULT_SITE_NAME = 'Robotics Expert Course'
  */
 export const OG_IMAGE = { path: '/og-image.png', width: 1200, height: 630 } as const
 
+/**
+ * The IndexNow key of this deployment (`RC_INDEXNOW_KEY`), or `null`.
+ *
+ * The protocol allows 8 to 128 characters of letters, digits and dashes; anything else is
+ * treated as not configured rather than served.
+ */
+export function indexNowKey(): string | null {
+  const key = process.env.RC_INDEXNOW_KEY?.trim() ?? ''
+  return /^[A-Za-z0-9-]{8,128}$/.test(key) ? key : null
+}
+
 /** Tokens a search engine's verification page asks to find in the markup, when configured. */
 export function siteVerification(): Metadata['verification'] {
   const google = process.env.RC_GOOGLE_SITE_VERIFICATION?.trim()

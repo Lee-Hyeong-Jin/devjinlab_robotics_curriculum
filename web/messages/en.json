@@ -111,7 +111,8 @@
     "faq12Q": "Do I have to start with the maths?",
     "faq12A": "The default order starts with maths (M1), because every later module uses coordinate transforms. But no lesson is locked. Pick a goal on the roadmap and you see only the lessons that goal needs, in order, and each lesson opens with where it is used on a real robot. You can also build something first and come back to read when you get stuck.",
     "faq13Q": "What does this course not cover?",
-    "faq13A": "Mechanical design (CAD, tolerances, strength), circuit and PCB design, and the assembly of a particular kit are not covered. Motors, drivers, power and microcontrollers are taught as far as the principles and the calculations; for actual wiring and soldering, follow the linked resources. Installing a simulator is likewise left to the official documentation. Every problem can be done on a laptop."
+    "faq13A": "Mechanical design (CAD, tolerances, strength), circuit and PCB design, and the assembly of a particular kit are not covered. Motors, drivers, power and microcontrollers are taught as far as the principles and the calculations; for actual wiring and soldering, follow the linked resources. Installing a simulator is likewise left to the official documentation. Every problem can be done on a laptop.",
+    "browseTutorials": "Browse all tutorials"
   },
   "guide": {
     "title": "How to learn robotics",
@@ -160,7 +161,9 @@
     "lessonLabel": "Robotics Tutorial",
     "moduleLabel": "Robotics Course Module",
     "roadmapLabel": "Robotics Learning Path",
-    "roadmapName": "{course} Roadmap"
+    "roadmapName": "{course} Roadmap",
+    "tutorialsTitle": "Robotics Tutorials: All Lessons by Topic | Learn Robotics",
+    "tutorialsDescription": "All {lessons} free robotics tutorials in one list: vectors and rotations, kinematics, PID control, sensors, SLAM, navigation, manipulation, ROS 2 and robot learning."
   },
   "footer": {
     "label": "Site",
@@ -171,7 +174,8 @@
     "license": "Code Apache-2.0 · Content CC BY 4.0",
     "source": "Source on GitHub",
     "community": "Questions and study groups",
-    "about": "How this course is written"
+    "about": "How this course is written",
+    "tutorials": "All tutorials"
   },
   "course": {
     "switcher": "Course",
@@ -1023,5 +1027,14 @@
     "reportLink": "Open a content issue",
     "contributeLink": "Read the contributor guide",
     "roadmapLink": "To the roadmap"
+  },
+  "tutorials": {
+    "title": "Robotics tutorials",
+    "breadcrumb": "Tutorials",
+    "contents": "Modules on this page",
+    "lead": "Every lesson on this site in one list: {lessons} free robotics tutorials in {modules} modules. Each one has a worked example, exercises, a study plan and a quiz.",
+    "where": "Looking for one topic? Find it below and start there. To follow a course from the beginning, or if you are not sure where to start:",
+    "toRoadmap": "Open the roadmap",
+    "toGuide": "How to learn robotics"
   }
 }
