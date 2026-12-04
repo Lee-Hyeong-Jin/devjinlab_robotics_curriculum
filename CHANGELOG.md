@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file. Addresses are now escaped, and the end-to-end suite parses the sitemap.
 
 ### Added
+- Web: track community post views, likes and replies, add five sort orders with pagination,
+  and let signed-in members follow one another. PostgreSQL uses migration `0007_community_engagement`.
+- Web: show twelve weeks of study activity and the current streak on the dashboard.
 - The sitemap carries `lastmod`, and a lesson shows "Last updated" (also `dateModified` in its
   structured data). The dates are each file's last commit, recorded at deploy time
   (`scripts/ops/content_dates.py`, ADR 0022); a deployment without that record leaves them out.

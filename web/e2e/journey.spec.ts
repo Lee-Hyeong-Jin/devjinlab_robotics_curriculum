@@ -99,6 +99,9 @@ test('a learner signs up, studies a lesson, takes its quiz and reviews', async (
   // And the dashboard counts it.
   await page.goto('/')
   await expect(page.getByRole('progressbar').first()).toBeVisible()
+  const calendar = page.getByRole('region', { name: /학습 잔디|Study calendar/ })
+  await expect(calendar).toBeVisible()
+  await expect(calendar.getByText(/1 active day|1일 학습/)).toBeVisible()
 
   // Quiz: one answer is not a submission (QA B-06) — the form says which questions are
   // left and keeps what was chosen; with every question answered it is graded.
@@ -462,6 +465,11 @@ test('a learner posts a lesson comment and starts a separate community discussio
   await expect(page.locator('article strong')).toHaveText('Which robot are you building?')
   await expect(page.getByRole('img', { name: 'Board thumbnail' })).toHaveAttribute('src', imageUrl)
   await expect(page.locator('[data-flash]')).toHaveText(/게시글을 올렸습니다|Post published/)
+  await expect(page.getByText(/^(조회|Views) 1$/)).toBeVisible()
+  await page.getByRole('button', { name: /^(좋아요 누르기|Like)$/ }).click()
+  await expect(page.getByText(/^(좋아요|Likes) 1$/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^(좋아요 취소|Unlike)$/ })).toBeVisible()
+
   await page.getByLabel(/댓글 작성|Write a comment/).fill('**A differential-drive robot.**')
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
@@ -471,10 +479,15 @@ test('a learner posts a lesson comment and starts a separate community discussio
   ).toBeVisible()
 
   await page.goto('/community')
+  await page.getByRole('link', { name: /^(인기순|Popular)$/ }).click()
+  await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'popular')
   const preview = page.getByRole('link', { name: new RegExp(title) })
   await expect(preview.getByRole('heading')).toHaveText(title)
   await expect(preview.getByText('Which robot are you building?', { exact: true })).toBeVisible()
   await expect(preview.getByRole('img')).toHaveCount(0)
+  const postRow = page.locator('li').filter({ has: preview })
+  await expect(postRow.getByText(/^(댓글|Comments) 1$/)).toBeVisible()
+  await expect(postRow.getByText(/^(좋아요|Likes) 1$/)).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await preview.click()
@@ -486,4 +499,59 @@ test('a learner posts a lesson comment and starts a separate community discussio
     .click()
   await expect(page).toHaveURL((url) => url.pathname === '/community')
   await expect(preview).toHaveCount(0)
+})
+
+test('community members can follow each other and use the following list', async ({ page }) => {
+  const first = freshAccount()
+  const second = freshAccount()
+  const api = async (url: string, data: Record<string, string>) => {
+    const response = await page.request.post(
+      `${process.env.RC_API_BASE_URL ?? 'http://127.0.0.1:8000'}${url}`,
+      { data },
+    )
+    expect(response.ok()).toBeTruthy()
+  }
+  await api('/api/v1/auth/signup', {
+    email: second.email,
+    password: second.password,
+    display_name: 'Followable learner',
+  })
+  await signUpAndIn(page, first)
+  await page.goto('/community')
+  await page.getByRole('link', { name: /^(회원|Members)$/ }).click()
+  await page.getByRole('link', { name: 'Followable learner' }).click()
+  await expect(page).toHaveURL(/\/community\/members\/\d+$/)
+  await page.getByRole('button', { name: /^(팔로우|Follow)$/ }).click()
+  await expect(page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ })).toBeVisible()
+  await page.getByRole('link', { name: /^(회원|Members)$/ }).click()
+  await page.getByRole('link', { name: /^(팔로잉|Following)$/ }).click()
+  await expect(page).toHaveURL((url) => url.searchParams.get('scope') === 'following')
+  await expect(page.getByRole('link', { name: 'Followable learner' })).toBeVisible()
+  await page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ }).click()
+  await expect(page.getByRole('link', { name: 'Followable learner' })).toHaveCount(0)
+})
+
+test('community pagination keeps the selected sort order', async ({ page }) => {
+  await signUpAndIn(page, freshAccount())
+  const base = process.env.RC_API_BASE_URL ?? 'http://127.0.0.1:8000'
+  const csrf = (await page.context().cookies()).find(({ name }) => name === 'csrf_token')
+  expect(csrf?.value).toBeTruthy()
+  for (let index = 0; index < 31; index += 1) {
+    const response = await page.request.post(`${base}/api/v1/community/posts`, {
+      headers: { 'X-CSRF-Token': csrf!.value },
+      data: { title: `Pagination post ${index}`, body: 'A post in the paginated listing.' },
+    })
+    expect(response.status()).toBe(201)
+  }
+  await page.goto('/community?sort=views')
+  const pagination = page.getByRole('navigation', { name: /페이지 이동|Pagination/ })
+  await pagination.getByRole('link', { name: /다음 페이지|Next page/ }).click()
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get('sort') === 'views' && url.searchParams.get('page') === '2',
+  )
+  await expect(pagination.getByText(/Page 2 of|2 \/ \d+ 페이지/)).toBeVisible()
+  await pagination.getByRole('link', { name: /이전 페이지|Previous page/ }).click()
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get('sort') === 'views' && url.searchParams.get('page') === '1',
+  )
 })

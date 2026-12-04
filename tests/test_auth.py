@@ -921,3 +921,104 @@ def test_discussion_public_reads_and_pagination(tmp_path: Path) -> None:
     second = anon.get(posts, params={"before": first["next_before"]}).json()
     assert [entry["id"] for entry in second["items"]] == published_ids[:1]
     assert second["next_before"] is None
+
+
+@pytest.mark.parametrize("backend", ["sqlite", "postgres"])
+def test_community_counts_sorting_and_pages(
+    app: FastAPI, backend: str, request: pytest.FixtureRequest, tmp_path: Path
+) -> None:
+    if backend == "postgres":
+        from robotics_curriculum.progress import postgres
+
+        database_url = request.getfixturevalue("clean_postgres_url")
+        engine = postgres.make_engine(database_url)
+        try:
+            postgres.upgrade(engine)
+        finally:
+            engine.dispose()
+        app = create_app(
+            Settings(
+                curriculum_dir=CURRICULUM,
+                data_dir=tmp_path,
+                auth_mode="server",
+                database_url=database_url,
+            ),
+            mailer=None,
+        )
+    writer = user(app, "community-writer@example.org")
+    reader = user(app, "community-reader@example.org")
+    posts = "/api/v1/community/posts"
+    first = writer.post(posts, json={"title": "First", "body": "Hello"}).json()
+    for index in range(30):
+        assert (
+            writer.post(posts, json={"title": f"Post {index}", "body": "Body"}).status_code == 201
+        )
+    path = f"{posts}/{first['id']}"
+    assert reader.post(f"{path}/views").json() == {"view_count": 1}
+    assert reader.post(f"{path}/views").json() == {"view_count": 2}
+    assert reader.get(path).json()["view_count"] == 2
+    for _ in range(2):
+        assert reader.put(f"{path}/like").status_code == 204
+    reply = reader.post(f"{path}/replies", json={"body": "A reply"}).json()
+    for sort in ("views", "popular", "likes", "comments"):
+        page = reader.get(posts, params={"sort": sort}).json()
+        first_item = page["items"][0]
+        assert page["total_pages"] == 2
+        assert page["total_posts"] == 31
+        assert first_item["id"] == first["id"]
+        assert first_item["liked"] is True
+        assert first_item["like_count"] == first_item["comment_count"] == 1
+    page = writer.get(posts, params={"sort": "latest", "page": 2}).json()
+    assert [item["id"] for item in page["items"]] == [first["id"]]
+    assert page["items"][0]["liked"] is False
+    assert reader.delete(f"{path}/like").status_code == 204
+    assert reader.delete(f"/api/v1/discussion/{reply['id']}").status_code == 204
+    updated = writer.get(path).json()
+    assert updated["like_count"] == updated["comment_count"] == 0
+    assert updated["view_count"] == 2
+    assert client_for(app).post(f"{path}/views").status_code == 401
+
+
+def test_community_following_and_account_deletion(app: FastAPI) -> None:
+    first = user(app, "first-member@example.org")
+    second = user(app, "second-member@example.org")
+    members = "/api/v1/community/members"
+    first_id = first.get("/api/v1/me").json()["id"]
+    second_id = second.get("/api/v1/me").json()["id"]
+    assert client_for(app).get(members).status_code == 401
+    assert first.put(f"{members}/{first_id}/follow").status_code == 422
+    assert first.put(f"{members}/999/follow").status_code == 404
+    assert first.put(f"{members}/{second_id}/follow").status_code == 204
+    assert first.put(f"{members}/{second_id}/follow").status_code == 204
+    assert second.put(f"{members}/{first_id}/follow").status_code == 204
+    first_following = first.get(members, params={"scope": "following"}).json()["items"]
+    assert [member["id"] for member in first_following] == [second_id]
+    assert first_following[0]["following"] is True
+    assert first_following[0]["follower_count"] == 1
+    assert "email" not in first_following[0]
+    assert [
+        member["id"]
+        for member in second.get(members, params={"scope": "followers"}).json()["items"]
+    ] == [first_id]
+    assert first.delete(f"{members}/{second_id}/follow").status_code == 204
+    assert second.get(f"{members}/{second_id}").json()["follower_count"] == 0
+    assert first.request("DELETE", "/api/v1/me", json={"password": PASSWORD}).status_code == 204
+    assert second.get(f"{members}/{first_id}").status_code == 404
+    assert second.get(f"{members}/{second_id}").json()["following_count"] == 0
+
+
+def test_study_calendar_and_streak_follow_profile_timezone(app: FastAPI, clock: Clock) -> None:
+    clock.now = datetime(2026, 11, 11, 1, tzinfo=UTC)
+    learner = user(app, "calendar@example.org")
+    assert learner.patch("/api/v1/me", json={"timezone": "America/Los_Angeles"}).status_code == 200
+    path = "/api/v1/progress/log"
+    assert learner.post(path, json={"lesson_id": VECTORS, "minutes": 10}).status_code == 201
+    clock.advance(days=1)
+    assert learner.post(path, json={"lesson_id": VECTORS, "minutes": 15}).status_code == 201
+    status = learner.get("/api/v1/progress/status").json()
+    assert status["streak_days"] == 2
+    assert status["study_calendar"][-2:] == [
+        {"day": "2026-11-10", "count": 1},
+        {"day": "2026-11-11", "count": 1},
+    ]
+    assert all(day["count"] == 0 for day in status["study_calendar"][:-2])

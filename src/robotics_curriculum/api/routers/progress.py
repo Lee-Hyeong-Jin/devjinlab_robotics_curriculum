@@ -7,11 +7,14 @@ running, no timer is running, ...) is 409.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from robotics_curriculum.api.deps import (
+    CurrentPrincipal,
     Index,
     Progress,
     State,
@@ -30,6 +33,7 @@ from robotics_curriculum.api.schemas import (
     StartRequest,
     Status,
     StopRequest,
+    StudyCalendarDay,
     StudySession,
     WeekStat,
 )
@@ -49,7 +53,11 @@ CourseFilter = Annotated[str | None, Query(alias="course", description="Only thi
 
 @router.get("/status", response_model=Status)
 def get_status(
-    index: Index, progress: Progress, state: State, course_id: CourseFilter = None
+    index: Index,
+    progress: Progress,
+    state: State,
+    viewer: CurrentPrincipal,
+    course_id: CourseFilter = None,
 ) -> Status:
     """Every lesson's progress in teaching order, the running timer, and the dashboard numbers.
 
@@ -63,8 +71,15 @@ def get_status(
     with progress.open() as service:
         summaries = service.status(course_id)
         running = service.current_session()
-        # In the service's zone: the week and the streak turn over at local midnight.
-        stats = dashboard_stats(service, now=state.local_now())
+        zone = ZoneInfo(viewer.user.timezone) if viewer.user.timezone else state.settings.timezone
+        now = state.local_now()
+        calendar_now = now.astimezone(zone)
+        stats = dashboard_stats(service, now=now, calendar_now=calendar_now)
+    today = calendar_now.date()
+    first_day = today - timedelta(days=today.weekday() + 11 * 7)
+    calendar = [
+        first_day + timedelta(days=offset) for offset in range((today - first_day).days + 1)
+    ]
     return Status(
         open_session=StudySession.of(running) if running else None,
         lessons=[LessonState.of(s, lang) for s in summaries],
@@ -72,6 +87,9 @@ def get_status(
         week=WeekStat.of(stats.week),
         streak_days=stats.streak_days,
         due_cards=stats.due_today,
+        study_calendar=[
+            StudyCalendarDay(day=day, count=stats.activity.get(day, 0)) for day in calendar
+        ],
     )
 
 

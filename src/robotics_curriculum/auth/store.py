@@ -44,6 +44,8 @@ from robotics_curriculum.auth.schema import (
     api_tokens,
     audit_log,
     auth_metadata,
+    community_follows,
+    discussion_likes,
     identities,
     login_attempts,
     one_time_tokens,
@@ -433,6 +435,16 @@ class SqlAuthStore:
     def erase_user(self, user_id: int, now: datetime) -> None:
         """Account deletion: drop credentials and identities, anonymize the user row."""
         with self._tx() as conn:
+            conn.execute(select(users.c.id).where(users.c.id == user_id).with_for_update())
+            conn.execute(delete(discussion_likes).where(discussion_likes.c.user_id == user_id))
+            conn.execute(
+                delete(community_follows).where(
+                    or_(
+                        community_follows.c.follower_id == user_id,
+                        community_follows.c.followed_id == user_id,
+                    )
+                )
+            )
             for table in (sessions_auth, api_tokens, one_time_tokens, identities):
                 conn.execute(delete(table).where(table.c.user_id == user_id))
             conn.execute(

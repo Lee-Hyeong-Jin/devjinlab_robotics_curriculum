@@ -23,3 +23,14 @@ export function discussionCursor(before: string | string[] | undefined): number 
   const value = Number(before)
   return Number.isSafeInteger(value) ? value : undefined
 }
+
+export const POST_SORTS = ['latest', 'views', 'popular', 'likes', 'comments'] as const
+export type PostSort = (typeof POST_SORTS)[number]
+
+export function postSort(value: string | string[] | undefined): PostSort {
+  return POST_SORTS.find((sort) => sort === value) ?? 'latest'
+}
+
+export function discussionPage(value: string | string[] | undefined): number {
+  return Math.min(1_000_000, discussionCursor(value) ?? 1)
+}

@@ -3,29 +3,36 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, StringConstraints
-from sqlalchemy import Connection, delete, insert, select, true
+from sqlalchemy import Connection, Select, delete, func, insert, literal, select, true
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.sql.elements import ColumnElement
 
+from robotics_curriculum.api.community_sql import (
+    community_store,
+    conflict_insert,
+    lock_active_members,
+)
 from robotics_curriculum.api.deps import (
     Index,
     SessionPrincipal,
     State,
     allow_public_read,
+    get_principal,
     optional_principal,
     require_verified_email,
 )
 from robotics_curriculum.api.problems import problem_responses
-from robotics_curriculum.auth.models import Role
+from robotics_curriculum.auth.models import Role, UserStatus
 from robotics_curriculum.auth.schema import discussion_entries as entries
+from robotics_curriculum.auth.schema import discussion_likes as likes
+from robotics_curriculum.auth.schema import discussion_views as views
 from robotics_curriculum.auth.schema import users
 from robotics_curriculum.auth.service import Principal
-from robotics_curriculum.auth.store import SqlAuthStore
 
 router = APIRouter(
     prefix="/api/v1",
@@ -37,9 +44,52 @@ _WRITE = [Depends(require_verified_email)]
 Viewer = Annotated[Principal | None, Depends(optional_principal)]
 EntryId = Annotated[int, Path(gt=0, le=2**63 - 1)]
 Before = Annotated[int | None, Query(gt=0, le=2**63 - 1)]
+PostSort = Literal["latest", "views", "popular", "likes", "comments"]
+PageNumber = Annotated[int, Query(ge=1, le=1_000_000)]
 _PAGE_SIZE = 30
 _posts = entries.c.title.is_not(None)
-_select = select(entries, users.c.display_name).join(users, entries.c.user_id == users.c.id)
+_replies = entries.alias("replies")
+_comment_count = (
+    select(func.count())
+    .select_from(_replies)
+    .where(_replies.c.thread_id == entries.c.id)
+    .correlate(entries)
+    .scalar_subquery()
+)
+_like_count = (
+    select(func.count())
+    .select_from(likes)
+    .where(likes.c.post_id == entries.c.id)
+    .correlate(entries)
+    .scalar_subquery()
+)
+_view_count = func.coalesce(
+    select(views.c.count)
+    .where(views.c.post_id == entries.c.id)
+    .correlate(entries)
+    .scalar_subquery(),
+    0,
+)
+_select = select(entries, users.c.display_name, users.c.status.label("author_status")).join(
+    users, entries.c.user_id == users.c.id
+)
+
+
+def _with_counts(viewer: Principal | None) -> Select[Any]:
+    liked = (
+        select(likes.c.post_id)
+        .where(likes.c.post_id == entries.c.id, likes.c.user_id == viewer.user.id)
+        .correlate(entries)
+        .exists()
+        if viewer
+        else literal(False)
+    )
+    return _select.add_columns(
+        _comment_count.label("comment_count"),
+        _like_count.label("like_count"),
+        _view_count.label("view_count"),
+        liked.label("liked"),
+    )
 
 
 class CommentInput(BaseModel):
@@ -57,6 +107,11 @@ class DiscussionEntry(BaseModel):
     author: str | None
     created_at: datetime
     can_delete: bool
+    author_id: int | None
+    view_count: int = 0
+    like_count: int = 0
+    comment_count: int = 0
+    liked: bool = False
 
 
 class DiscussionPage(BaseModel):
@@ -65,11 +120,14 @@ class DiscussionPage(BaseModel):
     next_before: int | None = None
 
 
-def _store(state: State) -> SqlAuthStore:
-    store = state.auth.store if state.auth else None
-    if not isinstance(store, SqlAuthStore):
-        raise HTTPException(404, "discussion requires server mode")
-    return store
+class CommunityPostPage(DiscussionPage):
+    page: int = 1
+    total_pages: int = 1
+    total_posts: int = 0
+
+
+class PostViewCount(BaseModel):
+    view_count: int
 
 
 def _can_delete(user_id: ColumnElement[int], viewer: Principal) -> ColumnElement[bool]:
@@ -82,6 +140,11 @@ def _entry(row: RowMapping, viewer: Principal | None) -> DiscussionEntry:
         title=row["title"],
         body=row["body"],
         author=row["display_name"],
+        author_id=row["user_id"] if row["author_status"] == UserStatus.ACTIVE.value else None,
+        view_count=row.get("view_count", 0),
+        like_count=row.get("like_count", 0),
+        comment_count=row.get("comment_count", 0),
+        liked=row.get("liked", False),
         created_at=row["created_at"].astimezone(UTC)
         if row["created_at"].tzinfo
         else row["created_at"].replace(tzinfo=UTC),
@@ -104,7 +167,7 @@ def _page(
     query = _select.where(scope).order_by(entries.c.id.desc()).limit(_PAGE_SIZE + 1)
     if before is not None:
         query = query.where(entries.c.id < before)
-    with _store(state).engine.connect() as conn:
+    with community_store(state).engine.connect() as conn:
         if post_id is not None:
             _post(conn, post_id)
         items = [_entry(row, viewer) for row in conn.execute(query).mappings()]
@@ -112,8 +175,12 @@ def _page(
     return DiscussionPage(items=items[:_PAGE_SIZE], next_before=next_before)
 
 
-def _post(conn: Connection, post_id: int) -> RowMapping:
-    row = conn.execute(_select.where(_posts, entries.c.id == post_id)).mappings().one_or_none()
+def _post(conn: Connection, post_id: int, viewer: Principal | None = None) -> RowMapping:
+    row = (
+        conn.execute(_with_counts(viewer).where(_posts, entries.c.id == post_id))
+        .mappings()
+        .one_or_none()
+    )
     if row is None:
         raise HTTPException(404, "community post not found")
     return row
@@ -128,7 +195,7 @@ def _create(
     lesson_id: str | None = None,
     thread_id: int | None = None,
 ) -> DiscussionEntry:
-    with _store(state).engine.begin() as conn:
+    with community_store(state).engine.begin() as conn:
         if thread_id is not None:
             _post(conn, thread_id)
         try:
@@ -170,8 +237,48 @@ def add_lesson_comment(
 
 
 @router.get("/community/posts", dependencies=_READ)
-def list_posts(state: State, viewer: Viewer, before: Before = None) -> DiscussionPage:
-    return _page(state, viewer, _posts, before)
+def list_posts(
+    state: State,
+    viewer: Viewer,
+    before: Before = None,
+    page: PageNumber = 1,
+    sort: PostSort = "latest",
+) -> CommunityPostPage:
+    if state.auth is None:
+        return CommunityPostPage(enabled=False)
+    if before is not None and (page != 1 or sort != "latest"):
+        raise HTTPException(422, "before can only be used with the latest sort and no page")
+    order = {
+        "latest": entries.c.id,
+        "views": _view_count,
+        "likes": _like_count,
+        "comments": _comment_count,
+        "popular": _like_count * 5 + _comment_count * 3 + _view_count,
+    }[sort]
+    with community_store(state).engine.connect() as conn:
+        total = int(
+            conn.execute(select(func.count()).select_from(entries).where(_posts)).scalar_one()
+        )
+        pages = max(1, (total + _PAGE_SIZE - 1) // _PAGE_SIZE)
+        page = min(page, pages)
+        query = _with_counts(viewer).where(_posts).order_by(order.desc(), entries.c.id.desc())
+        query = (
+            query.where(entries.c.id < before)
+            if before is not None
+            else query.offset((page - 1) * _PAGE_SIZE)
+        )
+        items = [
+            _entry(row, viewer) for row in conn.execute(query.limit(_PAGE_SIZE + 1)).mappings()
+        ]
+    return CommunityPostPage(
+        items=items[:_PAGE_SIZE],
+        page=page,
+        total_pages=pages,
+        total_posts=total,
+        next_before=items[_PAGE_SIZE - 1].id
+        if sort == "latest" and len(items) > _PAGE_SIZE
+        else None,
+    )
 
 
 @router.post("/community/posts", status_code=201, dependencies=_WRITE)
@@ -181,8 +288,53 @@ def add_post(body: PostInput, state: State, viewer: SessionPrincipal) -> Discuss
 
 @router.get("/community/posts/{post_id}", dependencies=_READ)
 def get_post(post_id: EntryId, state: State, viewer: Viewer) -> DiscussionEntry:
-    with _store(state).engine.connect() as conn:
-        return _entry(_post(conn, post_id), viewer)
+    with community_store(state).engine.connect() as conn:
+        return _entry(_post(conn, post_id, viewer), viewer)
+
+
+@router.post("/community/posts/{post_id}/views")
+def record_post_view(
+    post_id: EntryId, request: Request, state: State, viewer: Viewer
+) -> PostViewCount:
+    if viewer is not None or not state.settings.public_content:
+        get_principal(request, state, viewer)
+    with community_store(state).engine.begin() as conn:
+        statement = conflict_insert(conn, views).from_select(
+            ["post_id", "count"],
+            select(entries.c.id, literal(1)).where(_posts, entries.c.id == post_id),
+        )
+        count = conn.execute(
+            statement.on_conflict_do_update(
+                index_elements=[views.c.post_id],
+                set_={"count": views.c.count + 1},
+            ).returning(views.c.count)
+        ).scalar_one_or_none()
+        if count is None:
+            raise HTTPException(404, "community post not found")
+        return PostViewCount(view_count=count)
+
+
+@router.put("/community/posts/{post_id}/like", status_code=204, dependencies=_WRITE)
+def like_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+    with community_store(state).engine.begin() as conn:
+        lock_active_members(conn, viewer.user.id)
+        _post(conn, post_id)
+        try:
+            conn.execute(
+                conflict_insert(conn, likes)
+                .values(post_id=post_id, user_id=viewer.user.id)
+                .on_conflict_do_nothing()
+            )
+        except IntegrityError:
+            raise HTTPException(404, "community post not found") from None
+
+
+@router.delete("/community/posts/{post_id}/like", status_code=204)
+def unlike_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+    with community_store(state).engine.begin() as conn:
+        conn.execute(
+            delete(likes).where(likes.c.post_id == post_id, likes.c.user_id == viewer.user.id)
+        )
 
 
 @router.get("/community/posts/{post_id}/replies", dependencies=_READ)
@@ -201,7 +353,7 @@ def add_reply(
 
 @router.delete("/discussion/{entry_id}", status_code=204)
 def delete_entry(entry_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
-    with _store(state).engine.begin() as conn:
+    with community_store(state).engine.begin() as conn:
         removed = conn.execute(
             delete(entries)
             .where(entries.c.id == entry_id, _can_delete(entries.c.user_id, viewer))

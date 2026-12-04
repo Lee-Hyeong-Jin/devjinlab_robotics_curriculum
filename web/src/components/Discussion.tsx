@@ -4,14 +4,15 @@ import { getFormatter, getTranslations } from 'next-intl/server'
 import { publishDiscussion, removeDiscussion } from '@/lib/actions/discussion'
 import { apiGet } from '@/lib/api/client'
 import { isUnauthorized } from '@/lib/api/errors'
-import type { DiscussionEntry, DiscussionPage } from '@/lib/api/types'
+import type { CommunityPostPage, DiscussionEntry, DiscussionPage } from '@/lib/api/types'
 import { getMe } from '@/lib/auth'
-import { discussionPath, type DiscussionTarget } from '@/lib/discussion'
+import { discussionPath, type DiscussionTarget, type PostSort } from '@/lib/discussion'
 import { discussionSummary } from '@/lib/markdown/discussion-preview'
 import { renderMarkdown } from '@/lib/markdown/render'
 
 import { ButtonLink } from './Button'
 import { Card } from './Card'
+import { CommunityPagination } from './CommunityPagination'
 import { MarkdownBody } from './MarkdownBody'
 import { DiscussionComposer, DiscussionDelete } from './DiscussionForms'
 
@@ -19,10 +20,37 @@ export async function DiscussionAuthor({ entry }: { entry: DiscussionEntry }) {
   const [t, format] = await Promise.all([getTranslations('discussion'), getFormatter()])
   return (
     <p className="text-muted text-sm">
-      {entry.author?.trim() || t('member')} ·{' '}
+      {entry.author_id ? (
+        <Link
+          className="underline underline-offset-2"
+          href={`/community/members/${entry.author_id}`}
+        >
+          {entry.author?.trim() || t('memberName', { id: entry.author_id })}
+        </Link>
+      ) : (
+        entry.author?.trim() || t('member')
+      )}{' '}
+      ·{' '}
       <time dateTime={entry.created_at}>
         {format.dateTime(new Date(entry.created_at), { dateStyle: 'medium', timeZone: 'UTC' })}
       </time>
+    </p>
+  )
+}
+
+export async function CommunityPostCounts({
+  entry,
+  viewCount,
+}: {
+  entry: DiscussionEntry
+  viewCount?: React.ReactNode
+}) {
+  const t = await getTranslations('discussion')
+  return (
+    <p className="text-muted flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {viewCount ?? <span>{t('viewCount', { count: entry.view_count ?? 0 })}</span>}
+      <span>{t('likeCount', { count: entry.like_count ?? 0 })}</span>
+      <span>{t('commentCount', { count: entry.comment_count ?? 0 })}</span>
     </p>
   )
 }
@@ -43,24 +71,37 @@ export async function Discussion({
   target,
   returnPath,
   before,
+  postPage = 1,
+  sort = 'latest',
 }: {
   target: DiscussionTarget
   returnPath: string
   before?: number
+  postPage?: number
+  sort?: PostSort
 }) {
   const [t, user] = await Promise.all([getTranslations('discussion'), getMe()])
   const board = target.kind === 'community'
   const login = `/login?next=${encodeURIComponent(returnPath)}`
-  let page: DiscussionPage | undefined
+  let page: DiscussionPage | CommunityPostPage | undefined
   let loginRequired = false
   try {
     page = await apiGet(discussionPath(target), {
-      query: { before },
+      query: board ? { page: postPage, sort } : { before },
       redirectOnUnauthorized: false,
     })
   } catch (error) {
     loginRequired = isUnauthorized(error)
   }
+
+  const sorts = [
+    ['latest', t('sortLatest')],
+    ['views', t('sortViews')],
+    ['popular', t('sortPopular')],
+    ['likes', t('sortLikes')],
+    ['comments', t('sortComments')],
+  ] as const
+  const boardPage = page && 'total_pages' in page ? page : undefined
 
   return (
     <Card as="section" className="flex flex-col gap-4" aria-labelledby="discussion">
@@ -88,6 +129,19 @@ export async function Discussion({
               {t('signInToWrite')}
             </ButtonLink>
           )}
+          {board ? (
+            <nav className="flex flex-wrap gap-2" aria-label={t('sortPosts')}>
+              {sorts.map(([value, label]) => (
+                <ButtonLink
+                  key={value}
+                  href={`/community?sort=${value}#discussion`}
+                  kind={sort === value ? 'primary' : 'secondary'}
+                >
+                  {label}
+                </ButtonLink>
+              ))}
+            </nav>
+          ) : null}
           {page.items?.length ? (
             <ul className="divide-border-default divide-y">
               {page.items.map((entry) => (
@@ -97,7 +151,10 @@ export async function Discussion({
                   className="scroll-mt-24 space-y-2 py-4 [overflow-wrap:anywhere]"
                 >
                   {board ? (
-                    <CommunityPostPreview entry={entry} />
+                    <>
+                      <CommunityPostPreview entry={entry} />
+                      <CommunityPostCounts entry={entry} />
+                    </>
                   ) : (
                     <>
                       <DiscussionAuthor entry={entry} />
@@ -117,7 +174,14 @@ export async function Discussion({
           ) : (
             <p className="text-muted">{board ? t('emptyPosts') : t('emptyComments')}</p>
           )}
-          {before || page.next_before ? (
+          {boardPage ? (
+            <CommunityPagination
+              page={boardPage.page ?? 1}
+              totalPages={boardPage.total_pages ?? 1}
+              href={(number) => `/community?sort=${sort}&page=${number}#discussion`}
+            />
+          ) : null}
+          {!board && (before || page.next_before) ? (
             <div className="flex flex-wrap gap-3">
               {before ? (
                 <ButtonLink href={`${returnPath}#discussion`} kind="secondary">

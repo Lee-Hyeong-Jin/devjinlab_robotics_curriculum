@@ -165,3 +165,31 @@ discussion_entries = Table(
     Index("discussion_lesson_page", "lesson_id", "id"),
     Index("discussion_thread_page", "thread_id", "id"),
 )
+
+discussion_views = Table(
+    "discussion_views",
+    auth_metadata,
+    Column(
+        "post_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column("count", BigInteger, nullable=False),
+)
+
+discussion_likes = Table(
+    "discussion_likes",
+    auth_metadata,
+    Column(
+        "post_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Index("discussion_likes_user", "user_id"),
+)
+
+community_follows = Table(
+    "community_follows",
+    auth_metadata,
+    Column("follower_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("followed_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    CheckConstraint("follower_id <> followed_id", name="community_follow_distinct_users"),
+    Index("community_follows_followed", "followed_id", "follower_id"),
+)

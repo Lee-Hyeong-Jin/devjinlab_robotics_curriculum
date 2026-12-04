@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 
-import { apiDelete, apiPost } from '@/lib/api/client'
-import type { DiscussionEntry } from '@/lib/api/types'
+import { apiDelete, apiPost, apiPut } from '@/lib/api/client'
+import type { DiscussionEntry, PostViewCount } from '@/lib/api/types'
 import { discussionPath, type DiscussionActionState, type DiscussionTarget } from '@/lib/discussion'
 
 import { toActionState } from './problem'
@@ -52,4 +52,48 @@ export async function removeDiscussion(
   }
   revalidatePath(returnPath.split('#')[0] ?? returnPath)
   return { message: t('deleted'), nextPath: returnPath }
+}
+
+export async function recordDiscussionView(postId: number): Promise<number | null> {
+  try {
+    const result = await apiPost<PostViewCount>(
+      `/api/v1/community/posts/${postId}/views`,
+      undefined,
+      { redirectOnUnauthorized: false },
+    )
+    return result.view_count
+  } catch {
+    return null
+  }
+}
+
+export async function setDiscussionLike(postId: number, liked: boolean): Promise<ActionState> {
+  const t = await getTranslations('discussion')
+  const route = `/api/v1/community/posts/${postId}/like`
+  try {
+    if (liked) await apiPut(route)
+    else await apiDelete(route)
+  } catch (error) {
+    return toActionState(error, t('reactionFailed'))
+  }
+  revalidatePath('/community')
+  revalidatePath(`/community/${postId}`)
+  return { message: liked ? t('liked') : t('unliked') }
+}
+
+export async function setCommunityFollow(
+  memberId: number,
+  following: boolean,
+): Promise<ActionState> {
+  const t = await getTranslations('discussion')
+  const route = `/api/v1/community/members/${memberId}/follow`
+  try {
+    if (following) await apiPut(route)
+    else await apiDelete(route)
+  } catch (error) {
+    return toActionState(error, t('reactionFailed'))
+  }
+  revalidatePath('/community/members')
+  revalidatePath(`/community/members/${memberId}`)
+  return { message: following ? t('followed') : t('unfollowed') }
 }

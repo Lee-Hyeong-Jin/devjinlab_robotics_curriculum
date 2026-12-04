@@ -53,6 +53,9 @@ AUTH_TABLES = {
     "login_attempts",
     "audit_log",
     "discussion_entries",
+    "discussion_views",
+    "discussion_likes",
+    "community_follows",
 }
 OPS_TABLES = {
     "ops_request_stats",

@@ -242,6 +242,8 @@ def scheduled_on(store: ProgressStore, *, day: date, user_id: int = DEFAULT_USER
     return due_on(store, day=day, user_id=user_id)
 
 
-def dashboard_stats(service: ProgressService, *, now: datetime) -> DashboardStats:
+def dashboard_stats(
+    service: ProgressService, *, now: datetime, calendar_now: datetime | None = None
+) -> DashboardStats:
     """The dashboard aggregate (stage progress, week time, streak, due today, accuracy)."""
-    return dashboard(service, now=now)
+    return dashboard(service, now=now, calendar_now=calendar_now)
