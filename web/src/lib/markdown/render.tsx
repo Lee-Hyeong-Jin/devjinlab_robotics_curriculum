@@ -77,6 +77,8 @@ export interface RenderOptions {
    * figure cannot load and is left out.
    */
   figureBase?: string
+  /** User-authored content uses HTTPS images and omits generated heading anchors. */
+  discussion?: boolean
 }
 
 export function renderMarkdown(
@@ -86,6 +88,7 @@ export function renderMarkdown(
     expectedLabel = 'Expected result',
     hintLabel = 'If this failed',
     figureBase,
+    discussion = false,
   }: RenderOptions = {},
 ): RenderedMarkdown {
   if (!markdown || markdown.trim() === '') return { content: null, headings: [] }
@@ -104,11 +107,11 @@ export function renderMarkdown(
     .use(rehypeSanitize, lessonSanitizeSchema)
     // After the sanitizer, like the heading ids: the address and class are ours, not the
     // content's.
-    .use(rehypeFigures(figureBase))
+    .use(rehypeFigures(figureBase, discussion))
     // After the sanitizer: the ids are generated here from heading text, so they
     // must not pick up its `user-content-` clobber prefix (the "on this page"
     // links target them directly).
-    .use(rehypeHeadingIds(headings))
+    .use(discussion ? [] : [rehypeHeadingIds(headings)])
     .use(rehypeFocusableScrollers)
     .use(rehypeReact, { Fragment, jsx, jsxs, components })
     .processSync(normalizeDisplayMath(markdown))

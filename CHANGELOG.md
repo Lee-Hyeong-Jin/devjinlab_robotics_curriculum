@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Web: add lesson comments and a site-wide community board with posts and replies. Account
   mode is required to publish. PostgreSQL deployments need migration `0006_discussion`.
+- Web: render Markdown and HTTPS images in discussions, and show a toast after publishing or deleting.
 - A place to ask: a "Question or study group" issue form, and the "Questions and study groups"
   link in the footer of every page now opens it by default (`RC_COMMUNITY_URL` still points it
   elsewhere, for instance at GitHub Discussions once that is switched on) (#54).

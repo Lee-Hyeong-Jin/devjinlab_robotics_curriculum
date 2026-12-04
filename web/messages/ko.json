@@ -23,6 +23,10 @@
     "closeMenu": "메뉴 닫기"
   },
   "discussion": {
+    "postPublished": "게시글을 올렸습니다.",
+    "commentPublished": "댓글을 올렸습니다.",
+    "deleted": "삭제했습니다.",
+    "markdownHint": "Markdown과 HTTPS 이미지 주소를 사용할 수 있습니다.",
     "title": "커뮤니티",
     "posts": "게시글",
     "comments": "댓글",

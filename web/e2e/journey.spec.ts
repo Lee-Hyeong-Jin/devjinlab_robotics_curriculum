@@ -426,25 +426,44 @@ test('a learner posts a lesson comment and starts a separate community discussio
   await signUpAndIn(page, account)
   await page.goto('/modules/m1-math-physics/m1-vectors-matrices')
   const comment = `Lesson question from ${account.email}`
-  await page.getByLabel(/댓글 작성|Write a comment/).fill(comment)
+  const imageUrl = 'https://example.test/discussion-image.png'
+  await page.route(imageUrl, (route) =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR1sAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    }),
+  )
+  await page
+    .getByLabel(/댓글 작성|Write a comment/)
+    .fill(`**${comment}**\n\n![Robot diagram](${imageUrl})`)
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
     page.locator('li[id^=discussion-entry-]').getByText(comment, { exact: true }),
   ).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Robot diagram' })).toHaveAttribute(
+    'referrerpolicy',
+    'no-referrer',
+  )
+  await expect(page.locator('[data-flash]')).toHaveText(/댓글을 올렸습니다|Comment published/)
   await expect(page.getByLabel(/댓글 작성|Write a comment/)).toHaveValue('')
 
   await page.getByRole('link', { name: /커뮤니티|Community/, exact: true }).click()
   await expect(page.getByText(comment, { exact: true })).toHaveCount(0)
   const title = `Community topic from ${account.email}`
   await page.getByLabel(/제목|Title/, { exact: true }).fill(title)
-  await page.getByLabel(/게시글 내용|Post content/).fill('Which robot are you building?')
+  await page.getByLabel(/게시글 내용|Post content/).fill('**Which robot are you building?**')
   await page.getByRole('button', { name: /게시글 올리기|Publish post/ }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
-  await page.getByLabel(/댓글 작성|Write a comment/).fill('A differential-drive robot.')
+  await expect(page.locator('article strong')).toHaveText('Which robot are you building?')
+  await expect(page.locator('[data-flash]')).toHaveText(/게시글을 올렸습니다|Post published/)
+  await page.getByLabel(/댓글 작성|Write a comment/).fill('**A differential-drive robot.**')
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
     page
-      .locator('li[id^=discussion-entry-]')
+      .locator('li[id^=discussion-entry-] strong')
       .getByText('A differential-drive robot.', { exact: true }),
   ).toBeVisible()
 

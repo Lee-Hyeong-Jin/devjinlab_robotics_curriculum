@@ -23,6 +23,10 @@
     "closeMenu": "Close menu"
   },
   "discussion": {
+    "postPublished": "Post published.",
+    "commentPublished": "Comment published.",
+    "deleted": "Deleted.",
+    "markdownHint": "Supports Markdown and HTTPS image URLs.",
     "title": "Community",
     "posts": "Posts",
     "comments": "Comments",

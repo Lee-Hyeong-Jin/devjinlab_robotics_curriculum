@@ -7,9 +7,11 @@ import { isUnauthorized } from '@/lib/api/errors'
 import type { DiscussionEntry, DiscussionPage } from '@/lib/api/types'
 import { getMe } from '@/lib/auth'
 import { discussionPath, type DiscussionTarget } from '@/lib/discussion'
+import { renderMarkdown } from '@/lib/markdown/render'
 
 import { ButtonLink } from './Button'
 import { Card } from './Card'
+import { MarkdownBody } from './MarkdownBody'
 import { DiscussionComposer, DiscussionDelete } from './DiscussionForms'
 
 export async function DiscussionAuthor({ entry }: { entry: DiscussionEntry }) {
@@ -90,9 +92,9 @@ export async function Discussion({
                     </Link>
                   ) : null}
                   <DiscussionAuthor entry={entry} />
-                  <p className={board ? 'line-clamp-2 whitespace-pre-wrap' : 'whitespace-pre-wrap'}>
-                    {entry.body}
-                  </p>
+                  <MarkdownBody>
+                    {renderMarkdown(entry.body, { discussion: true, headingOffset: 3 }).content}
+                  </MarkdownBody>
                   {!board && entry.can_delete ? (
                     <DiscussionDelete
                       action={removeDiscussion.bind(null, entry.id, `${returnPath}#discussion`)}

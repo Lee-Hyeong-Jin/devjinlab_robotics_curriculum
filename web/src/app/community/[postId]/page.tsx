@@ -5,11 +5,13 @@ import { ButtonLink } from '@/components/Button'
 import { Card } from '@/components/Card'
 import { Discussion, DiscussionAuthor } from '@/components/Discussion'
 import { DiscussionDelete } from '@/components/DiscussionForms'
+import { MarkdownBody } from '@/components/MarkdownBody'
 import { PageHeader } from '@/components/PageHeader'
 import { removeDiscussion } from '@/lib/actions/discussion'
 import { apiGet } from '@/lib/api/client'
 import { isNotFound } from '@/lib/api/errors'
 import { discussionCursor } from '@/lib/discussion'
+import { renderMarkdown } from '@/lib/markdown/render'
 
 interface Props {
   params: Promise<{ postId: string }>
@@ -44,7 +46,7 @@ export default async function CommunityPostPage({ params, searchParams }: Props)
       <div className="flex flex-col gap-6">
         <Card as="article" className="space-y-4 [overflow-wrap:anywhere]">
           <DiscussionAuthor entry={post} />
-          <p className="whitespace-pre-wrap">{post.body}</p>
+          <MarkdownBody>{renderMarkdown(post.body, { discussion: true }).content}</MarkdownBody>
           {post.can_delete ? (
             <DiscussionDelete post action={removeDiscussion.bind(null, post.id, '/community')} />
           ) : null}

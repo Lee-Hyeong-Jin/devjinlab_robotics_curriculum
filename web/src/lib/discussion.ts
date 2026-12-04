@@ -1,3 +1,9 @@
+import type { ActionState } from '@/lib/actions/result'
+
+export interface DiscussionActionState extends ActionState {
+  nextPath?: string
+}
+
 export type DiscussionTarget =
   { kind: 'lesson'; lessonId: string } | { kind: 'community' } | { kind: 'replies'; postId: string }
 

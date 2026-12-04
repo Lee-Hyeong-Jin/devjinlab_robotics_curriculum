@@ -1,12 +1,11 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { apiDelete, apiPost } from '@/lib/api/client'
 import type { DiscussionEntry } from '@/lib/api/types'
-import { discussionPath, type DiscussionTarget } from '@/lib/discussion'
+import { discussionPath, type DiscussionActionState, type DiscussionTarget } from '@/lib/discussion'
 
 import { toActionState } from './problem'
 import type { ActionState } from './result'
@@ -16,7 +15,7 @@ export async function publishDiscussion(
   returnPath: string,
   _previous: ActionState,
   form: FormData,
-): Promise<ActionState> {
+): Promise<DiscussionActionState> {
   const t = await getTranslations('discussion')
   const body = String(form.get('body') ?? '').trim()
   const title = String(form.get('title') ?? '').trim()
@@ -31,18 +30,20 @@ export async function publishDiscussion(
     return toActionState(error, t('saveFailed'))
   }
   revalidatePath(returnPath)
-  redirect(
-    target.kind === 'community'
-      ? `/community/${entry.id}`
-      : `${returnPath}#discussion-entry-${entry.id}`,
-  )
+  return {
+    message: target.kind === 'community' ? t('postPublished') : t('commentPublished'),
+    nextPath:
+      target.kind === 'community'
+        ? `/community/${entry.id}`
+        : `${returnPath}#discussion-entry-${entry.id}`,
+  }
 }
 
 export async function removeDiscussion(
   entryId: number,
   returnPath: string,
   _previous: ActionState,
-): Promise<ActionState> {
+): Promise<DiscussionActionState> {
   const t = await getTranslations('discussion')
   try {
     await apiDelete(`/api/v1/discussion/${entryId}`)
@@ -50,5 +51,5 @@ export async function removeDiscussion(
     return toActionState(error, t('deleteFailed'))
   }
   revalidatePath(returnPath.split('#')[0] ?? returnPath)
-  redirect(returnPath)
+  return { message: t('deleted'), nextPath: returnPath }
 }
