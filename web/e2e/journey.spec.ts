@@ -418,3 +418,41 @@ test('an operator works through the admin console (AC-ADM.5)', async ({ page }) 
     expect(overflow, `horizontal overflow on ${path}`).toBeLessThanOrEqual(0)
   }
 })
+
+test('a learner posts a lesson comment and starts a separate community discussion', async ({
+  page,
+}) => {
+  const account = freshAccount()
+  await signUpAndIn(page, account)
+  await page.goto('/modules/m1-math-physics/m1-vectors-matrices')
+  const comment = `Lesson question from ${account.email}`
+  await page.getByLabel(/댓글 작성|Write a comment/).fill(comment)
+  await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
+  await expect(
+    page.locator('li[id^=discussion-entry-]').getByText(comment, { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByLabel(/댓글 작성|Write a comment/)).toHaveValue('')
+
+  await page.getByRole('link', { name: /커뮤니티|Community/, exact: true }).click()
+  await expect(page.getByText(comment, { exact: true })).toHaveCount(0)
+  const title = `Community topic from ${account.email}`
+  await page.getByLabel(/제목|Title/, { exact: true }).fill(title)
+  await page.getByLabel(/게시글 내용|Post content/).fill('Which robot are you building?')
+  await page.getByRole('button', { name: /게시글 올리기|Publish post/ }).click()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await page.getByLabel(/댓글 작성|Write a comment/).fill('A differential-drive robot.')
+  await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
+  await expect(
+    page
+      .locator('li[id^=discussion-entry-]')
+      .getByText('A differential-drive robot.', { exact: true }),
+  ).toBeVisible()
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await page
+    .getByRole('article')
+    .getByRole('button', { name: /삭제|Delete/ })
+    .click()
+  await expect(page).toHaveURL((url) => url.pathname === '/community')
+  await expect(page.getByRole('link', { name: title })).toHaveCount(0)
+})

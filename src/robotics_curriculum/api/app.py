@@ -36,6 +36,7 @@ from robotics_curriculum.api.routers import (
     admin,
     auth,
     content,
+    discussion,
     health,
     me,
     monitoring,
@@ -268,6 +269,7 @@ def create_app(
         admin,
         monitoring,
         telemetry_router,
+        discussion,
     ):
         app.include_router(module.router)
 

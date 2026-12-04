@@ -16,7 +16,16 @@ const VIEWPORTS = [
   { name: 'tablet landscape', width: 1024, height: 768 },
 ] as const
 
-const SCREENS = ['/', '/roadmap', '/resources', '/search?q=slam', '/review', '/reports', '/login']
+const SCREENS = [
+  '/',
+  '/roadmap',
+  '/resources',
+  '/search?q=slam',
+  '/review',
+  '/reports',
+  '/community',
+  '/login',
+]
 
 async function overflow(page: Page): Promise<number> {
   return page.evaluate(

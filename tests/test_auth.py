@@ -849,3 +849,75 @@ def test_service_context_defaults() -> None:
     assert created.id == 1
     assert not service.mail_enabled
     store.close()
+
+
+def test_discussion_separates_lessons_from_community_and_enforces_ownership(app: FastAPI) -> None:
+    writer = user(app, "discussion-writer@example.org")
+    reader = user(app, "discussion-reader@example.org")
+    admin = user(app, ADMIN)
+    comments = f"/api/v1/lessons/{VECTORS}/comments"
+    posts = "/api/v1/community/posts"
+    assert client_for(app).get(posts).status_code == 401
+    assert writer.post(comments, json={"body": "  "}).status_code == 422
+    assert (
+        writer.post("/api/v1/lessons/missing/comments", json={"body": "Hello"}).status_code == 404
+    )
+
+    created = writer.post(comments, json={"body": "  Lesson question  "})
+    assert created.status_code == 201
+    comment = created.json()
+    assert comment["body"] == "Lesson question"
+    assert comment["author"] is None
+    visible = reader.get(comments)
+    assert visible.headers["cache-control"] == "no-store"
+    assert visible.json()["items"] == [{**comment, "can_delete": False}]
+    assert writer.get(posts).json()["items"] == []
+
+    created = writer.post(posts, json={"title": "Community topic", "body": "Hello"})
+    assert created.status_code == 201
+    post = created.json()
+    post_path = f"{posts}/{post['id']}"
+    assert writer.get(post_path).json() == post
+    assert len(reader.get(comments).json()["items"]) == 1
+    assert (
+        reader.post(f"{posts}/{comment['id']}/replies", json={"body": "Wrong target"}).status_code
+        == 404
+    )
+
+    reply = reader.post(f"{post_path}/replies", json={"body": "Community reply"})
+    assert reply.status_code == 201
+    assert reader.get(f"{post_path}/replies").json()["items"] == [reply.json()]
+    delete_post = f"/api/v1/discussion/{post['id']}"
+    assert reader.delete(delete_post).status_code == 404
+    assert writer.delete(delete_post).status_code == 204
+    assert reader.get(post_path).status_code == 404
+    assert reader.get(f"{post_path}/replies").status_code == 404
+    assert reader.delete(f"/api/v1/discussion/{reply.json()['id']}").status_code == 404
+    assert admin.delete(f"/api/v1/discussion/{comment['id']}").status_code == 204
+
+    writer.headers.pop("X-CSRF-Token")
+    assert writer.post(posts, json={"title": "Title", "body": "Body"}).status_code == 403
+
+
+def test_discussion_public_reads_and_pagination(tmp_path: Path) -> None:
+    app = create_app(
+        Settings(
+            curriculum_dir=CURRICULUM, data_dir=tmp_path, auth_mode="server", public_content=True
+        ),
+        mailer=None,
+    )
+    writer = user(app, "discussion-public@example.org")
+    anon = client_for(app)
+    posts = "/api/v1/community/posts"
+    assert anon.post(posts, json={"title": "Title", "body": "Body"}).status_code == 401
+    published_ids = []
+    for index in range(31):
+        response = writer.post(posts, json={"title": f"Topic {index}", "body": "Hello"})
+        assert response.status_code == 201
+        published_ids.append(response.json()["id"])
+    first = anon.get(posts).json()
+    assert [entry["id"] for entry in first["items"]] == published_ids[:0:-1]
+    assert all(not entry["can_delete"] for entry in first["items"])
+    second = anon.get(posts, params={"before": first["next_before"]}).json()
+    assert [entry["id"] for entry in second["items"]] == published_ids[:1]
+    assert second["next_before"] is None

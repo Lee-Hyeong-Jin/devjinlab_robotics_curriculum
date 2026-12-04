@@ -254,7 +254,7 @@ def allow_public_read(
 ) -> None:
     """Let an anonymous reader GET the curriculum when ``RC_PUBLIC_CONTENT=1`` (ADR 0016).
 
-    Only the content router uses this, and only for safe methods: nothing personal is
+    Content and discussion reads use this, and only for safe methods: nothing personal is
     reachable without a session, because every endpoint that touches a user's data keeps
     :func:`get_principal`. With the flag off this is exactly :func:`get_principal`.
     """

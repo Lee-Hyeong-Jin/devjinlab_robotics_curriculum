@@ -38,6 +38,9 @@ export async function TopNav() {
               <NavTab href="/resources">{t('nav.resources')}</NavTab>
               <NavTab href="/review">{t('nav.review')}</NavTab>
               <NavTab href="/reports">{t('nav.reports')}</NavTab>
+              <NavTab href="/community" matchPrefixes={['/community']}>
+                {t('discussion.title')}
+              </NavTab>
               <NavTab href="/search">{t('nav.search')}</NavTab>
             </>
           }

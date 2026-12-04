@@ -2,7 +2,7 @@
 
 One implementation serves SQLite (development, tests, single-node) and PostgreSQL (server
 mode). On SQLite the tables are created on open; on PostgreSQL Alembic owns the schema
-(revision 0003, P2-3). Every query that touches a user's data is bound to a ``user_id``.
+(via Alembic). Every query that touches a user's data is bound to a ``user_id``.
 """
 
 from __future__ import annotations
@@ -234,7 +234,7 @@ class SqlAuthStore:
             yield conn
 
     def schema_ready(self) -> bool:
-        """``True`` when every auth table exists (PostgreSQL needs Alembic 0003)."""
+        """``True`` when every auth table exists (PostgreSQL needs an up-to-date migration)."""
         from sqlalchemy import inspect
 
         names = set(inspect(self.engine).get_table_names())

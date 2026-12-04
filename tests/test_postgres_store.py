@@ -52,6 +52,7 @@ AUTH_TABLES = {
     "one_time_tokens",
     "login_attempts",
     "audit_log",
+    "discussion_entries",
 }
 OPS_TABLES = {
     "ops_request_stats",
@@ -313,7 +314,7 @@ def test_open_store_shares_one_pool_per_url(clean_postgres_url: str) -> None:
 
 
 def test_auth_migration_matches_auth_schema(engine: Engine) -> None:
-    """Alembic 0003 must stay in step with robotics_curriculum.auth.schema (P2-2 owns that file)."""
+    """The migrated auth schema must match robotics_curriculum.auth.schema."""
     from alembic.autogenerate import compare_metadata
     from alembic.migration import MigrationContext
 

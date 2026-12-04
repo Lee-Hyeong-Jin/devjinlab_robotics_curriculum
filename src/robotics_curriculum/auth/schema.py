@@ -145,3 +145,23 @@ audit_log = Table(
     Index("audit_log_at", "at"),
     Index("audit_log_actor", "actor_user_id"),
 )
+
+discussion_entries = Table(
+    "discussion_entries",
+    auth_metadata,
+    Column("id", BigId, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, ForeignKey("users.id"), nullable=False),
+    Column("lesson_id", Text),
+    Column("thread_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE")),
+    Column("title", Text),
+    Column("body", Text, nullable=False),
+    _ts("created_at", nullable=False),
+    CheckConstraint(
+        "(title IS NOT NULL AND lesson_id IS NULL AND thread_id IS NULL) OR "
+        "(title IS NULL AND ((lesson_id IS NOT NULL AND thread_id IS NULL) OR "
+        "(lesson_id IS NULL AND thread_id IS NOT NULL)))",
+        name="discussion_entry_context",
+    ),
+    Index("discussion_lesson_page", "lesson_id", "id"),
+    Index("discussion_thread_page", "thread_id", "id"),
+)
