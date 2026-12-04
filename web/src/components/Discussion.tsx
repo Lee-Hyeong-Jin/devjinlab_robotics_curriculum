@@ -7,6 +7,7 @@ import { isUnauthorized } from '@/lib/api/errors'
 import type { DiscussionEntry, DiscussionPage } from '@/lib/api/types'
 import { getMe } from '@/lib/auth'
 import { discussionPath, type DiscussionTarget } from '@/lib/discussion'
+import { discussionPreview } from '@/lib/markdown/discussion-preview'
 import { renderMarkdown } from '@/lib/markdown/render'
 
 import { ButtonLink } from './Button'
@@ -23,6 +24,36 @@ export async function DiscussionAuthor({ entry }: { entry: DiscussionEntry }) {
         {format.dateTime(new Date(entry.created_at), { dateStyle: 'medium', timeZone: 'UTC' })}
       </time>
     </p>
+  )
+}
+
+function CommunityPostPreview({ entry }: { entry: DiscussionEntry }) {
+  const { summary, thumbnail } = discussionPreview(entry.body)
+  return (
+    <Link
+      href={`/community/${entry.id}`}
+      className="group flex min-w-0 items-center justify-between gap-3 sm:gap-5"
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <h3 className="text-accent line-clamp-2 font-semibold group-hover:underline">
+          {entry.title}
+        </h3>
+        {summary ? <p className="text-muted line-clamp-2 text-sm">{summary}</p> : null}
+      </div>
+      {thumbnail ? (
+        // eslint-disable-next-line @next/next/no-img-element -- HTTPS images are loaded directly from the post's source.
+        <img
+          src={thumbnail.src}
+          alt={thumbnail.alt}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          width={112}
+          height={84}
+          className="bg-subtle border-border-default aspect-[4/3] h-auto w-20 shrink-0 rounded-lg border object-cover sm:w-28"
+        />
+      ) : null}
+    </Link>
   )
 }
 
@@ -84,22 +115,20 @@ export async function Discussion({
                   className="scroll-mt-24 space-y-2 py-4 [overflow-wrap:anywhere]"
                 >
                   {board ? (
-                    <Link
-                      className="text-accent font-semibold underline underline-offset-2"
-                      href={`/community/${entry.id}`}
-                    >
-                      {entry.title}
-                    </Link>
-                  ) : null}
-                  <DiscussionAuthor entry={entry} />
-                  <MarkdownBody>
-                    {renderMarkdown(entry.body, { discussion: true, headingOffset: 3 }).content}
-                  </MarkdownBody>
-                  {!board && entry.can_delete ? (
-                    <DiscussionDelete
-                      action={removeDiscussion.bind(null, entry.id, `${returnPath}#discussion`)}
-                    />
-                  ) : null}
+                    <CommunityPostPreview entry={entry} />
+                  ) : (
+                    <>
+                      <DiscussionAuthor entry={entry} />
+                      <MarkdownBody>
+                        {renderMarkdown(entry.body, { discussion: true, headingOffset: 3 }).content}
+                      </MarkdownBody>
+                      {entry.can_delete ? (
+                        <DiscussionDelete
+                          action={removeDiscussion.bind(null, entry.id, `${returnPath}#discussion`)}
+                        />
+                      ) : null}
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

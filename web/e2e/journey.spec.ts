@@ -454,7 +454,9 @@ test('a learner posts a lesson comment and starts a separate community discussio
   await expect(page.getByText(comment, { exact: true })).toHaveCount(0)
   const title = `Community topic from ${account.email}`
   await page.getByLabel(/제목|Title/, { exact: true }).fill(title)
-  await page.getByLabel(/게시글 내용|Post content/).fill('**Which robot are you building?**')
+  await page
+    .getByLabel(/게시글 내용|Post content/)
+    .fill(`**Which robot are you building?**\n\n![Board thumbnail](${imageUrl})`)
   await page.getByRole('button', { name: /게시글 올리기|Publish post/ }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.locator('article strong')).toHaveText('Which robot are you building?')
@@ -467,11 +469,23 @@ test('a learner posts a lesson comment and starts a separate community discussio
       .getByText('A differential-drive robot.', { exact: true }),
   ).toBeVisible()
 
+  await page.goto('/community')
+  const preview = page.getByRole('link', { name: new RegExp(title) })
+  await expect(preview.getByRole('heading')).toHaveText(title)
+  await expect(preview.getByText('Which robot are you building?', { exact: true })).toBeVisible()
+  await expect(preview.getByRole('img', { name: 'Board thumbnail' })).toHaveAttribute(
+    'src',
+    imageUrl,
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await preview.click()
+
   page.once('dialog', (dialog) => dialog.accept())
   await page
     .getByRole('article')
     .getByRole('button', { name: /삭제|Delete/ })
     .click()
   await expect(page).toHaveURL((url) => url.pathname === '/community')
-  await expect(page.getByRole('link', { name: title })).toHaveCount(0)
+  await expect(preview).toHaveCount(0)
 })
