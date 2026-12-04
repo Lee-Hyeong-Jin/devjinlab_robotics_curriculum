@@ -67,18 +67,32 @@ export async function recordDiscussionView(postId: number): Promise<number | nul
   }
 }
 
-export async function setDiscussionLike(postId: number, liked: boolean): Promise<ActionState> {
+export async function setDiscussionReaction(
+  postId: number,
+  reaction: 'like' | 'dislike',
+  active: boolean,
+): Promise<ActionState> {
   const t = await getTranslations('discussion')
-  const route = `/api/v1/community/posts/${postId}/like`
+  if (reaction !== 'like' && reaction !== 'dislike') return { error: t('reactionFailed') }
+  const route = `/api/v1/community/posts/${postId}/${reaction}`
   try {
-    if (liked) await apiPut(route)
+    if (active) await apiPut(route)
     else await apiDelete(route)
   } catch (error) {
     return toActionState(error, t('reactionFailed'))
   }
   revalidatePath('/community')
   revalidatePath(`/community/${postId}`)
-  return { message: liked ? t('liked') : t('unliked') }
+  return {
+    message:
+      reaction === 'like'
+        ? active
+          ? t('liked')
+          : t('unliked')
+        : active
+          ? t('disliked')
+          : t('undisliked'),
+  }
 }
 
 export async function setCommunityFollow(

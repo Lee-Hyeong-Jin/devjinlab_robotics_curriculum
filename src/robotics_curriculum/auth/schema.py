@@ -193,3 +193,13 @@ community_follows = Table(
     CheckConstraint("follower_id <> followed_id", name="community_follow_distinct_users"),
     Index("community_follows_followed", "followed_id", "follower_id"),
 )
+
+discussion_dislikes = Table(
+    "discussion_dislikes",
+    auth_metadata,
+    Column(
+        "post_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Index("discussion_dislikes_user", "user_id"),
+)

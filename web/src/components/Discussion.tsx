@@ -12,6 +12,8 @@ import { renderMarkdown } from '@/lib/markdown/render'
 
 import { ButtonLink } from './Button'
 import { Card } from './Card'
+import { CommunityMetric } from './CommunityIcon'
+import { CommunityReactions } from './CommunityReactions'
 import { CommunityPagination } from './CommunityPagination'
 import { MarkdownBody } from './MarkdownBody'
 import { DiscussionComposer, DiscussionDelete } from './DiscussionForms'
@@ -38,20 +40,46 @@ export async function DiscussionAuthor({ entry }: { entry: DiscussionEntry }) {
   )
 }
 
-export async function CommunityPostCounts({
+export async function CommunityPostControls({
   entry,
   viewCount,
+  signedIn,
+  returnPath,
 }: {
   entry: DiscussionEntry
   viewCount?: React.ReactNode
+  signedIn: boolean
+  returnPath: string
 }) {
-  const t = await getTranslations('discussion')
+  const [t, format] = await Promise.all([getTranslations('discussion'), getFormatter()])
+  const views = entry.view_count ?? 0
+  const comments = entry.comment_count ?? 0
   return (
-    <p className="text-muted flex flex-wrap gap-x-4 gap-y-1 text-sm">
-      {viewCount ?? <span>{t('viewCount', { count: entry.view_count ?? 0 })}</span>}
-      <span>{t('likeCount', { count: entry.like_count ?? 0 })}</span>
-      <span>{t('commentCount', { count: entry.comment_count ?? 0 })}</span>
-    </p>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="text-muted flex items-center gap-4 text-sm tabular-nums">
+        {viewCount ?? (
+          <CommunityMetric
+            icon="views"
+            count={format.number(views)}
+            label={t('viewCount', { count: views })}
+          />
+        )}
+        <CommunityMetric
+          icon="comments"
+          count={format.number(comments)}
+          label={t('commentCount', { count: comments })}
+        />
+      </div>
+      <CommunityReactions
+        postId={entry.id}
+        likes={entry.like_count ?? 0}
+        dislikes={entry.dislike_count ?? 0}
+        liked={entry.liked ?? false}
+        disliked={entry.disliked ?? false}
+        signedIn={signedIn}
+        returnPath={returnPath}
+      />
+    </div>
   )
 }
 
@@ -153,7 +181,11 @@ export async function Discussion({
                   {board ? (
                     <>
                       <CommunityPostPreview entry={entry} />
-                      <CommunityPostCounts entry={entry} />
+                      <CommunityPostControls
+                        entry={entry}
+                        signedIn={Boolean(user)}
+                        returnPath={returnPath}
+                      />
                     </>
                   ) : (
                     <>

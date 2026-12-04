@@ -23,12 +23,14 @@
     "closeMenu": "Close menu"
   },
   "discussion": {
+    "dislikeCount": "Dislikes {count, number}",
+    "reactions": "Post reactions",
+    "signInToReact": "Sign in to react",
+    "disliked": "Post disliked.",
+    "undisliked": "Dislike removed.",
     "viewCount": "Views {count, number}",
     "likeCount": "Likes {count, number}",
     "commentCount": "Comments {count, number}",
-    "like": "Like",
-    "unlike": "Unlike",
-    "signInToLike": "Sign in to like",
     "liked": "Post liked.",
     "unliked": "Like removed.",
     "reactionFailed": "Could not save the change.",

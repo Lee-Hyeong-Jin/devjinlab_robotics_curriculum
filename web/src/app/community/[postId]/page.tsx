@@ -4,12 +4,11 @@ import { getTranslations } from 'next-intl/server'
 import { ButtonLink } from '@/components/Button'
 import { Card } from '@/components/Card'
 import { CommunityViewCount } from '@/components/CommunityViewCount'
-import { Discussion, DiscussionAuthor, CommunityPostCounts } from '@/components/Discussion'
+import { Discussion, DiscussionAuthor, CommunityPostControls } from '@/components/Discussion'
 import { DiscussionDelete } from '@/components/DiscussionForms'
 import { MarkdownBody } from '@/components/MarkdownBody'
 import { PageHeader } from '@/components/PageHeader'
-import { RowAction } from '@/components/form/RowAction'
-import { removeDiscussion, setDiscussionLike } from '@/lib/actions/discussion'
+import { removeDiscussion } from '@/lib/actions/discussion'
 import { apiGet } from '@/lib/api/client'
 import { getMe } from '@/lib/auth'
 import { isNotFound } from '@/lib/api/errors'
@@ -50,25 +49,17 @@ export default async function CommunityPostPage({ params, searchParams }: Props)
       <div className="flex flex-col gap-6">
         <Card as="article" className="space-y-4 [overflow-wrap:anywhere]">
           <DiscussionAuthor entry={post} />
-          <CommunityPostCounts
-            entry={post}
-            viewCount={
-              <CommunityViewCount key={post.id} postId={post.id} count={post.view_count ?? 0} />
-            }
-          />
-          {user ? (
-            <RowAction
-              action={setDiscussionLike.bind(null, post.id, !post.liked)}
-              hidden={{}}
-              label={post.liked ? t('unlike') : t('like')}
-              pendingLabel={t('saving')}
-            />
-          ) : (
-            <ButtonLink href={`/login?next=${encodeURIComponent(path)}`} kind="secondary">
-              {t('signInToLike')}
-            </ButtonLink>
-          )}
           <MarkdownBody>{renderMarkdown(post.body, { discussion: true }).content}</MarkdownBody>
+          <div className="border-border-default border-t pt-3">
+            <CommunityPostControls
+              entry={post}
+              signedIn={Boolean(user)}
+              returnPath={path}
+              viewCount={
+                <CommunityViewCount key={post.id} postId={post.id} count={post.view_count ?? 0} />
+              }
+            />
+          </div>
           {post.can_delete ? (
             <DiscussionDelete post action={removeDiscussion.bind(null, post.id, '/community')} />
           ) : null}

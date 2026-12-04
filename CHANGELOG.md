@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file. Addresses are now escaped, and the end-to-end suite parses the sitemap.
 
 ### Added
+- Web: show post statistics as icons and add like and dislike controls. PostgreSQL uses
+  migration `0008_discussion_dislikes`.
 - Web: track community post views, likes and replies, add five sort orders with pagination,
   and let signed-in members follow one another. PostgreSQL uses migration `0007_community_engagement`.
 - Web: show twelve weeks of study activity and the current streak on the dashboard.

@@ -1,12 +1,15 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 
 import { recordDiscussionView } from '@/lib/actions/discussion'
 
+import { CommunityMetric } from './CommunityIcon'
+
 export function CommunityViewCount({ postId, count }: { postId: number; count: number }) {
   const t = useTranslations('discussion')
+  const format = useFormatter()
   const [recorded, setRecorded] = useState<number | null>(null)
 
   useEffect(() => {
@@ -29,5 +32,12 @@ export function CommunityViewCount({ postId, count }: { postId: number; count: n
     })
   }, [postId])
 
-  return <span>{t('viewCount', { count: Math.max(count, recorded ?? 0) })}</span>
+  const total = Math.max(count, recorded ?? 0)
+  return (
+    <CommunityMetric
+      icon="views"
+      count={format.number(total)}
+      label={t('viewCount', { count: total })}
+    />
+  )
 }

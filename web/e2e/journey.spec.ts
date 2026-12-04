@@ -466,10 +466,26 @@ test('a learner posts a lesson comment and starts a separate community discussio
   await expect(page.getByRole('img', { name: 'Board thumbnail' })).toHaveAttribute('src', imageUrl)
   await expect(page.locator('[data-flash]')).toHaveText(/게시글을 올렸습니다|Post published/)
   await expect(page.getByText(/^(조회|Views) 1$/)).toBeVisible()
-  await page.getByRole('button', { name: /^(좋아요 누르기|Like)$/ }).click()
-  await expect(page.getByText(/^(좋아요|Likes) 1$/)).toBeVisible()
-  await expect(page.getByRole('button', { name: /^(좋아요 취소|Unlike)$/ })).toBeVisible()
-
+  const reactions = page.getByRole('form', { name: /게시글 반응|Post reactions/ })
+  await reactions.getByRole('button', { name: /^(좋아요|Likes) 0$/ }).click()
+  await expect(reactions.getByRole('button', { name: /^(좋아요|Likes) 1$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await reactions.getByRole('button', { name: /^(싫어요|Dislikes) 0$/ }).click()
+  await expect(reactions.getByRole('button', { name: /^(싫어요|Dislikes) 1$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(reactions.getByRole('button', { name: /^(좋아요|Likes) 0$/ })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  await reactions.getByRole('button', { name: /^(좋아요|Likes) 0$/ }).click()
+  await expect(reactions.getByRole('button', { name: /^(싫어요|Dislikes) 0$/ })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
   await page.getByLabel(/댓글 작성|Write a comment/).fill('**A differential-drive robot.**')
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
@@ -487,7 +503,10 @@ test('a learner posts a lesson comment and starts a separate community discussio
   await expect(preview.getByRole('img')).toHaveCount(0)
   const postRow = page.locator('li').filter({ has: preview })
   await expect(postRow.getByText(/^(댓글|Comments) 1$/)).toBeVisible()
-  await expect(postRow.getByText(/^(좋아요|Likes) 1$/)).toBeVisible()
+  await expect(postRow.getByRole('button', { name: /^(좋아요|Likes) 1$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await preview.click()

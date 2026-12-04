@@ -55,6 +55,7 @@ AUTH_TABLES = {
     "discussion_entries",
     "discussion_views",
     "discussion_likes",
+    "discussion_dislikes",
     "community_follows",
 }
 OPS_TABLES = {

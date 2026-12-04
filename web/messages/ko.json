@@ -23,12 +23,14 @@
     "closeMenu": "메뉴 닫기"
   },
   "discussion": {
+    "dislikeCount": "싫어요 {count, number}",
+    "reactions": "게시글 반응",
+    "signInToReact": "로그인하여 반응하기",
+    "disliked": "싫어요를 눌렀습니다.",
+    "undisliked": "싫어요를 취소했습니다.",
     "viewCount": "조회 {count, number}",
     "likeCount": "좋아요 {count, number}",
     "commentCount": "댓글 {count, number}",
-    "like": "좋아요 누르기",
-    "unlike": "좋아요 취소",
-    "signInToLike": "로그인하여 좋아요 누르기",
     "liked": "좋아요를 눌렀습니다.",
     "unliked": "좋아요를 취소했습니다.",
     "reactionFailed": "변경사항을 저장하지 못했습니다.",

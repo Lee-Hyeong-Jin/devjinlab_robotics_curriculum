@@ -45,6 +45,7 @@ from robotics_curriculum.auth.schema import (
     audit_log,
     auth_metadata,
     community_follows,
+    discussion_dislikes,
     discussion_likes,
     identities,
     login_attempts,
@@ -436,7 +437,8 @@ class SqlAuthStore:
         """Account deletion: drop credentials and identities, anonymize the user row."""
         with self._tx() as conn:
             conn.execute(select(users.c.id).where(users.c.id == user_id).with_for_update())
-            conn.execute(delete(discussion_likes).where(discussion_likes.c.user_id == user_id))
+            for reaction in (discussion_likes, discussion_dislikes):
+                conn.execute(delete(reaction).where(reaction.c.user_id == user_id))
             conn.execute(
                 delete(community_follows).where(
                     or_(

@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, StringConstraints
-from sqlalchemy import Connection, Select, delete, func, insert, literal, select, true
+from sqlalchemy import Connection, Select, Table, delete, func, insert, literal, select, true
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.sql.elements import ColumnElement
@@ -28,6 +28,7 @@ from robotics_curriculum.api.deps import (
 )
 from robotics_curriculum.api.problems import problem_responses
 from robotics_curriculum.auth.models import Role, UserStatus
+from robotics_curriculum.auth.schema import discussion_dislikes as dislikes
 from robotics_curriculum.auth.schema import discussion_entries as entries
 from robotics_curriculum.auth.schema import discussion_likes as likes
 from robotics_curriculum.auth.schema import discussion_views as views
@@ -63,6 +64,13 @@ _like_count = (
     .correlate(entries)
     .scalar_subquery()
 )
+_dislike_count = (
+    select(func.count())
+    .select_from(dislikes)
+    .where(dislikes.c.post_id == entries.c.id)
+    .correlate(entries)
+    .scalar_subquery()
+)
 _view_count = func.coalesce(
     select(views.c.count)
     .where(views.c.post_id == entries.c.id)
@@ -76,19 +84,23 @@ _select = select(entries, users.c.display_name, users.c.status.label("author_sta
 
 
 def _with_counts(viewer: Principal | None) -> Select[Any]:
-    liked = (
-        select(likes.c.post_id)
-        .where(likes.c.post_id == entries.c.id, likes.c.user_id == viewer.user.id)
-        .correlate(entries)
-        .exists()
-        if viewer
-        else literal(False)
-    )
+    def reacted(table: Table) -> ColumnElement[bool]:
+        if viewer is None:
+            return literal(False)
+        return (
+            select(table.c.post_id)
+            .where(table.c.post_id == entries.c.id, table.c.user_id == viewer.user.id)
+            .correlate(entries)
+            .exists()
+        )
+
     return _select.add_columns(
         _comment_count.label("comment_count"),
         _like_count.label("like_count"),
         _view_count.label("view_count"),
-        liked.label("liked"),
+        reacted(likes).label("liked"),
+        _dislike_count.label("dislike_count"),
+        reacted(dislikes).label("disliked"),
     )
 
 
@@ -112,6 +124,8 @@ class DiscussionEntry(BaseModel):
     like_count: int = 0
     comment_count: int = 0
     liked: bool = False
+    dislike_count: int = 0
+    disliked: bool = False
 
 
 class DiscussionPage(BaseModel):
@@ -145,6 +159,8 @@ def _entry(row: RowMapping, viewer: Principal | None) -> DiscussionEntry:
         like_count=row.get("like_count", 0),
         comment_count=row.get("comment_count", 0),
         liked=row.get("liked", False),
+        dislike_count=row.get("dislike_count", 0),
+        disliked=row.get("disliked", False),
         created_at=row["created_at"].astimezone(UTC)
         if row["created_at"].tzinfo
         else row["created_at"].replace(tzinfo=UTC),
@@ -314,27 +330,53 @@ def record_post_view(
         return PostViewCount(view_count=count)
 
 
-@router.put("/community/posts/{post_id}/like", status_code=204, dependencies=_WRITE)
-def like_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+def _set_reaction(
+    post_id: int, state: State, viewer: Principal, reaction: Table, opposite: Table
+) -> None:
+    user_id = viewer.user.id
     with community_store(state).engine.begin() as conn:
-        lock_active_members(conn, viewer.user.id)
+        lock_active_members(conn, user_id)
         _post(conn, post_id)
+        conn.execute(
+            delete(opposite).where(opposite.c.post_id == post_id, opposite.c.user_id == user_id)
+        )
         try:
             conn.execute(
-                conflict_insert(conn, likes)
-                .values(post_id=post_id, user_id=viewer.user.id)
+                conflict_insert(conn, reaction)
+                .values(post_id=post_id, user_id=user_id)
                 .on_conflict_do_nothing()
             )
         except IntegrityError:
             raise HTTPException(404, "community post not found") from None
 
 
-@router.delete("/community/posts/{post_id}/like", status_code=204)
-def unlike_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+def _clear_reaction(post_id: int, state: State, viewer: Principal, reaction: Table) -> None:
     with community_store(state).engine.begin() as conn:
         conn.execute(
-            delete(likes).where(likes.c.post_id == post_id, likes.c.user_id == viewer.user.id)
+            delete(reaction).where(
+                reaction.c.post_id == post_id, reaction.c.user_id == viewer.user.id
+            )
         )
+
+
+@router.put("/community/posts/{post_id}/like", status_code=204, dependencies=_WRITE)
+def like_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+    _set_reaction(post_id, state, viewer, likes, dislikes)
+
+
+@router.delete("/community/posts/{post_id}/like", status_code=204)
+def unlike_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+    _clear_reaction(post_id, state, viewer, likes)
+
+
+@router.put("/community/posts/{post_id}/dislike", status_code=204, dependencies=_WRITE)
+def dislike_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+    _set_reaction(post_id, state, viewer, dislikes, likes)
+
+
+@router.delete("/community/posts/{post_id}/dislike", status_code=204)
+def undislike_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+    _clear_reaction(post_id, state, viewer, dislikes)
 
 
 @router.get("/community/posts/{post_id}/replies", dependencies=_READ)

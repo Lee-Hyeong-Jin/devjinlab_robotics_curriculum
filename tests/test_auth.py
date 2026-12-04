@@ -971,6 +971,17 @@ def test_community_counts_sorting_and_pages(
     page = writer.get(posts, params={"sort": "latest", "page": 2}).json()
     assert [item["id"] for item in page["items"]] == [first["id"]]
     assert page["items"][0]["liked"] is False
+    for _ in range(2):
+        assert reader.put(f"{path}/dislike").status_code == 204
+    disliked = reader.get(path).json()
+    assert disliked["disliked"] and disliked["dislike_count"] == 1
+    assert not disliked["liked"] and disliked["like_count"] == 0
+    assert not writer.get(path).json()["disliked"]
+    assert reader.put(f"{path}/like").status_code == 204
+    assert reader.get(path).json()["dislike_count"] == 0
+    assert reader.put(f"{path}/dislike").status_code == 204
+    assert reader.delete(f"{path}/dislike").status_code == 204
+    assert reader.get(path).json()["dislike_count"] == 0
     assert reader.delete(f"{path}/like").status_code == 204
     assert reader.delete(f"/api/v1/discussion/{reply['id']}").status_code == 204
     updated = writer.get(path).json()
