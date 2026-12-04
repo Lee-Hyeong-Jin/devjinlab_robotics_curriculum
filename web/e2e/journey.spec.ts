@@ -460,6 +460,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
   await page.getByRole('button', { name: /게시글 올리기|Publish post/ }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.locator('article strong')).toHaveText('Which robot are you building?')
+  await expect(page.getByRole('img', { name: 'Board thumbnail' })).toHaveAttribute('src', imageUrl)
   await expect(page.locator('[data-flash]')).toHaveText(/게시글을 올렸습니다|Post published/)
   await page.getByLabel(/댓글 작성|Write a comment/).fill('**A differential-drive robot.**')
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
@@ -473,10 +474,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
   const preview = page.getByRole('link', { name: new RegExp(title) })
   await expect(preview.getByRole('heading')).toHaveText(title)
   await expect(preview.getByText('Which robot are you building?', { exact: true })).toBeVisible()
-  await expect(preview.getByRole('img', { name: 'Board thumbnail' })).toHaveAttribute(
-    'src',
-    imageUrl,
-  )
+  await expect(preview.getByRole('img')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await preview.click()

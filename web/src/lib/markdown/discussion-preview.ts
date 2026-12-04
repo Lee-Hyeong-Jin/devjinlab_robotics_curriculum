@@ -7,7 +7,6 @@ import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { unified } from 'unified'
 
-import { rehypeFigures } from './lesson-blocks'
 import { lessonSanitizeSchema } from './sanitize'
 
 const previewParser = unified()
@@ -15,23 +14,14 @@ const previewParser = unified()
   .use(remarkGfm)
   .use(remarkRehype)
   .use(rehypeSanitize, lessonSanitizeSchema)
-  .use(rehypeFigures(undefined, true))
 
 const SUMMARY_LIMIT = 220
 
-export function discussionPreview(body: string) {
+export function discussionSummary(body: string) {
   const tree = previewParser.runSync(previewParser.parse(body))
-  let thumbnail: { src: string; alt: string } | undefined
 
   function read(node: Root | RootContent): string {
     if (node.type === 'text') return node.value
-    if (node.type === 'element' && node.tagName === 'img') {
-      const { src, alt } = node.properties
-      if (!thumbnail && typeof src === 'string') {
-        thumbnail = { src, alt: typeof alt === 'string' ? alt : '' }
-      }
-      return ''
-    }
     if (!('children' in node)) return ''
     const content = node.children.map(read).join('')
     return node.type === 'element' && ['td', 'th', 'br'].includes(node.tagName)
@@ -41,9 +31,7 @@ export function discussionPreview(body: string) {
 
   const text = read(tree).replace(/\s+/g, ' ').trim()
   const characters = Array.from(text)
-  const summary =
-    characters.length > SUMMARY_LIMIT
-      ? characters.slice(0, SUMMARY_LIMIT).join('').trimEnd() + '…'
-      : text
-  return { summary, thumbnail }
+  return characters.length > SUMMARY_LIMIT
+    ? characters.slice(0, SUMMARY_LIMIT).join('').trimEnd() + '…'
+    : text
 }
