@@ -458,6 +458,21 @@ test('a learner posts a lesson comment and starts a separate community discussio
   )
   await expect(page.locator('[data-flash]')).toHaveText(/댓글을 올렸습니다|Comment published/)
   await expect(page.getByLabel(/댓글 작성|Write a comment/)).toHaveValue('')
+  const attachment = {
+    name: 'lesson-attachment.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR1sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  }
+  await page.getByLabel(/이미지 첨부|Attach images/).setInputFiles(attachment)
+  await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
+  const lessonAttachment = page.getByRole('img', { name: attachment.name })
+  await expect(lessonAttachment).toHaveAttribute('src', /^\/discussion-media\//)
+  await expect
+    .poll(() => lessonAttachment.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0)
 
   await page.getByRole('link', { name: /커뮤니티|Community/, exact: true }).click()
   await expect(page.getByText(comment, { exact: true })).toHaveCount(0)
@@ -517,12 +532,20 @@ test('a learner posts a lesson comment and starts a separate community discussio
     'false',
   )
   await page.getByLabel(/댓글 작성|Write a comment/).fill('**A differential-drive robot.**')
+  await page.getByLabel(/이미지 첨부|Attach images/).setInputFiles({
+    ...attachment,
+    name: 'reply-attachment.png',
+  })
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
     page
       .locator('li[id^=discussion-entry-] strong')
       .getByText('A differential-drive robot.', { exact: true }),
   ).toBeVisible()
+  await expect(page.getByRole('img', { name: 'reply-attachment.png' })).toHaveAttribute(
+    'src',
+    /^\/discussion-media\//,
+  )
 
   for (const [tab, label] of [
     ['written', /내가 쓴 글|My posts/],

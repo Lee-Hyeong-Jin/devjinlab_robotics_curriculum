@@ -50,7 +50,6 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
   const hintId = useId()
   const editorRef = useRef<Editor | null>(null)
   const uploads = useRef(new Map<string, File>())
-  const [files, setFiles] = useState<File[]>([])
   const [imageError, setImageError] = useState(false)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
@@ -98,10 +97,9 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
         }
         form.set('body', markdown)
       }
-      for (const file of files) form.append('images', file)
       return action(previous, form)
     },
-    [action, files],
+    [action],
   )
   const [result, submit, pending] = useDiscussionForm(prepare)
 
@@ -141,6 +139,7 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
           {t('attachImages')}
           <input
             type="file"
+            name="images"
             multiple
             accept={DISCUSSION_IMAGE_TYPES.join(',')}
             className="max-w-full text-sm"
@@ -154,7 +153,6 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
                     file.size > DISCUSSION_IMAGE_LIMIT,
                 )
               if (invalid) event.target.value = ''
-              setFiles(invalid ? [] : selected)
               setImageError(invalid)
             }}
           />
