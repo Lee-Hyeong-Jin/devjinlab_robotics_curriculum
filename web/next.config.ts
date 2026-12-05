@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   htmlLimitedBots: HTML_LIMITED_BOTS,
   poweredByHeader: false,
+  experimental: { serverActions: { bodySizeLimit: '7mb' } },
   // `NEXT_OUTPUT=standalone npm run build` produces the self-contained bundle
   // the `web` container runs (`node .next/standalone/server.js` plus copies of
   // `.next/static` and `public/`). It is opt-in because `next start` refuses to

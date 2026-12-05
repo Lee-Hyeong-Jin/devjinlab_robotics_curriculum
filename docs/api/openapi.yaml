@@ -3597,6 +3597,18 @@ paths:
           type: string
           default: latest
           title: Sort
+      - name: scope
+        in: query
+        required: false
+        schema:
+          enum:
+          - all
+          - written
+          - liked
+          - saved
+          type: string
+          default: all
+          title: Scope
       responses:
         '200':
           description: Successful Response
@@ -4143,6 +4155,148 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/community/posts/{post_id}/saved:
+    put:
+      tags:
+      - discussion
+      summary: Save Post
+      operationId: save_post_api_v1_community_posts__post_id__saved_put
+      parameters:
+      - name: post_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          exclusiveMinimum: 0
+          title: Post Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags:
+      - discussion
+      summary: Unsave Post
+      operationId: unsave_post_api_v1_community_posts__post_id__saved_delete
+      parameters:
+      - name: post_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          exclusiveMinimum: 0
+          title: Post Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/discussion/images/{image_id}:
+    get:
+      tags:
+      - discussion
+      summary: Get Discussion Image
+      operationId: get_discussion_image_api_v1_discussion_images__image_id__get
+      parameters:
+      - name: image_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Image Id
+      responses:
+        '200':
+          description: Successful Response
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/community/members:
     get:
       tags:
@@ -4150,6 +4304,15 @@ paths:
       summary: List Members
       operationId: list_members_api_v1_community_members_get
       parameters:
+      - name: scope
+        in: query
+        required: true
+        schema:
+          enum:
+          - followers
+          - following
+          type: string
+          title: Scope
       - name: page
         in: query
         required: false
@@ -4159,17 +4322,6 @@ paths:
           minimum: 1
           default: 1
           title: Page
-      - name: scope
-        in: query
-        required: false
-        schema:
-          enum:
-          - all
-          - followers
-          - following
-          type: string
-          default: all
-          title: Scope
       responses:
         '200':
           description: Successful Response
@@ -5088,9 +5240,14 @@ components:
       properties:
         body:
           type: string
-          maxLength: 4000
-          minLength: 1
+          maxLength: 4400
           title: Body
+        images:
+          items:
+            $ref: '#/components/schemas/ImageInput'
+          type: array
+          maxItems: 3
+          title: Images
       type: object
       required:
       - body
@@ -5492,6 +5649,10 @@ components:
           type: boolean
           title: Disliked
           default: false
+        saved:
+          type: boolean
+          title: Saved
+          default: false
       type: object
       required:
       - id
@@ -5841,6 +6002,22 @@ components:
       - linked_at
       title: Identity
       description: A linked external login (OIDC provider).
+    ImageInput:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        data:
+          type: string
+          maxLength: 2796204
+          minLength: 1
+          title: Data
+      type: object
+      required:
+      - id
+      - data
+      title: ImageInput
     Kpis:
       properties:
         generated_at:
@@ -6943,9 +7120,14 @@ components:
       properties:
         body:
           type: string
-          maxLength: 4000
-          minLength: 1
+          maxLength: 4400
           title: Body
+        images:
+          items:
+            $ref: '#/components/schemas/ImageInput'
+          type: array
+          maxItems: 3
+          title: Images
         title:
           type: string
           maxLength: 120

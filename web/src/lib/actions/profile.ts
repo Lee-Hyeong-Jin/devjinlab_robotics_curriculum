@@ -15,7 +15,7 @@ import { sessionExpiredUrl } from '../next-path'
 import { problemCode, toActionState } from './problem'
 import type { ActionState } from './result'
 
-const PROFILE_PATH = '/profile'
+const PROFILE_PATH = '/profile/settings'
 
 function text(form: FormData, field: string): string {
   const value = form.get(field)
@@ -48,6 +48,7 @@ export async function updateProfile(_previous: ActionState, form: FormData): Pro
     jar.set(LOCALE_COOKIE, locale, { path: '/', maxAge: 31_536_000, sameSite: 'lax' })
   }
   revalidatePath(PROFILE_PATH)
+  revalidatePath('/profile')
   return { message: t('saved') }
 }
 

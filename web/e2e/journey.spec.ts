@@ -163,6 +163,8 @@ test('a learner signs up, studies a lesson, takes its quiz and reviews', async (
 
   // Profile, then sign out.
   await page.goto('/profile')
+  await page.getByRole('link', { name: /계정 설정|Account settings/ }).click()
+  await expect(page).toHaveURL(/\/profile\/settings$/)
   await expect(page.getByText(account.email).first()).toBeVisible()
   // This API runs without SMTP, so the verification link can never arrive: the screen must
   // not claim the address is unverified nor offer to resend (email_verification =
@@ -270,7 +272,7 @@ test('a learner undoes a completion and deletes their account (#39, #32)', async
   await expect(page.getByRole('button', { name: /완료로 표시|Mark complete/ })).toBeVisible()
 
   // Delete the account: the acknowledgement and the right password are both required.
-  await page.goto('/profile')
+  await page.goto('/profile/settings')
   const section = page.locator('form:has(input[name="deletePassword"])')
   await section.locator('input[name="deletePassword"]').fill(account.password)
   await section.locator('button[type="submit"]').click()
@@ -455,16 +457,40 @@ test('a learner posts a lesson comment and starts a separate community discussio
 
   await page.getByRole('link', { name: /커뮤니티|Community/, exact: true }).click()
   await expect(page.getByText(comment, { exact: true })).toHaveCount(0)
+  await expect(page.getByLabel(/게시글 내용|Post content/)).toHaveCount(0)
+  await page.getByRole('link', { name: /글쓰기|Write a post/ }).click()
+  await expect(page).toHaveURL(/\/community\/write$/)
   const title = `Community topic from ${account.email}`
   await page.getByLabel(/제목|Title/, { exact: true }).fill(title)
-  await page
-    .getByLabel(/게시글 내용|Post content/)
-    .fill(`**Which robot are you building?**\n\n![Board thumbnail](${imageUrl})`)
+  const editor = page.locator('.toastui-editor-md-container [contenteditable="true"]')
+  await editor.fill(`**Which robot are you building?**\n\n![Board thumbnail](${imageUrl})`)
+  await page.locator('.toastui-editor-toolbar-icons.image').click()
+  await page.locator('#toastuiImageFileInput').setInputFiles({
+    name: 'robot-upload.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR1sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  })
+  await page.locator('.toastui-editor-ok-button').filter({ visible: true }).click()
+
   await page.getByRole('button', { name: /게시글 올리기|Publish post/ }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.locator('article strong')).toHaveText('Which robot are you building?')
   await expect(page.getByRole('img', { name: 'Board thumbnail' })).toHaveAttribute('src', imageUrl)
+  const upload = page.getByRole('img', { name: 'robot-upload.png' })
+  await expect(upload).toHaveAttribute('src', /^\/discussion-media\//)
+  await expect
+    .poll(() => upload.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0)
+
   await expect(page.locator('[data-flash]')).toHaveText(/게시글을 올렸습니다|Post published/)
+  await page.getByRole('button', { name: /^(게시글 저장|Save post)$/ }).click()
+  await expect(page.getByRole('button', { name: /게시글 저장 취소|Unsave post/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await expect(page.getByText(/^(조회|Views) 1$/)).toBeVisible()
   const reactions = page.getByRole('form', { name: /게시글 반응|Post reactions/ })
   await reactions.getByRole('button', { name: /^(좋아요|Likes) 0$/ }).click()
@@ -494,6 +520,16 @@ test('a learner posts a lesson comment and starts a separate community discussio
       .getByText('A differential-drive robot.', { exact: true }),
   ).toBeVisible()
 
+  for (const [tab, label] of [
+    ['written', /내가 쓴 글|My posts/],
+    ['liked', /좋아요한 글|Liked posts/],
+    ['saved', /저장한 글|Saved posts/],
+  ] as const) {
+    await page.goto('/profile')
+    await page.getByRole('link', { name: label }).click()
+    await expect(page).toHaveURL((url) => url.searchParams.get('tab') === tab)
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  }
   await page.goto('/community')
   await page.getByRole('link', { name: /^(인기순|Popular)$/ }).click()
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'popular')
@@ -537,14 +573,32 @@ test('community members can follow each other and use the following list', async
   })
   await signUpAndIn(page, first)
   await page.goto('/community')
-  await page.getByRole('link', { name: /^(회원|Members)$/ }).click()
+  await expect(page.getByRole('link', { name: /^(회원|Members)$/ })).toHaveCount(0)
+  const base = process.env.RC_API_BASE_URL ?? 'http://127.0.0.1:8000'
+  const secondClient = await page.context().browser()!.newContext()
+  try {
+    await secondClient.request.post(`${base}/api/v1/auth/login`, {
+      data: { email: second.email, password: second.password },
+    })
+    await secondClient.request.post(`${base}/api/v1/community/posts`, {
+      headers: {
+        'X-CSRF-Token': (await secondClient.cookies()).find(({ name }) => name === 'csrf_token')!
+          .value,
+      },
+      data: { title: 'Follow sample', body: 'A post by the member to follow.' },
+    })
+  } finally {
+    await secondClient.close()
+  }
+  await page.goto('/community')
+  await page.getByRole('link', { name: /Follow sample/ }).click()
   await page.getByRole('link', { name: 'Followable learner' }).click()
   await expect(page).toHaveURL(/\/community\/members\/\d+$/)
   await page.getByRole('button', { name: /^(팔로우|Follow)$/ }).click()
   await expect(page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ })).toBeVisible()
-  await page.getByRole('link', { name: /^(회원|Members)$/ }).click()
+  await page.goto('/profile')
   await page.getByRole('link', { name: /^(팔로잉|Following)$/ }).click()
-  await expect(page).toHaveURL((url) => url.searchParams.get('scope') === 'following')
+  await expect(page).toHaveURL((url) => url.searchParams.get('tab') === 'following')
   await expect(page.getByRole('link', { name: 'Followable learner' })).toBeVisible()
   await page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ }).click()
   await expect(page.getByRole('link', { name: 'Followable learner' })).toHaveCount(0)
@@ -573,4 +627,13 @@ test('community pagination keeps the selected sort order', async ({ page }) => {
   await expect(page).toHaveURL(
     (url) => url.searchParams.get('sort') === 'views' && url.searchParams.get('page') === '1',
   )
+})
+
+test('community list and editor send anonymous visitors to sign in', async ({ page }) => {
+  for (const path of ['/community', '/community/write']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(
+      (url) => url.pathname === '/login' && url.searchParams.get('next') === path,
+    )
+  }
 })

@@ -34,3 +34,9 @@ export function postSort(value: string | string[] | undefined): PostSort {
 export function discussionPage(value: string | string[] | undefined): number {
   return Math.min(1_000_000, discussionCursor(value) ?? 1)
 }
+
+export const DISCUSSION_IMAGE_LIMIT = 2 * 1024 * 1024
+export const DISCUSSION_IMAGE_COUNT = 3
+export const DISCUSSION_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+export const DISCUSSION_IMAGE_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/
+export type ProfilePostScope = 'written' | 'liked' | 'saved'

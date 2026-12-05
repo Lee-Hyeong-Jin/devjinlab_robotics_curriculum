@@ -76,8 +76,8 @@ def _member(row: RowMapping, viewer_id: int) -> CommunityMember:
 def list_members(
     state: State,
     viewer: SessionPrincipal,
+    scope: Literal["followers", "following"],
     page: PageNumber = 1,
-    scope: Literal["all", "followers", "following"] = "all",
 ) -> CommunityMemberPage:
     user_id = viewer.user.id
     query = _select(user_id)

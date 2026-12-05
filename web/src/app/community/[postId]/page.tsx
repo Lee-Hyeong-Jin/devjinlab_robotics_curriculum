@@ -10,7 +10,7 @@ import { MarkdownBody } from '@/components/MarkdownBody'
 import { PageHeader } from '@/components/PageHeader'
 import { removeDiscussion } from '@/lib/actions/discussion'
 import { apiGet } from '@/lib/api/client'
-import { getMe } from '@/lib/auth'
+import { requireUser } from '@/lib/auth'
 import { isNotFound } from '@/lib/api/errors'
 import { discussionCursor } from '@/lib/discussion'
 import { renderMarkdown } from '@/lib/markdown/render'
@@ -21,14 +21,14 @@ interface Props {
 }
 
 export default async function CommunityPostPage({ params, searchParams }: Props) {
-  const [{ postId }, { before }, t, user] = await Promise.all([
+  const [{ postId }, { before }, t] = await Promise.all([
     params,
     searchParams,
     getTranslations('discussion'),
-    getMe(),
   ])
   if (discussionCursor(postId) === undefined) notFound()
   const path = `/community/${postId}`
+  await requireUser(path)
   const post = await apiGet(
     `/api/v1/community/posts/${postId}` as '/api/v1/community/posts/{post_id}',
   ).catch((error: unknown) => {
@@ -53,7 +53,7 @@ export default async function CommunityPostPage({ params, searchParams }: Props)
           <div className="border-border-default border-t pt-3">
             <CommunityPostControls
               entry={post}
-              signedIn={Boolean(user)}
+              signedIn
               returnPath={path}
               viewCount={
                 <CommunityViewCount key={post.id} postId={post.id} count={post.view_count ?? 0} />

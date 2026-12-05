@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { ButtonLink } from '@/components/Button'
 import { Discussion } from '@/components/Discussion'
 import { PageHeader } from '@/components/PageHeader'
+import { requireUser } from '@/lib/auth'
 import { discussionPage, postSort } from '@/lib/discussion'
 
 interface Props {
@@ -16,21 +17,22 @@ export async function generateMetadata() {
 
 export default async function CommunityPage({ searchParams }: Props) {
   const [t, params] = await Promise.all([getTranslations('discussion'), searchParams])
+  const page = discussionPage(params.page)
+  const sort = postSort(params.sort)
+  await requireUser(
+    params.sort || params.page ? `/community?sort=${sort}&page=${page}` : '/community',
+  )
   return (
     <>
       <PageHeader
         title={t('title')}
-        actions={
-          <ButtonLink href="/community/members" kind="secondary">
-            {t('members')}
-          </ButtonLink>
-        }
+        actions={<ButtonLink href="/community/write">{t('writePost')}</ButtonLink>}
       />
       <Discussion
         target={{ kind: 'community' }}
         returnPath="/community"
-        postPage={discussionPage(params.page)}
-        sort={postSort(params.sort)}
+        postPage={page}
+        sort={sort}
       />
     </>
   )

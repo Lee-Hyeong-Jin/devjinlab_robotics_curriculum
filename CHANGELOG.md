@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file. Addresses are now escaped, and the end-to-end suite parses the sitemap.
 
 ### Added
+- Web: add a dedicated community writing page with TOAST UI Editor and image attachments.
+- Web: add a profile activity hub with saved posts and connections, and move account settings to
+  their own page. Community screens require sign-in and the member directory is removed.
+- API: store saved posts and attached images in migration `0009_discussion_images_saved`.
 - Web: show post statistics as icons and add like and dislike controls. PostgreSQL uses
   migration `0008_discussion_dislikes`.
 - Web: track community post views, likes and replies, add five sort orders with pagination,

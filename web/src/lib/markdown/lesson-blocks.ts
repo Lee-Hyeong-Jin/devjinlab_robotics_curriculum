@@ -5,6 +5,8 @@ import remarkMath from 'remark-math'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 
+import { DISCUSSION_IMAGE_ID } from '@/lib/discussion'
+
 import { normalizeDisplayMath } from './normalize'
 
 /**
@@ -112,7 +114,10 @@ export function rehypeFigures(base: string | undefined, discussion = false) {
         if (child.tagName === 'img') {
           const source = typeof child.properties?.src === 'string' ? child.properties.src : ''
           if (discussion) {
-            if (!/^https:\/\//i.test(source)) return false
+            const uploaded =
+              source.startsWith('/discussion-media/') &&
+              DISCUSSION_IMAGE_ID.test(source.slice('/discussion-media/'.length))
+            if (!uploaded && !/^https:\/\//i.test(source)) return false
             child.properties = {
               ...child.properties,
               loading: 'lazy',
