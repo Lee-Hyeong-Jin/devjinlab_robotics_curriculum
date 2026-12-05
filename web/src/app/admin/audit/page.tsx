@@ -3,14 +3,17 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 
 import { Button, ButtonLink } from '@/components/Button'
-import { Card } from '@/components/Card'
 import { DataTable, type Column } from '@/components/DataTable'
 import { FilterInput } from '@/components/form/FilterControls'
+import { Forbidden } from '@/components/Forbidden'
 import { PageHeader } from '@/components/PageHeader'
-import { dayToInstant, param, positiveInt, withQuery } from '@/lib/admin-query'
-import { apiGetOrNull } from '@/lib/api/client'
+import { dayToInstant, param, positiveInt, validCursor, withQuery } from '@/lib/admin-query'
+import { getAdminViewer } from '@/lib/admin-viewer'
+import { apiGet } from '@/lib/api/client'
 import type { AuditEntry } from '@/lib/api/types'
 import { formatDateTime } from '@/lib/format'
+
+import styles from '@/app/admin/admin.module.css'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin')
@@ -36,13 +39,15 @@ function detailText(detail: AuditEntry['detail']): string {
  * the day picked.
  */
 export default async function AdminAuditPage({ searchParams }: Props) {
+  if (!(await getAdminViewer())) return <Forbidden />
   const [t, locale, params] = await Promise.all([
     getTranslations('admin'),
     getLocale(),
     searchParams,
   ])
   const action = param(params.action)
-  const actor = positiveInt(param(params.actor_user_id))
+  const actorInput = param(params.actor_user_id)
+  const actor = positiveInt(actorInput)
   const targetType = param(params.target_type)
   const targetId = param(params.target_id)
   const from = param(params.from)
@@ -50,35 +55,42 @@ export default async function AdminAuditPage({ searchParams }: Props) {
   const since = dayToInstant(from)
   const until = dayToInstant(to, true)
 
-  // What the page shows in the URL (days) and what the API is asked (instants).
+  // Keep the form's values so an operator can correct a filter without starting over.
   const shown = {
     action,
-    actor_user_id: actor === undefined ? undefined : String(actor),
+    actor_user_id: actorInput,
     target_type: targetType,
     target_id: targetId,
-    from: since ? from : undefined,
-    to: until ? to : undefined,
+    from,
+    to,
   }
   const apiFilters = {
     action,
-    actor_user_id: shown.actor_user_id,
+    actor_user_id: actor === undefined ? undefined : String(actor),
     target_type: targetType,
     target_id: targetId,
     since,
     until,
   }
   const filtered = Object.values(shown).some((value) => value !== undefined)
-  // A value that cannot be a filter is dropped, and the reader is told: silently showing the
-  // whole log for "actor = abc" looks like a result for that filter (QA B-33).
-  const ignored = [
-    param(params.actor_user_id) && actor === undefined ? t('filterActor') : null,
+  const cursor = param(params.cursor)
+  const invalidCursor = !validCursor(cursor)
+  const invalidFilters = [
+    Array.from(action ?? '').length > 100 ? t('filterAction') : null,
+    Array.from(targetType ?? '').length > 50 || Array.from(targetId ?? '').length > 100
+      ? t('colTarget')
+      : null,
+    actorInput && actor === undefined ? t('filterActor') : null,
     from && !since ? t('filterSince') : null,
     to && !until ? t('filterUntil') : null,
   ].filter((label): label is string => label !== null)
-
-  const page = await apiGetOrNull('/api/v1/admin/audit', {
-    query: { ...apiFilters, actor_user_id: actor, cursor: param(params.cursor), limit: 100 },
-  })
+  const reversedDates = Boolean(from && to && since && until && from > to)
+  const page =
+    invalidFilters.length === 0 && !reversedDates && !invalidCursor
+      ? await apiGet('/api/v1/admin/audit', {
+          query: { ...apiFilters, actor_user_id: actor, cursor, limit: 100 },
+        })
+      : null
 
   const columns: ReadonlyArray<Column<AuditEntry>> = [
     {
@@ -137,26 +149,32 @@ export default async function AdminAuditPage({ searchParams }: Props) {
     {
       key: 'ip',
       header: t('colIp'),
-      cell: (row) => row.actor_ip ?? '—',
+      cell: (row) => <code className="text-xs whitespace-nowrap">{row.actor_ip ?? '—'}</code>,
       hideOnMobile: true,
     },
   ]
 
   return (
     <>
-      <PageHeader title={t('auditTitle')} subtitle={t('auditSubtitle')} />
-      {ignored.length > 0 ? (
+      <PageHeader compact title={t('auditTitle')} subtitle={t('auditSubtitle')} />
+      {invalidFilters.length > 0 ? (
         <p role="alert" className="text-warning mb-3 text-sm">
-          {t('filterIgnored', { fields: ignored.join(', ') })}
+          {t('auditInvalidFilters', { fields: invalidFilters.join(', ') })}
+        </p>
+      ) : null}
+      {reversedDates ? (
+        <p role="alert" className="text-warning mb-3 text-sm">
+          {t('auditReversedDates')}
         </p>
       ) : null}
 
-      <form
-        method="get"
-        role="search"
-        aria-label={t('filtersLabel')}
-        className="mb-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]"
-      >
+      {invalidCursor ? (
+        <p role="alert" className="text-warning mb-3 text-sm">
+          {t('invalidCursor')}
+        </p>
+      ) : null}
+
+      <form method="get" role="search" aria-label={t('filtersLabel')} className={styles.filters}>
         <FilterInput
           label={t('filterAction')}
           name="action"
@@ -182,9 +200,9 @@ export default async function AdminAuditPage({ searchParams }: Props) {
         {/* A target filter arrives by link from a user's page; keep it across a new search. */}
         {targetType ? <input type="hidden" name="target_type" value={targetType} /> : null}
         {targetId ? <input type="hidden" name="target_id" value={targetId} /> : null}
-        <div className="flex gap-2">
+        <div className={`flex flex-wrap items-center gap-2 ${styles.filterActions}`}>
           <Button type="submit">{t('apply')}</Button>
-          {filtered ? (
+          {filtered || invalidCursor ? (
             <ButtonLink href="/admin/audit" kind="secondary">
               {t('reset')}
             </ButtonLink>
@@ -192,36 +210,59 @@ export default async function AdminAuditPage({ searchParams }: Props) {
         </div>
       </form>
 
-      <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        {/* A plain anchor, not a client-side link: the response is a file download. */}
-        <a
-          href={withQuery('/admin/audit/export', apiFilters)}
-          className="text-accent font-medium underline underline-offset-2"
-        >
-          {t('exportCsv')}
-        </a>
-        <span className="text-muted">{t('exportHint')}</span>
-      </p>
-
-      <Card className="p-0 sm:p-0">
-        <DataTable
-          caption={t('auditTableCaption')}
-          columns={columns}
-          rows={page?.items ?? []}
-          rowKey={(row) => String(row.id)}
-          empty={<p className="text-muted p-5 text-sm">{t('noAudit')}</p>}
-        />
-      </Card>
-
-      {page?.next_cursor ? (
-        <p className="mt-4">
+      {targetType || targetId ? (
+        <p className="text-muted border-border-default mt-3 flex flex-wrap items-center gap-x-3 border-b pb-2 text-sm">
+          {t('auditTargetFilter', { target: [targetType, targetId].filter(Boolean).join(' / ') })}
           <Link
-            href={withQuery('/admin/audit', { ...shown, cursor: page.next_cursor })}
-            className="text-accent text-sm underline underline-offset-2"
+            href={withQuery('/admin/audit', {
+              ...shown,
+              target_type: undefined,
+              target_id: undefined,
+            })}
+            className="text-accent underline underline-offset-2"
           >
-            {t('more')}
+            {t('auditClearTarget')}
           </Link>
         </p>
+      ) : null}
+      {page ? (
+        <>
+          <p className="my-2 flex flex-wrap items-baseline gap-x-3 text-sm">
+            {/* A plain anchor, not a client-side link: the response is a file download. */}
+            <a
+              href={withQuery('/admin/audit/export', apiFilters)}
+              className="text-accent inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+            >
+              {t('exportCsv')}
+            </a>
+            <span className="text-muted">{t('exportHint')}</span>
+          </p>
+
+          <DataTable
+            compact
+            caption={t('auditTableCaption')}
+            tableClassName="md:min-w-[48rem]"
+            columns={columns}
+            rows={page.items}
+            rowKey={(row) => String(row.id)}
+            empty={
+              <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>
+                {filtered ? t('noAuditFiltered') : t('noAudit')}
+              </p>
+            }
+          />
+
+          {page.next_cursor ? (
+            <p className="mt-3 flex justify-end">
+              <Link
+                href={withQuery('/admin/audit', { ...shown, cursor: page.next_cursor })}
+                className="text-accent inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+              >
+                {t('more')}
+              </Link>
+            </p>
+          ) : null}
+        </>
       ) : null}
     </>
   )

@@ -44,6 +44,7 @@ from robotics_curriculum.api.deps import (
     open_progress_store,
     require_admin,
 )
+from robotics_curriculum.api.pagination import parse_cursor
 from robotics_curriculum.api.problems import problem_responses
 from robotics_curriculum.auth import models
 from robotics_curriculum.auth.models import Role, UserStatus
@@ -73,14 +74,6 @@ ActionPrefix = Annotated[
 
 AUDIT_EXPORT_LIMIT = 10_000
 """Rows in one CSV export. An export is a snapshot for a spreadsheet, not a backup."""
-
-
-def _cursor(value: str | None) -> int | None:
-    if value is None:
-        return None
-    if not value.isdigit():
-        raise HTTPException(422, "invalid cursor")
-    return int(value)
 
 
 CSV_BOM = "\ufeff"
@@ -192,8 +185,10 @@ def list_users(
 ) -> UserPage:
     """Users by id, cursor-paginated, optionally narrowed by search text and filters."""
     users = auth.list_users(
-        limit, _cursor(cursor) or 0, q=q, role=role, status=status, verified=verified
+        limit + 1, parse_cursor(cursor) or 0, q=q, role=role, status=status, verified=verified
     )
+    nxt = str(users[limit - 1].id) if len(users) > limit else None
+    users = users[:limit]
     total = auth.count_users(q=q, role=role, status=status, verified=verified)
     auth.record(
         ctx,
@@ -202,7 +197,6 @@ def list_users(
         # Whether a search was made, never the text: it is usually somebody's address.
         detail={"count": len(users), "searched": bool(q)},
     )
-    nxt = str(users[-1].id) if len(users) == limit else None
     return UserPage(
         items=[AdminUser.of(u, auth.verification_state(u)) for u in users],
         next_cursor=nxt,
@@ -287,7 +281,7 @@ def revoke_user_tokens(
 def send_password_reset(user_id: int, principal: AdminPrincipal, auth: Auth, ctx: Ctx) -> Response:
     """Mail the user a password-reset link. The operator never sees the link.
 
-    503 when the server has no mail configuration, 409 when the account is not active.
+    503 when mail is disabled or delivery fails, 409 when the account is not active.
     """
     auth.admin_send_password_reset(principal.user, user_id, ctx)
     return Response(status_code=status.HTTP_202_ACCEPTED)
@@ -316,8 +310,8 @@ def list_audit(
 ) -> AuditPage:
     """Audit log, newest first (reading it is itself audited)."""
     entries = auth.list_audit(
-        limit,
-        _cursor(cursor),
+        limit + 1,
+        parse_cursor(cursor),
         actor_user_id,
         action_prefix=action,
         target_type=target_type,
@@ -326,8 +320,8 @@ def list_audit(
         until=_aware("until", until),
     )
     auth.record(ctx, "admin.audit.viewed", principal.user.id)
-    nxt = str(entries[-1].id) if len(entries) == limit else None
-    return AuditPage(items=_audit_entries(auth, entries), next_cursor=nxt)
+    nxt = str(entries[limit - 1].id) if len(entries) > limit else None
+    return AuditPage(items=_audit_entries(auth, entries[:limit]), next_cursor=nxt)
 
 
 def csv_cell(value: object) -> str:
@@ -338,7 +332,19 @@ def csv_cell(value: object) -> str:
     and its relatives, so such a cell gets a leading apostrophe (OWASP: CSV injection).
     """
     text = "" if value is None else str(value)
-    return f"'{text}" if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+    trimmed = text.lstrip("\ufeff \t\r\n\v\f")
+    if text[:1] in ("\t", "\r", "\n") or trimmed[:1] in (
+        "=",
+        "+",
+        "-",
+        "@",
+        "＝",
+        "＋",
+        "－",
+        "＠",
+    ):
+        return f"'{text}"
+    return text
 
 
 @router.get(

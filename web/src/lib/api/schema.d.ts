@@ -1175,7 +1175,7 @@ export interface paths {
          * Send Password Reset
          * @description Mail the user a password-reset link. The operator never sees the link.
          *
-         *     503 when the server has no mail configuration, 409 when the account is not active.
+         *     503 when mail is disabled or delivery fails, 409 when the account is not active.
          */
         post: operations["send_password_reset_api_v1_admin_users__user_id__password_reset_post"];
         delete?: never;
@@ -1286,7 +1286,7 @@ export interface paths {
          * Failed Requests
          * @description Requests that failed on the server's side (5xx), newest first.
          *
-         *     Each carries the request id: the full stack trace is in the server log under the same id.
+         *     Each carries an error type and a reference for the full stack trace in the server log.
          */
         get: operations["failed_requests_api_v1_admin_monitoring_errors_get"];
         put?: never;
@@ -1389,9 +1389,9 @@ export interface paths {
          * Web Error
          * @description Record a page the web tier failed to render, so it shows among the failed requests.
          *
-         *     Stored: the time, the page's path without its query, the error's type and message as the
-         *     web server saw them, and its digest (the reference shown on the error screen and written
-         *     in the web server's log). Nothing about the reader.
+         *     Stores the time, page path without its query, error type and digest. The digest
+         *     identifies the stack trace in the web server log. Raw messages may contain
+         *     credentials or personal data and are discarded.
          *
          *     403 unless the caller is the web tier; 404 when monitoring is off.
          */

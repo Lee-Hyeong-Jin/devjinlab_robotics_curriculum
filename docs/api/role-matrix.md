@@ -36,15 +36,18 @@ Rules enforced on top of the table:
 - Learning data is always read and written for the authenticated user; no endpoint takes a `user_id`.
   Another user's session or token id answers 404.
 - An admin cannot remove their own admin access; the last active admin cannot be demoted, disabled or
-  deleted (409). A demotion takes effect on the next request.
+  deleted (409). A demotion takes effect on the next request. PostgreSQL serializes these
+  changes across API workers. An erased account cannot change status (409).
 - Only admins can mint tokens with the `admin` scope. Disabling a user ends their sessions and tokens.
 - Every admin read is audited as well as every write (`admin.overview.viewed`, `admin.users.viewed`,
   `admin.user.viewed`, `admin.audit.viewed`, `admin.audit.exported`). A user search is recorded as
-  "searched", never with its text.
+  "searched", never with its text. Audit reads and CSV hide actor IDs, email addresses and
+  IPs after the configured retention period. Actor filters observe the same cutoff.
 - `POST /admin/users/{id}/password-reset` mails the link to the user; the response is empty and the
-  admin never sees it. 503 without mail configuration, 409 for an account that is not active.
+  admin never sees it. 503 when mail is disabled or delivery fails, 409 for an account that is not active.
 - The monitoring endpoints return aggregates and the failed-request log. They never return an IP
-  address, a user agent, a query string or a request body (ADR 0017). 404 when monitoring is off
+  address, a user agent, a query string or a request body (ADR 0017). Failed requests retain
+  an error type and reference, with raw exception messages excluded. 404 when monitoring is off
   (`RC_OPS_METRICS=0`) and in local mode.
 - `/admin/users/{id}/overview` lists tokens by name and prefix. No secret and no hash is returned.
 - Author-only content actions (reindex, publish) arrive with the content-reindex work (AC-API.6).

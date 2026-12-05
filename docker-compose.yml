@@ -89,6 +89,9 @@ services:
       RC_DATABASE_URL: postgresql://rc:${RC_DB_PASSWORD:?set RC_DB_PASSWORD (see docs/operations/RUNBOOK.md §8)}@db:5432/rc
       RC_AUTH_SECRET: ${RC_AUTH_SECRET:?set RC_AUTH_SECRET (see docs/operations/RUNBOOK.md §8)}
       RC_AUTH_ADMIN_EMAIL: ${RC_AUTH_ADMIN_EMAIL:-}
+      RC_AUTH_ALLOW_SIGNUP: ${RC_AUTH_ALLOW_SIGNUP:-1}
+      RC_AUTH_REQUIRE_VERIFIED_EMAIL: ${RC_AUTH_REQUIRE_VERIFIED_EMAIL:-0}
+      RC_AUTH_AUDIT_RETENTION_DAYS: ${RC_AUTH_AUDIT_RETENTION_DAYS:-90}
       RC_AUTH_COOKIE_SECURE: ${RC_AUTH_COOKIE_SECURE:-1}
       RC_PUBLIC_URL: ${RC_PUBLIC_URL:-http://localhost:3000}
       # Anonymous read-only access to the curriculum (ADR 0016). Both api and web need it:

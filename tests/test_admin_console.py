@@ -18,7 +18,9 @@ from fastapi import FastAPI
 from robotics_curriculum.api.app import create_app
 from robotics_curriculum.api.routers.admin import csv_cell
 from robotics_curriculum.api.settings import Settings
-from robotics_curriculum.auth.mailer import FakeMailer
+from robotics_curriculum.auth.crypto import token_hash
+from robotics_curriculum.auth.mailer import FakeMailer, Mail
+from robotics_curriculum.auth.models import TokenKind
 from robotics_curriculum.auth.service import AuthConfig, Context
 from robotics_curriculum.learn.platform import learner_summary, platform_activity
 from robotics_curriculum.progress import LessonProgress, LessonStatus, Session
@@ -260,6 +262,31 @@ def test_cursor_paging_keeps_the_filters_and_the_total(
     )
 
 
+@pytest.mark.parametrize(
+    ("path", "params"),
+    [
+        ("/api/v1/admin/users", {"q": "paging@example.org", "limit": 1}),
+        ("/api/v1/admin/audit", {"action": "user.created", "limit": 2}),
+    ],
+)
+def test_exact_final_page_has_no_next_cursor(
+    app: FastAPI, path: str, params: dict[str, str | int]
+) -> None:
+    admin = user(app, ADMIN)
+    signup(app, "paging@example.org")
+    result = admin.get(path, params=params)
+    assert result.status_code == 200
+    assert len(result.json()["items"]) == params["limit"]
+    assert result.json()["next_cursor"] is None
+
+
+@pytest.mark.parametrize("cursor", ["²", "9223372036854775808", "9" * 40])
+def test_admin_rejects_invalid_database_cursors(app: FastAPI, cursor: str) -> None:
+    admin = user(app, ADMIN)
+    for path in ("users", "audit", "monitoring/errors"):
+        assert_problem(admin.get(f"/api/v1/admin/{path}", params={"cursor": cursor}), 422)
+
+
 def test_a_search_is_audited_without_its_text(app: FastAPI, populated: dict[str, int]) -> None:
     admin = login(app, ADMIN)
     admin.get("/api/v1/admin/users", params={"q": "kim@example.org"})
@@ -320,6 +347,26 @@ def test_admin_revokes_every_token_of_a_user(app: FastAPI) -> None:
     assert_problem(admin.delete("/api/v1/admin/users/99999/tokens"), 404)
 
 
+def test_sqlite_admin_revocation_rolls_back_when_audit_fails(
+    app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = app.state.rc.auth
+    admin = user(app, ADMIN)
+    learner = user(app, "learner@example.org")
+    learner_id = learner.get("/api/v1/me").json()["id"]
+    actor = service.get_user(admin.get("/api/v1/me").json()["id"])
+
+    def failing_audit(*_args: object, **_kwargs: object) -> int:
+        raise RuntimeError("audit write failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(service.store, "audit", failing_audit)
+        with pytest.raises(RuntimeError, match="audit write failed"):
+            service.admin_revoke_sessions(actor, learner_id, Context())
+
+    assert learner.get("/api/v1/me").status_code == 200
+
+
 def test_admin_sends_a_password_reset_mail(app: FastAPI, mailer: FakeMailer) -> None:
     admin = user(app, ADMIN)
     learner_id = signup(app, "learner@example.org")["id"]
@@ -339,6 +386,48 @@ def test_admin_sends_a_password_reset_mail(app: FastAPI, mailer: FakeMailer) -> 
     )
     assert_problem(admin.post(f"/api/v1/admin/users/{learner_id}/password-reset"), 409)
     assert_problem(admin.post("/api/v1/admin/users/99999/password-reset"), 404)
+
+
+def test_admin_reset_delivery_failure_is_not_a_success(
+    app: FastAPI, mailer: FakeMailer, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = user(app, ADMIN)
+    admin_id = admin.get("/api/v1/me").json()["id"]
+    learner_id = signup(app, "learner@example.org")["id"]
+
+    store = app.state.rc.auth.store
+    newer_hash = token_hash("another reset request")
+    failed_token: str | None = None
+
+    def failing_send(_mailer: FakeMailer, mail: Mail) -> None:
+        nonlocal failed_token
+        failed_token = mail.body.split("token=", 1)[1].split()[0]
+        store.create_one_time(
+            learner_id,
+            TokenKind.RESET_PASSWORD,
+            newer_hash,
+            clock.now,
+            clock.now + timedelta(minutes=15),
+        )
+        raise RuntimeError("private transport diagnostic")
+
+    monkeypatch.setattr(type(mailer), "send", failing_send)
+    response = admin.post(f"/api/v1/admin/users/{learner_id}/password-reset")
+    assert_problem(response, 503)
+    assert response.json()["code"] == "reset_mail_failed"
+    assert "private transport diagnostic" not in response.text
+    assert failed_token is not None
+    assert (
+        store.consume_one_time(token_hash(failed_token), TokenKind.RESET_PASSWORD, clock.now)
+        is None
+    )
+    assert store.consume_one_time(newer_hash, TokenKind.RESET_PASSWORD, clock.now) == learner_id
+    entries = app.state.rc.auth.list_audit(10, target_type="user", target_id=str(learner_id))
+    assert "auth.password.reset_sent_by_admin" not in {entry.action for entry in entries}
+    failed = next(
+        entry for entry in entries if entry.action == "auth.password.reset_failed_by_admin"
+    )
+    assert failed.actor_user_id == admin_id
 
 
 def test_password_reset_needs_mail(settings: Settings, clock: Clock) -> None:
@@ -392,6 +481,47 @@ def test_audit_filters_by_action_actor_target_and_time(app: FastAPI, clock: Cloc
     assert_problem(admin.get("/api/v1/admin/audit", params={"since": "2026-11-11T00:00:00"}), 422)
 
 
+def test_expired_audit_actors_are_hidden_in_lists_csv_and_user_detail(
+    app: FastAPI, clock: Clock
+) -> None:
+    admin = user(app, ADMIN)
+    actor_id = admin.get("/api/v1/me").json()["id"]
+    store = app.state.rc.auth.store
+    store.audit(
+        "test.expired_actor",
+        clock.now - timedelta(days=91),
+        actor_user_id=actor_id,
+        actor_ip="192.0.2.91",
+    )
+    store.audit(
+        "test.visible_actor",
+        clock.now,
+        actor_user_id=actor_id,
+        actor_ip="192.0.2.1",
+    )
+
+    path = "/api/v1/admin/audit"
+    entries = admin.get(path, params={"action": "test."}).json()["items"]
+    assert len(entries) == 2
+    assert entries[0]["actor_email"] == ADMIN
+    assert entries[1]["actor_user_id"] is None
+    assert entries[1]["actor_email"] is None
+    assert entries[1]["actor_ip"] is None
+    scoped = admin.get(path, params={"action": "test.", "actor_user_id": actor_id}).json()
+    assert [row["action"] for row in scoped["items"]] == ["test.visible_actor"]
+
+    exported = admin.get(f"{path}/export", params={"action": "test.expired_actor"})
+    assert "test.expired_actor" in exported.text
+    assert "192.0.2.91" not in exported.text
+    assert ADMIN not in exported.text
+    detail = admin.get(f"/api/v1/admin/users/{actor_id}/overview").json()
+    assert "test.expired_actor" not in {row["action"] for row in detail["recent_audit"]}
+
+    # Applying the exposure cutoff must not mutate the underlying audit records.
+    raw = store.list_audit(1, action_prefix="test.expired_actor")[0]
+    assert (raw.actor_user_id, raw.actor_ip) == (actor_id, "192.0.2.91")
+
+
 def test_audit_entries_name_the_actor(app: FastAPI) -> None:
     admin = user(app, ADMIN)
     learner_id = signup(app, "learner@example.org")["id"]
@@ -442,6 +572,9 @@ def test_audit_export_is_csv_with_the_same_filters(app: FastAPI) -> None:
         ("-2", "'-2"),
         ("@SUM(A1)", "'@SUM(A1)"),
         ("\tx", "'\tx"),
+        (" ＝SUM(A1)", "' ＝SUM(A1)"),
+        ("\ufeff  +1", "'\ufeff  +1"),
+        ("\nplain", "'\nplain"),
         ("user.role.changed", "user.role.changed"),
         ("", ""),
         (None, ""),

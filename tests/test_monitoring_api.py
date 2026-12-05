@@ -171,7 +171,7 @@ def test_a_crash_is_logged_with_what_an_operator_needs(
     assert entry["route"] == "/api/v1/_boom/{item}"
     assert entry["path"] == "/api/v1/_boom/widget"
     assert entry["error_type"] == "RuntimeError"
-    assert entry["error_message"] == "cannot handle widget"
+    assert entry["error_message"] is None
     # The id in the response is the id in the log: the operator can find the stack trace.
     assert entry["request_id"] == request_id
     assert entry["duration_ms"] >= 0
@@ -195,6 +195,26 @@ def test_a_crash_is_logged_with_what_an_operator_needs(
     assert_problem(admin.get(f"{BASE}/errors", params={"status": 404}), 422)
 
 
+def test_legacy_raw_error_messages_are_not_exposed(app: FastAPI, clock: Clock) -> None:
+    admin = user(app, ADMIN)
+    recorder(app).store.add_request_error(
+        at=clock.now,
+        method="GET",
+        route="/private",
+        path="/private",
+        status=500,
+        duration_ms=5,
+        request_id="legacy-ref",
+        user_id=None,
+        error_type="RuntimeError",
+        error_message="private legacy diagnostic",
+    )
+    response = admin.get(f"{BASE}/errors")
+    assert response.status_code == 200
+    assert "private legacy diagnostic" not in response.text
+    assert response.json()["items"][0]["error_message"] is None
+
+
 def test_failed_requests_page_by_cursor(
     settings: Settings, clock: Clock, mailer: FakeMailer
 ) -> None:
@@ -206,6 +226,13 @@ def test_failed_requests_page_by_cursor(
     first = admin.get(f"{BASE}/errors", params={"limit": 2}).json()
     assert [e["path"][-1] for e in first["items"]] == ["4", "3"] and first["next_cursor"]
     second = admin.get(f"{BASE}/errors", params={"limit": 2, "cursor": first["next_cursor"]}).json()
+    exact = admin.get(f"{BASE}/errors", params={"limit": 1}).json()
+    cursor = exact["next_cursor"]
+    for _ in range(4):
+        exact = admin.get(f"{BASE}/errors", params={"limit": 1, "cursor": cursor}).json()
+        assert len(exact["items"]) == 1
+        cursor = exact["next_cursor"]
+    assert cursor is None
     assert [e["path"][-1] for e in second["items"]] == ["2", "1"]
 
 

@@ -613,6 +613,18 @@ def test_admin_role_changes_and_last_admin(app: FastAPI) -> None:
     assert mine and all(e["actor_user_id"] == learner_id for e in mine)
 
 
+def test_admin_cannot_reactivate_a_deleted_account(app: FastAPI) -> None:
+    admin = user(app, ADMIN)
+    learner = user(app, "deleted@example.org")
+    learner_id = learner.get("/api/v1/me").json()["id"]
+    assert learner.request("DELETE", "/api/v1/me", json={"password": PASSWORD}).status_code == 204
+
+    path = f"/api/v1/admin/users/{learner_id}"
+    result = admin.patch(path, json={"status": "active"})
+    assert_problem(result, 409)
+    assert admin.get(path).json()["status"] == "deleted"
+
+
 def test_admin_force_logout(app: FastAPI) -> None:
     admin = user(app, ADMIN)
     learner = user(app, "learner@example.org")

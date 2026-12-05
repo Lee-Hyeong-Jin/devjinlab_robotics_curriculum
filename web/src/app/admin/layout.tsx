@@ -1,10 +1,9 @@
 import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 
-import { AdminNav } from '@/components/AdminNav'
+import { AdminBreadcrumb, AdminNav } from '@/components/AdminNav'
 import { Forbidden } from '@/components/Forbidden'
-import { getMe, hasRole } from '@/lib/auth'
-import { requireUser } from '@/lib/auth'
+import { getAdminViewer } from '@/lib/admin-viewer'
 
 /**
  * Admin shell.
@@ -19,23 +18,27 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     getTranslations('admin'),
     getTranslations('monitoring'),
   ])
-  await requireUser('/admin')
-  const user = await getMe()
+  if (!(await getAdminViewer())) return <Forbidden />
 
-  if (!hasRole(user, 'admin')) return <Forbidden />
+  const items = [
+    { href: '/admin', label: t('overview'), exact: true },
+    { href: '/admin/users', label: t('users') },
+    { href: '/admin/audit', label: t('audit') },
+    { href: '/admin/monitoring', label: tMonitoring('nav') },
+  ]
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
-      <AdminNav
-        label={t('nav')}
-        items={[
-          { href: '/admin', label: t('overview'), exact: true },
-          { href: '/admin/monitoring', label: tMonitoring('nav') },
-          { href: '/admin/users', label: t('users') },
-          { href: '/admin/audit', label: t('audit') },
-        ]}
-      />
-      <div className="min-w-0">{children}</div>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[10.5rem_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[12rem_minmax(0,1fr)] xl:gap-8">
+      <AdminNav label={t('nav')} items={items} />
+      <div className="min-w-0">
+        <AdminBreadcrumb
+          label={t('breadcrumb')}
+          home={t('homeCrumb')}
+          detail={t('userTitle')}
+          items={items}
+        />
+        {children}
+      </div>
     </div>
   )
 }

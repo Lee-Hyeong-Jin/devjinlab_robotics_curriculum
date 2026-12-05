@@ -90,7 +90,10 @@ class OpsStore:
             ops_metadata.create_all(engine)
 
     @contextmanager
-    def _tx(self) -> Iterator[Connection]:
+    def _tx(self, connection: Connection | None = None) -> Iterator[Connection]:
+        if connection is not None:
+            yield connection
+            return
         with self.engine.begin() as conn:
             yield conn
 
@@ -246,9 +249,9 @@ class OpsStore:
             ).rowcount
         return removed
 
-    def erase_user(self, user_id: int) -> int:
-        """Detach a deleted account from the failed-request log (the rows stay, anonymous)."""
-        with self._tx() as conn:
+    def erase_user(self, user_id: int, *, connection: Connection | None = None) -> int:
+        """Detach a deleted account from failed-request history in the supplied transaction."""
+        with self._tx(connection) as conn:
             return conn.execute(
                 request_errors.update()
                 .where(request_errors.c.user_id == user_id)

@@ -2,15 +2,18 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 
-import { Card } from '@/components/Card'
 import { DataTable, type Column } from '@/components/DataTable'
-import { EmptyState } from '@/components/EmptyState'
+import { Forbidden } from '@/components/Forbidden'
 import { PageHeader } from '@/components/PageHeader'
 import { StatTile } from '@/components/StatTile'
-import { apiGetOrNull } from '@/lib/api/client'
+import { readAdminSection } from '@/lib/admin-read'
+import { getAdminViewer } from '@/lib/admin-viewer'
+import { apiGet } from '@/lib/api/client'
 import type { AdminOverview, AuditEntry } from '@/lib/api/types'
 import { formatDateTime, formatMinutes, formatPercent } from '@/lib/format'
 import { serviceTimeZone, timeZoneLabel } from '@/lib/timezone'
+
+import styles from '@/app/admin/admin.module.css'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin')
@@ -28,8 +31,16 @@ function attentionItems(
   data: AdminOverview,
   t: Awaited<ReturnType<typeof getTranslations<'admin'>>>,
   monitoringAlerts: number,
+  monitoringFailed: boolean,
 ): Attention[] {
   const items: Attention[] = []
+  if (monitoringFailed) {
+    items.push({
+      key: 'monitoring-unavailable',
+      text: t('monitoringUnavailable'),
+      href: '/admin/monitoring',
+    })
+  }
   if (monitoringAlerts > 0) {
     items.push({
       key: 'monitoring',
@@ -80,24 +91,16 @@ function attentionItems(
 
 /** Admin overview — `GET /admin/overview` plus the latest admin actions (P3-1). */
 export default async function AdminOverviewPage() {
+  if (!(await getAdminViewer())) return <Forbidden />
   const [t, locale] = await Promise.all([getTranslations('admin'), getLocale()])
   const [data, recent, machine, traffic] = await Promise.all([
-    apiGetOrNull('/api/v1/admin/overview'),
-    // What operators did lately: changes to users, not every page view.
-    apiGetOrNull('/api/v1/admin/audit', { query: { action: 'user.', limit: 8 } }),
+    apiGet('/api/v1/admin/overview'),
+    // This query is limited to audit actions with the user. prefix.
+    readAdminSection(apiGet('/api/v1/admin/audit', { query: { action: 'user.', limit: 8 } })),
     // Only their alerts are used here; the readings themselves are on the monitoring page.
-    apiGetOrNull('/api/v1/admin/monitoring/system'),
-    apiGetOrNull('/api/v1/admin/monitoring/traffic', { query: { range: '24h' } }),
+    readAdminSection(apiGet('/api/v1/admin/monitoring/system'), true),
+    readAdminSection(apiGet('/api/v1/admin/monitoring/traffic', { query: { range: '24h' } }), true),
   ])
-
-  if (!data) {
-    return (
-      <>
-        <PageHeader title={t('overviewTitle')} subtitle={t('overviewSubtitle')} />
-        <EmptyState title={t('unavailable')} />
-      </>
-    )
-  }
 
   const { users, security, learning, system } = data
   const attempts = security.logins_24h.succeeded + security.logins_24h.failed
@@ -105,7 +108,8 @@ export default async function AdminOverviewPage() {
   const attention = attentionItems(
     data,
     t,
-    (machine?.alerts.length ?? 0) + (traffic?.alerts.length ?? 0),
+    (machine.data?.alerts.length ?? 0) + (traffic.data?.alerts.length ?? 0),
+    machine.status === 'failed' || traffic.status === 'failed',
   )
   const peak = Math.max(1, ...users.signups_daily.map((day) => day.count))
   const signupTotal = users.signups_daily.reduce((sum, day) => sum + day.count, 0)
@@ -152,23 +156,27 @@ export default async function AdminOverviewPage() {
   return (
     <>
       <PageHeader
+        compact
         title={t('overviewTitle')}
-        subtitle={`${t('overviewSubtitle')} ${t('generatedAt', {
-          time: formatDateTime(data.generated_at, locale),
-        })}`}
+        subtitle={t('generatedAt', { time: formatDateTime(data.generated_at, locale) })}
       />
 
-      <Card as="section" aria-labelledby="attention-heading" className="mb-6">
-        <h2 id="attention-heading" className="text-primary mb-2 font-semibold">
+      <section
+        aria-labelledby="attention-heading"
+        className="border-border-default mb-5 border-b pb-4"
+      >
+        <h2 id="attention-heading" className={styles.sectionHeading}>
           {t('secAttention')}
         </h2>
         {attention.length === 0 ? (
           <p className="text-muted text-sm">{t('attentionNone')}</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-border-default divide-y">
             {attention.map((item) => (
-              <li key={item.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                <span className="bg-state-in-progress size-2 shrink-0 rounded-full" aria-hidden />
+              <li
+                key={item.key}
+                className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-sm"
+              >
                 <span className="text-primary">{item.text}</span>
                 {item.href ? (
                   <Link href={item.href} className="text-accent underline underline-offset-2">
@@ -179,28 +187,32 @@ export default async function AdminOverviewPage() {
             ))}
           </ul>
         )}
-      </Card>
+      </section>
 
       <section aria-labelledby="accounts-heading" className="mb-6">
-        <h2 id="accounts-heading" className="text-primary mb-3 font-semibold">
+        <h2 id="accounts-heading" className={styles.sectionHeading}>
           {t('secAccounts')}
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className={styles.metrics}>
           <StatTile
+            compact
             label={t('statUsers')}
             value={users.total.toLocaleString(locale)}
             hint={t('statUsersHint', { week: users.new_7d, month: users.new_30d })}
           />
           <StatTile
+            compact
             label={t('statAdmins')}
             value={(users.by_role.admin ?? 0).toLocaleString(locale)}
             hint={t('statAuthors', { count: users.by_role.author ?? 0 })}
           />
           <StatTile
+            compact
             label={t('statSessions')}
             value={security.active_sessions.toLocaleString(locale)}
           />
           <StatTile
+            compact
             label={t('statLogins24h')}
             value={security.logins_24h.succeeded.toLocaleString(locale)}
             hint={`${t('statFailRate', { rate: formatPercent(failRate, locale) })} · ${t(
@@ -216,30 +228,33 @@ export default async function AdminOverviewPage() {
       </section>
 
       <section aria-labelledby="learning-heading" className="mb-6">
-        <h2 id="learning-heading" className="text-primary mb-3 font-semibold">
+        <h2 id="learning-heading" className={styles.sectionHeading}>
           {t('secLearning', { days: learning.window_days })}
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className={`${styles.metrics} ${styles.threeColumns}`}>
           <StatTile
+            compact
             label={t('statActiveLearners')}
             value={learning.active_learners.toLocaleString(locale)}
             hint={t('statActiveLearnersHint', { total: learning.learners_total })}
           />
           <StatTile
+            compact
             label={t('statLessonsCompleted')}
             value={learning.lessons_completed.toLocaleString(locale)}
             hint={t('statLessonsCompletedHint', { total: learning.lessons_completed_total })}
           />
           <StatTile
+            compact
             label={t('statStudyTime')}
             value={formatMinutes(learning.study_minutes, locale)}
           />
         </div>
       </section>
 
-      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card as="section" aria-labelledby="signups-heading">
-          <h2 id="signups-heading" className="text-primary mb-1 font-semibold">
+      <div className="mb-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <section aria-labelledby="signups-heading" className={`${styles.panel} ${styles.inset}`}>
+          <h2 id="signups-heading" className={styles.sectionHeading}>
             {t('secSignups', { zone: timeZoneLabel(serviceTimeZone(), locale) })}
           </h2>
           <p className="text-muted mb-3 text-sm">{t('signupsTotal', { count: signupTotal })}</p>
@@ -264,10 +279,10 @@ export default async function AdminOverviewPage() {
             <span>{users.signups_daily[0]?.day}</span>
             <span>{users.signups_daily[users.signups_daily.length - 1]?.day}</span>
           </p>
-        </Card>
+        </section>
 
-        <Card as="section" aria-labelledby="system-heading">
-          <h2 id="system-heading" className="text-primary mb-2 font-semibold">
+        <section aria-labelledby="system-heading" className={`${styles.panel} ${styles.inset}`}>
+          <h2 id="system-heading" className={styles.sectionHeading}>
             {t('secSystem')}
           </h2>
           <dl className="flex flex-col">
@@ -281,20 +296,27 @@ export default async function AdminOverviewPage() {
               </div>
             ))}
           </dl>
-        </Card>
+        </section>
       </div>
 
       <section aria-labelledby="recent-heading">
-        <h2 id="recent-heading" className="text-primary mb-3 font-semibold">
+        <h2 id="recent-heading" className={styles.sectionHeading}>
           {t('secRecent')}
         </h2>
-        <DataTable
-          caption={t('secRecent')}
-          columns={recentColumns}
-          rows={recent?.items ?? []}
-          rowKey={(row) => String(row.id)}
-          empty={<p className="text-muted text-sm">{t('noAudit')}</p>}
-        />
+        {recent.data ? (
+          <DataTable
+            compact
+            caption={t('secRecent')}
+            columns={recentColumns}
+            rows={recent.data.items}
+            rowKey={(row) => String(row.id)}
+            empty={<p className="text-muted text-sm">{t('noAudit')}</p>}
+          />
+        ) : (
+          <p className="text-muted text-sm" role="status">
+            {t('recentUnavailable')}
+          </p>
+        )}
       </section>
     </>
   )

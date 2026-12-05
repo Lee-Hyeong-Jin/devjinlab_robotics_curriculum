@@ -345,7 +345,7 @@ def test_failed_requests_are_stored_without_the_query_string(store: OpsStore) ->
     assert row.path == "/api/v1/lessons/x"
     assert "secret-value" not in row.path
     assert row.error_type == "ValueError"
-    assert row.error_message is not None and len(row.error_message) == 500
+    assert row.error_message is None
     assert (row.request_id, row.user_id, row.status) == ("req-1", 7, 500)
     # Erasing the account detaches it from the log; the failure itself stays.
     assert store.erase_user(7) == 1

@@ -10,13 +10,29 @@ Skipped together with the other PostgreSQL tests when no server is available.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from threading import Barrier
 
 import pytest
+from fastapi.testclient import TestClient
 
-from robotics_curriculum.auth.models import Role, Scope, TokenKind
+from robotics_curriculum.api.app import create_app
+from robotics_curriculum.api.deps import open_progress_store
+from robotics_curriculum.api.settings import Settings
+from robotics_curriculum.auth.models import Role, Scope, TokenKind, UserStatus
+from robotics_curriculum.auth.service import (
+    AuthConfig,
+    AuthError,
+    AuthService,
+    Context,
+    Forbidden,
+    Principal,
+)
 from robotics_curriculum.auth.store import SqlAuthStore
 from robotics_curriculum.progress import postgres as pg
+from test_auth import CURRICULUM, PASSWORD, VECTORS, signup
 
 T0 = datetime(2026, 11, 11, 9, 0, tzinfo=UTC)
 
@@ -101,3 +117,169 @@ def test_audit_entries_survive_user_erasure(auth_store: SqlAuthStore) -> None:
     auth_store.erase_user(user.id, T0 + timedelta(minutes=1))
     # audit_log.actor_user_id has no FK, so the entry outlives the account
     assert [entry.action for entry in auth_store.list_audit(limit=10)] == ["auth.login.success"]
+
+
+@pytest.mark.parametrize("delete", [False, True])
+def test_concurrent_admin_access_changes_keep_an_active_admin(
+    auth_store: SqlAuthStore, clean_postgres_url: str, delete: bool
+) -> None:
+    first = auth_store.create_user("first@example.com", None, Role.ADMIN, T0)
+    second = auth_store.create_user("second@example.com", None, Role.ADMIN, T0)
+    other_store = SqlAuthStore.from_url(clean_postgres_url)
+    config = AuthConfig()
+    service = AuthService(auth_store, config=config)
+    other = AuthService(other_store, config=config)
+    start = Barrier(2, timeout=10)
+
+    def disable_second() -> int:
+        start.wait()
+        try:
+            service.admin_update_user(first, second.id, Context(), status=UserStatus.DISABLED)
+        except AuthError as exc:
+            return exc.status
+        return 200
+
+    def remove_first() -> int:
+        start.wait()
+        try:
+            if delete:
+                other.delete_account(Principal(first), None, Context())
+            else:
+                other.admin_update_user(second, first.id, Context(), role=Role.AUTHOR)
+        except AuthError as exc:
+            return exc.status
+        return 200
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            a = pool.submit(disable_second)
+            b = pool.submit(remove_first)
+            outcomes = sorted([a.result(timeout=15), b.result(timeout=15)])
+        assert outcomes in ([200, 401], [200, 403], [200, 409])
+        assert auth_store.count_users(role=Role.ADMIN, status=UserStatus.ACTIVE) == 1
+    finally:
+        other_store.close()
+
+
+def test_failed_revocation_rolls_back_account_disable(
+    auth_store: SqlAuthStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = auth_store.create_user("admin@example.com", None, Role.ADMIN, T0)
+    learner = auth_store.create_user("learner@example.com", None, Role.LEARNER, T0)
+    auth_store.create_session(
+        learner.id, "session-hash", "csrf-hash", T0, T0 + timedelta(days=1), None, None
+    )
+    service = AuthService(auth_store, config=AuthConfig(), clock=lambda: T0)
+
+    def fail_revocation(user_id: int, now: datetime) -> int:
+        raise RuntimeError("revocation failed")
+
+    monkeypatch.setattr(auth_store, "revoke_user_tokens", fail_revocation)
+    with pytest.raises(RuntimeError, match="revocation failed"):
+        service.admin_update_user(admin, learner.id, Context(), status=UserStatus.DISABLED)
+
+    assert service.get_user(learner.id).status is UserStatus.ACTIVE
+    session = auth_store.session_by_token("session-hash")
+    assert session is not None and session.revoked_at is None
+    assert auth_store.list_audit(limit=5, action_prefix="user.disabled") == []
+
+
+def test_admin_revocation_is_audited_atomically_and_rechecks_the_actor(
+    auth_store: SqlAuthStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = auth_store.create_user("admin@example.com", None, Role.ADMIN, T0)
+    learner = auth_store.create_user("learner@example.com", None, Role.LEARNER, T0)
+    session = auth_store.create_session(
+        learner.id, "session-hash", "csrf-hash", T0, T0 + timedelta(days=1), None, None
+    )
+    service = AuthService(auth_store, config=AuthConfig(), clock=lambda: T0)
+
+    def fail_audit(*_args: object, **_kwargs: object) -> int:
+        raise RuntimeError("audit write failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(auth_store, "audit", fail_audit)
+        with pytest.raises(RuntimeError, match="audit write failed"):
+            service.admin_revoke_sessions(admin, learner.id, Context())
+
+    assert [entry.id for entry in auth_store.list_sessions(learner.id, T0)] == [session.id]
+    auth_store.update_user(admin.id, T0, role=Role.LEARNER)
+    with pytest.raises(Forbidden):
+        service.admin_revoke_sessions(admin, learner.id, Context())
+    assert [entry.id for entry in auth_store.list_sessions(learner.id, T0)] == [session.id]
+
+
+@pytest.mark.parametrize("failure", ["erase_user", "audit"])
+def test_postgres_account_deletion_rolls_back_learning_and_monitoring(
+    clean_postgres_url: str,
+    tmp_path: Path,
+    failure: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    engine = pg.make_engine(clean_postgres_url)
+    try:
+        pg.upgrade(engine)
+    finally:
+        engine.dispose()
+    settings = Settings(
+        curriculum_dir=CURRICULUM,
+        data_dir=tmp_path,
+        auth_mode="server",
+        database_url=clean_postgres_url,
+    )
+    app = create_app(settings, clock=lambda: T0, auth_config=AuthConfig(), mailer=None)
+    account = signup(app, "erase@example.org")
+    another = signup(app, "another@example.org")
+    with TestClient(app, base_url="https://testserver", raise_server_exceptions=False) as client:
+        signed_in = client.post(
+            "/api/v1/auth/login", json={"email": account["email"], "password": PASSWORD}
+        )
+        assert signed_in.status_code == 200
+        client.headers["X-CSRF-Token"] = signed_in.json()["csrf_token"]
+        assert client.post("/api/v1/progress/done", json={"lesson_id": VECTORS}).status_code == 200
+        auth = app.state.rc.auth
+        ops = app.state.rc.ops.store
+        ops.add_request_error(
+            at=T0,
+            method="GET",
+            route="/test",
+            path="/test",
+            status=500,
+            duration_ms=1,
+            request_id="before-erasure",
+            user_id=account["id"],
+            error_type=None,
+            error_message=None,
+        )
+        progress = open_progress_store(settings)
+
+        def refuse(*_args: object, **_kwargs: object) -> None:
+            raise RuntimeError("injected erasure failure")
+
+        try:
+            with monkeypatch.context() as patch:
+                patch.setattr(auth.store, failure, refuse)
+                result = client.request("DELETE", "/api/v1/me", json={"password": PASSWORD})
+            assert result.status_code == 500
+            assert client.get("/api/v1/me").status_code == 200
+            assert len(progress.list_lessons(user_id=account["id"])) == 1
+            original = next(
+                row for row in ops.request_errors(100) if row.request_id == "before-erasure"
+            )
+            assert original.user_id == account["id"]
+
+            assert (
+                client.request("DELETE", "/api/v1/me", json={"password": PASSWORD}).status_code
+                == 204
+            )
+            assert client.get("/api/v1/me").status_code == 401
+            assert progress.list_lessons(user_id=account["id"]) == []
+            detached = next(
+                row for row in ops.request_errors(100) if row.request_id == "before-erasure"
+            )
+            assert detached.user_id is None
+            assert auth.get_user(another["id"]).is_active
+            assert auth.get_user(account["id"]).status is UserStatus.DELETED
+        finally:
+            progress.close()
+            auth.store.close()

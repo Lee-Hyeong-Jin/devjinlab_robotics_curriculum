@@ -604,13 +604,16 @@ class PostgresProgressStore:
         data. Other users' rows are left untouched.
         """
         with self.transaction(), self._connection() as conn:
-            removed_sessions = conn.execute(
-                delete(sessions).where(sessions.c.user_id == user_id)
-            ).rowcount
-            removed_lessons = conn.execute(
-                delete(lesson_progress).where(lesson_progress.c.user_id == user_id)
-            ).rowcount
-            for table in ALL_TABLES:
-                if table is not sessions and table is not lesson_progress:
-                    conn.execute(delete(table).where(table.c.user_id == user_id))
-        return removed_lessons, removed_sessions
+            return delete_user_rows(conn, user_id)
+
+
+def delete_user_rows(conn: Connection, user_id: int) -> tuple[int, int]:
+    """Delete progress using the caller's transaction."""
+    removed_sessions = conn.execute(delete(sessions).where(sessions.c.user_id == user_id)).rowcount
+    removed_lessons = conn.execute(
+        delete(lesson_progress).where(lesson_progress.c.user_id == user_id)
+    ).rowcount
+    for table in ALL_TABLES:
+        if table is not sessions and table is not lesson_progress:
+            conn.execute(delete(table).where(table.c.user_id == user_id))
+    return removed_lessons, removed_sessions

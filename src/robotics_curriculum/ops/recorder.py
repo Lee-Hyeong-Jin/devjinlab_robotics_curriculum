@@ -26,7 +26,6 @@ from robotics_curriculum.timezone import default_timezone, local_day
 
 logger = logging.getLogger("robotics_curriculum.api")
 
-ERROR_MESSAGE_LIMIT = 500
 PATH_LIMIT = 200
 WEB_METHOD = "WEB"
 """Method recorded for a page the web tier failed to render (not an HTTP method)."""
@@ -99,9 +98,6 @@ class Recorder:
         error: BaseException | None,
     ) -> None:
         """Keep one failed request. The path is stored without its query string."""
-        message = None
-        if error is not None:
-            message = (str(error) or None) and str(error)[:ERROR_MESSAGE_LIMIT]
         try:
             self.store.add_request_error(
                 at=self.clock(),
@@ -113,15 +109,13 @@ class Recorder:
                 request_id=request_id,
                 user_id=user_id,
                 error_type=type(error).__name__ if error is not None else None,
-                error_message=message,
+                error_message=None,
             )
         except Exception:
             # The request already failed; failing to note it must not hide the first error.
             logger.exception("could not record a failed request")
 
-    def record_web_error(
-        self, *, path: str, digest: str | None, error_type: str | None, message: str | None
-    ) -> None:
+    def record_web_error(self, *, path: str, digest: str | None, error_type: str | None) -> None:
         """Keep one page the web tier failed to render.
 
         The API only sees its own requests, so a page that fails in the web server was
@@ -141,7 +135,7 @@ class Recorder:
                 request_id=(digest or None) and str(digest)[:64],
                 user_id=None,
                 error_type=(error_type or None) and str(error_type)[:100],
-                error_message=(message or None) and str(message)[:ERROR_MESSAGE_LIMIT],
+                error_message=None,
             )
         except Exception:
             logger.exception("could not record a failed page render")
