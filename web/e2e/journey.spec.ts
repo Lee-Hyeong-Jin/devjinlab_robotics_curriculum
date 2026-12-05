@@ -468,7 +468,15 @@ test('a learner posts a lesson comment and starts a separate community discussio
       'base64',
     ),
   }
-  const commentUpload = page.getByLabel(/이미지 삽입|Insert image/)
+  const commentUpload = page
+    .locator('input[type=file]')
+    .and(page.getByLabel(/이미지 삽입|Insert image/))
+  const submitComment = page.getByRole('button', { name: /댓글 올리기|Post comment/ })
+  await expect(submitComment).toBeDisabled()
+  await commentUpload.setInputFiles({ ...attachment, name: 'removed.png' })
+  await page.getByRole('button', { name: /removed\.png 제거|Remove removed\.png/ }).click()
+  await expect(page.getByRole('img', { name: 'removed.png' })).toHaveCount(0)
+  await expect(submitComment).toBeDisabled()
   await commentUpload.setInputFiles(attachment)
   await expect(page.getByRole('img', { name: attachment.name })).toHaveAttribute('src', /^blob:/)
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
@@ -539,8 +547,20 @@ test('a learner posts a lesson comment and starts a separate community discussio
   )
   await commentInput.fill('A differential-drive robot.')
   await expect(page.locator('.toastui-editor-defaultUI')).toHaveCount(0)
-  await commentUpload.setInputFiles({ ...attachment, name: 'reply-attachment.png' })
-  await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await commentInput.evaluate((element, bytes) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.items.add(
+      new File([new Uint8Array(bytes)], 'reply-attachment.png', { type: 'image/png' }),
+    )
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }))
+  }, Array.from(attachment.buffer))
+  await expect(page.getByRole('img', { name: 'reply-attachment.png' })).toHaveAttribute(
+    'src',
+    /^blob:/,
+  )
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await submitComment.click()
   await expect(
     page
       .locator('li[id^=discussion-entry-]')
@@ -550,6 +570,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
     page.locator('li[id^=discussion-entry-]').getByRole('img', { name: 'reply-attachment.png' }),
   ).toHaveAttribute('src', /^\/discussion-media\//)
 
+  await page.setViewportSize({ width: 1280, height: 720 })
   for (const [tab, label] of [
     ['written', /내가 쓴 글|My posts/],
     ['liked', /좋아요한 글|Liked posts/],

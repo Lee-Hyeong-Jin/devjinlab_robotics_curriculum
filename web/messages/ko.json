@@ -68,6 +68,7 @@
     "postTitle": "제목",
     "postBody": "게시글 내용",
     "insertCommentImage": "이미지 삽입",
+    "removeCommentImage": "{name} 제거",
     "commentBody": "댓글 작성",
     "publishPost": "게시글 올리기",
     "publishComment": "댓글 올리기",

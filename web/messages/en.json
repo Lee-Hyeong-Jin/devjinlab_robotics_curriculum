@@ -68,6 +68,7 @@
     "postTitle": "Title",
     "postBody": "Post content",
     "insertCommentImage": "Insert image",
+    "removeCommentImage": "Remove {name}",
     "commentBody": "Write a comment",
     "publishPost": "Publish post",
     "publishComment": "Post comment",

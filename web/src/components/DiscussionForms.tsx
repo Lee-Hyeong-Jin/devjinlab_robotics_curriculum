@@ -20,9 +20,8 @@ import {
   type DiscussionActionState,
 } from '@/lib/discussion'
 
-import { cx } from '@/lib/cx'
-
 import { Button } from './Button'
+import { CommunityIcon } from './CommunityIcon'
 import { flash } from './Flash'
 import { ToastDiscussionEditor } from './ToastDiscussionEditor'
 
@@ -48,13 +47,168 @@ function useDiscussionForm(action: DiscussionAction) {
 const FIELD = 'bg-surface border-border-default text-primary w-full rounded-lg border px-3 py-2'
 
 export function DiscussionComposer({ action, post }: { action: DiscussionAction; post: boolean }) {
+  return post ? <PostComposer action={action} /> : <CommentComposer action={action} />
+}
+
+function CommentComposer({ action }: { action: DiscussionAction }) {
+  const t = useTranslations('discussion')
+  const hintId = useId()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const previews = useRef(new Set<string>())
+  const [body, setBody] = useState('')
+  const [attachments, setAttachments] = useState<Array<{ file: File; url: string }>>([])
+  const [imageError, setImageError] = useState(false)
+
+  useEffect(() => {
+    const urls = previews.current
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url))
+      urls.clear()
+    }
+  }, [])
+
+  function addImages(files: File[]) {
+    if (
+      files.length + attachments.length > DISCUSSION_IMAGE_COUNT ||
+      files.some(
+        (file) => !DISCUSSION_IMAGE_TYPES.includes(file.type) || file.size > DISCUSSION_IMAGE_LIMIT,
+      )
+    ) {
+      setImageError(true)
+      return
+    }
+    const added = files.map((file) => {
+      const url = URL.createObjectURL(file)
+      previews.current.add(url)
+      return { file, url }
+    })
+    setAttachments((current) => [...current, ...added])
+    setImageError(false)
+  }
+
+  function removeImage(url: string) {
+    URL.revokeObjectURL(url)
+    previews.current.delete(url)
+    setAttachments((current) => current.filter((image) => image.url !== url))
+    setImageError(false)
+  }
+
+  const prepare = useCallback(
+    async (previous: DiscussionActionState, form: FormData) => {
+      for (const { file } of attachments) form.append('images', file)
+      return action(previous, form)
+    },
+    [action, attachments],
+  )
+  const [result, submit, pending] = useDiscussionForm(prepare)
+
+  return (
+    <form
+      action={submit}
+      className="border-border-default bg-surface focus-within:border-accent min-w-0 overflow-hidden rounded-2xl border"
+    >
+      <textarea
+        name="body"
+        aria-label={t('commentBody')}
+        aria-describedby={hintId}
+        placeholder={t('commentBody')}
+        className="text-primary placeholder:text-muted block [field-sizing:content] max-h-60 min-h-16 w-full resize-none bg-transparent px-3.5 py-3 text-base outline-none"
+        value={body}
+        maxLength={4000}
+        readOnly={pending}
+        onChange={(event) => setBody(event.target.value)}
+        onPaste={(event) => {
+          const files = Array.from(event.clipboardData.files)
+          if (files.length && !pending) {
+            event.preventDefault()
+            addImages(files)
+          }
+        }}
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+        }}
+        onDrop={(event) => {
+          if (!event.dataTransfer.files.length) return
+          event.preventDefault()
+          if (!pending) addImages(Array.from(event.dataTransfer.files))
+        }}
+      />
+      {attachments.length > 0 ? (
+        <ul className="flex flex-wrap gap-2 px-3.5 pb-2">
+          {attachments.map(({ file, url }) => (
+            <li key={url} className="relative">
+              {/* Object URLs are local to this draft. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={url}
+                alt={file.name}
+                className="border-border-default bg-subtle h-20 w-28 rounded-xl border object-contain"
+              />
+              <button
+                type="button"
+                disabled={pending}
+                aria-label={t('removeCommentImage', { name: file.name })}
+                onClick={() => removeImage(url)}
+                className="absolute top-0 right-0 grid size-11 place-items-center rounded-lg text-white focus-visible:outline-white"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-7 place-items-center rounded-full bg-black/75 text-lg"
+                >
+                  ×
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {imageError || result.error ? (
+        <p role="alert" className="text-primary px-3.5 py-1 text-sm">
+          {imageError ? t('imageLimit') : result.error}
+        </p>
+      ) : null}
+      <p id={hintId} className="sr-only">
+        {t('markdownHint')} {t('imageLimit')}
+      </p>
+      <div className="flex items-center justify-between gap-2 px-2 pb-2">
+        <input
+          ref={fileInput}
+          type="file"
+          aria-label={t('insertCommentImage')}
+          accept={DISCUSSION_IMAGE_TYPES.join(',')}
+          hidden
+          multiple
+          onChange={(event) => {
+            addImages(Array.from(event.currentTarget.files ?? []))
+            event.currentTarget.value = ''
+          }}
+        />
+        <button
+          type="button"
+          aria-label={t('insertCommentImage')}
+          title={t('insertCommentImage')}
+          disabled={pending}
+          onClick={() => fileInput.current?.click()}
+          className="text-muted hover:text-primary hover:bg-subtle grid size-11 place-items-center rounded-full"
+        >
+          <CommunityIcon icon="image" />
+        </button>
+        <Button
+          type="submit"
+          disabled={pending || (!body.trim() && !attachments.length)}
+          className="rounded-full!"
+        >
+          {pending ? t('saving') : t('publishComment')}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function PostComposer({ action }: { action: DiscussionAction }) {
   const t = useTranslations('discussion')
   const hintId = useId()
   const editorRef = useRef<Editor | null>(null)
-  const textarea = useRef<HTMLTextAreaElement>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const [comment, setComment] = useState('')
-  const [previews, setPreviews] = useState<Array<{ url: string; alt: string }>>([])
   const uploads = useRef(new Map<string, File>())
   const [imageError, setImageError] = useState(false)
   const [title, setTitle] = useState('')
@@ -68,7 +222,7 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
   }, [])
 
   const insertImage = useCallback((blob: Blob, insert: (url: string, alt?: string) => void) => {
-    const markdown = editorRef.current?.getMarkdown() ?? textarea.current?.value ?? ''
+    const markdown = editorRef.current?.getMarkdown() ?? ''
     for (const url of uploads.current.keys()) {
       if (markdown.includes(url)) continue
       URL.revokeObjectURL(url)
@@ -106,115 +260,28 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
   )
   const [result, submit, pending] = useDiscussionForm(prepare)
 
-  function insertCommentImage(file: File) {
-    const field = textarea.current
-    if (!field) return
-    const { value, selectionStart, selectionEnd } = field
-    insertImage(file, (url, alt = '') => {
-      const image = `\n\n![${alt}](${url})\n\n`
-      const next = value.slice(0, selectionStart) + image + value.slice(selectionEnd)
-      setComment(next)
-      setPreviews((existing) => [
-        ...existing.filter((preview) => next.includes(preview.url)),
-        { url, alt },
-      ])
-      requestAnimationFrame(() => {
-        field.focus()
-        const cursor = selectionStart + image.length
-        field.setSelectionRange(cursor, cursor)
-      })
-    })
-  }
-
   return (
-    <form
-      action={submit}
-      className={cx(
-        'flex min-w-0 flex-col items-start gap-3',
-        !post && 'border-border-default bg-subtle rounded-xl border p-3 sm:p-4',
-      )}
-    >
-      {post ? (
-        <>
-          <label className="text-primary grid w-full gap-1 text-sm">
-            {t('postTitle')}
-            <input
-              name="title"
-              className={FIELD}
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={120}
-              required
-            />
-          </label>
-        </>
-      ) : null}
-      {post ? (
-        <ToastDiscussionEditor editorRef={editorRef} onImage={insertImage} hintId={hintId} />
-      ) : (
-        <div className="w-full space-y-2">
-          <label className="text-primary grid gap-1 text-sm font-medium">
-            {t('commentBody')}
-            <textarea
-              ref={textarea}
-              name="body"
-              className={cx(FIELD, 'min-h-24 resize-y text-base')}
-              value={comment}
-              maxLength={4000}
-              onChange={(event) => setComment(event.target.value)}
-              aria-describedby={hintId}
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {previews
-              .filter(({ url }) => comment.includes(url))
-              .map(({ url, alt }) => (
-                // Object URLs are local to this draft and cannot go through the image optimizer.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={url}
-                  src={url}
-                  alt={alt}
-                  className="border-border-default max-h-28 max-w-full rounded-lg border object-contain"
-                />
-              ))}
-          </div>
-        </div>
-      )}
+    <form action={submit} className="flex min-w-0 flex-col items-start gap-3">
+      <label className="text-primary grid w-full gap-1 text-sm">
+        {t('postTitle')}
+        <input
+          name="title"
+          className={FIELD}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          maxLength={120}
+          required
+        />
+      </label>
+      <ToastDiscussionEditor editorRef={editorRef} onImage={insertImage} hintId={hintId} />
       <p id={hintId} className="text-muted text-xs">
         {t('markdownHint')} {t('imageLimit')}
       </p>
       {imageError ? <p role="alert">{t('imageLimit')}</p> : null}
       {result.error ? <p role="alert">{result.error}</p> : null}
-      <div
-        className={cx(
-          'flex w-full flex-wrap items-end justify-between gap-3',
-          !post && 'border-border-default border-t pt-3',
-        )}
-      >
-        {!post ? (
-          <>
-            <input
-              ref={fileInput}
-              type="file"
-              aria-label={t('insertCommentImage')}
-              accept={DISCUSSION_IMAGE_TYPES.join(',')}
-              hidden
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0]
-                event.currentTarget.value = ''
-                if (file) insertCommentImage(file)
-              }}
-            />
-            <Button kind="secondary" onClick={() => fileInput.current?.click()} disabled={pending}>
-              {t('insertCommentImage')}
-            </Button>
-          </>
-        ) : null}
-        <Button type="submit" disabled={pending} className={post ? undefined : 'ml-auto'}>
-          {pending ? t('saving') : post ? t('publishPost') : t('publishComment')}
-        </Button>
-      </div>
+      <Button type="submit" disabled={pending}>
+        {pending ? t('saving') : t('publishPost')}
+      </Button>
     </form>
   )
 }
