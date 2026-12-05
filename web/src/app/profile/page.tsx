@@ -70,20 +70,25 @@ export default async function ProfilePage({ searchParams }: Props) {
             </span>
             <h2 className="text-primary min-w-0 font-semibold wrap-anywhere">{name}</h2>
           </div>
-          <dl className="border-border-default grid grid-cols-2 gap-2 border-t pt-3">
-            <div>
-              <dt className="text-muted text-xs">{t('followers')}</dt>
-              <dd className="text-primary text-lg font-semibold tabular-nums">
-                {format.number(member.follower_count)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted text-xs">{t('followingMembers')}</dt>
-              <dd className="text-primary text-lg font-semibold tabular-nums">
-                {format.number(member.following_count)}
-              </dd>
-            </div>
-          </dl>
+          <div className="border-border-default grid grid-cols-2 gap-2 border-t pt-3">
+            {(
+              [
+                ['followers', t('followers'), member.follower_count],
+                ['following', t('followingMembers'), member.following_count],
+              ] as const
+            ).map(([id, label, count]) => (
+              <Link
+                key={id}
+                href={`/profile?tab=${id}#connections`}
+                className="text-accent hover:bg-subtle flex flex-col gap-1 rounded-lg p-2 text-sm"
+              >
+                <span>{label}</span>
+                <span className="text-primary text-lg font-semibold tabular-nums">
+                  {format.number(count)}
+                </span>
+              </Link>
+            ))}
+          </div>
           <Link
             href={`/community/members/${user.id}`}
             className="text-accent text-sm underline underline-offset-2"
@@ -110,6 +115,9 @@ export default async function ProfilePage({ searchParams }: Props) {
           </nav>
           {tab === 'followers' || tab === 'following' ? (
             <Card className="space-y-3">
+              <h2 id="connections" className="text-primary scroll-mt-24 font-semibold">
+                {tab === 'followers' ? t('followers') : t('followingMembers')}
+              </h2>
               {connections?.items.length ? (
                 <ul className="divide-border-default divide-y">
                   {connections.items.map((connection) => (

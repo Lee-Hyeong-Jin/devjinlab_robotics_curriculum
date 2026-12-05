@@ -331,9 +331,11 @@ test('a signed-in learner reaches the account controls on a phone', async ({ pag
   const nav = page.getByRole('navigation', { name: /주요 메뉴|Main navigation/ })
   const signOut = nav.getByRole('button', { name: /로그아웃|Sign out/ })
   await expect(signOut).toBeHidden()
+  await nav.getByRole('link', { name: /^(프로필|Profile)$/ }).click()
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page.getByRole('link', { name: /계정 설정|Account settings/ })).toBeVisible()
   await nav.getByRole('button', { name: /메뉴 열기|Open menu/ }).click()
   await expect(signOut).toBeVisible()
-  await expect(nav.getByRole('link', { name: /^(프로필|Profile): / })).toBeVisible()
 
   await signOut.click()
   await page.waitForURL(/\/login/)
@@ -445,9 +447,10 @@ test('a learner posts a lesson comment and starts a separate community discussio
       ),
     }),
   )
-  await page
-    .getByLabel(/댓글 작성|Write a comment/)
-    .fill(`**${comment}**\n\n![Robot diagram](${imageUrl})`)
+  const markdownTab = page.getByText('Markdown', { exact: true })
+  const commentInput = page.getByRole('textbox', { name: /댓글 작성|Write a comment/ })
+  await markdownTab.click()
+  await commentInput.fill(`**${comment}**\n\n![Robot diagram](${imageUrl})`)
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
     page.locator('li[id^=discussion-entry-]').getByText(comment, { exact: true }),
@@ -457,7 +460,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
     'no-referrer',
   )
   await expect(page.locator('[data-flash]')).toHaveText(/댓글을 올렸습니다|Comment published/)
-  await expect(page.getByLabel(/댓글 작성|Write a comment/)).toHaveValue('')
+  await expect(commentInput).toHaveText('')
   const attachment = {
     name: 'lesson-attachment.png',
     mimeType: 'image/png',
@@ -466,9 +469,17 @@ test('a learner posts a lesson comment and starts a separate community discussio
       'base64',
     ),
   }
-  await page.getByLabel(/이미지 첨부|Attach images/).setInputFiles(attachment)
+  await page.locator('.toastui-editor-toolbar-icons.image').click()
+  await page.locator('#toastuiImageFileInput').setInputFiles(attachment)
+  await page.locator('.toastui-editor-ok-button').filter({ visible: true }).click()
+  await expect(commentInput.getByRole('img', { name: attachment.name })).toHaveAttribute(
+    'src',
+    /^blob:/,
+  )
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
-  const lessonAttachment = page.getByRole('img', { name: attachment.name })
+  const lessonAttachment = page
+    .locator('li[id^=discussion-entry-]')
+    .getByRole('img', { name: attachment.name })
   await expect(lessonAttachment).toHaveAttribute('src', /^\/discussion-media\//)
   await expect
     .poll(() => lessonAttachment.evaluate((image: HTMLImageElement) => image.naturalWidth))
@@ -531,21 +542,22 @@ test('a learner posts a lesson comment and starts a separate community discussio
     'aria-pressed',
     'false',
   )
-  await page.getByLabel(/댓글 작성|Write a comment/).fill('**A differential-drive robot.**')
-  await page.getByLabel(/이미지 첨부|Attach images/).setInputFiles({
+  await commentInput.fill('A differential-drive robot.')
+  await page.locator('.toastui-editor-toolbar-icons.image').click()
+  await page.locator('#toastuiImageFileInput').setInputFiles({
     ...attachment,
     name: 'reply-attachment.png',
   })
+  await page.locator('.toastui-editor-ok-button').filter({ visible: true }).click()
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
     page
-      .locator('li[id^=discussion-entry-] strong')
+      .locator('li[id^=discussion-entry-]')
       .getByText('A differential-drive robot.', { exact: true }),
   ).toBeVisible()
-  await expect(page.getByRole('img', { name: 'reply-attachment.png' })).toHaveAttribute(
-    'src',
-    /^\/discussion-media\//,
-  )
+  await expect(
+    page.locator('li[id^=discussion-entry-]').getByRole('img', { name: 'reply-attachment.png' }),
+  ).toHaveAttribute('src', /^\/discussion-media\//)
 
   for (const [tab, label] of [
     ['written', /내가 쓴 글|My posts/],
@@ -558,7 +570,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
   }
   await page.goto('/community')
-  await page.getByRole('link', { name: /^(인기순|Popular)$/ }).click()
+  await page.getByRole('combobox', { name: /게시글 정렬|Post order/ }).selectOption('popular')
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'popular')
   const preview = page.getByRole('link', { name: new RegExp(title) })
   await expect(preview.getByRole('heading')).toHaveText(title)
@@ -577,6 +589,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
   page.once('dialog', (dialog) => dialog.accept())
   await page
     .getByRole('article')
+    .filter({ has: page.getByText('Which robot are you building?', { exact: true }) })
     .getByRole('button', { name: /삭제|Delete/ })
     .click()
   await expect(page).toHaveURL((url) => url.pathname === '/community')
@@ -624,7 +637,10 @@ test('community members can follow each other and use the following list', async
   await page.getByRole('button', { name: /^(팔로우|Follow)$/ }).click()
   await expect(page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ })).toBeVisible()
   await page.goto('/profile')
-  await page.getByRole('link', { name: /^(팔로잉|Following)$/ }).click()
+  await page.getByRole('link', { name: /^(팔로워|Followers) 0$/ }).click()
+  await expect(page).toHaveURL((url) => url.searchParams.get('tab') === 'followers')
+  await expect(page.getByRole('heading', { name: /^(팔로워|Followers)$/ })).toBeVisible()
+  await page.getByRole('link', { name: /^(팔로잉|Following) 1$/ }).click()
   await expect(page).toHaveURL((url) => url.searchParams.get('tab') === 'following')
   await expect(page.getByRole('link', { name: 'Followable learner' })).toBeVisible()
   await page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ }).click()
@@ -650,9 +666,17 @@ test('community pagination keeps the selected sort order', async ({ page }) => {
     (url) => url.searchParams.get('sort') === 'views' && url.searchParams.get('page') === '2',
   )
   await expect(pagination.getByText(/Page 2 of|2 \/ \d+ 페이지/)).toBeVisible()
+  const sort = page.getByRole('combobox', { name: /게시글 정렬|Post order/ })
+  await expect(sort).toHaveValue('views')
+  await sort.selectOption('likes')
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get('sort') === 'likes' && !url.searchParams.has('page'),
+  )
+  await expect(pagination.getByText(/Page 1 of|1 \/ \d+ 페이지/)).toBeVisible()
+  await pagination.getByRole('link', { name: /다음 페이지|Next page/ }).click()
   await pagination.getByRole('link', { name: /이전 페이지|Previous page/ }).click()
   await expect(page).toHaveURL(
-    (url) => url.searchParams.get('sort') === 'views' && url.searchParams.get('page') === '1',
+    (url) => url.searchParams.get('sort') === 'likes' && url.searchParams.get('page') === '1',
   )
 })
 

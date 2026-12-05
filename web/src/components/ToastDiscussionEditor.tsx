@@ -13,16 +13,20 @@ type InsertImage = (image: Blob, insert: (url: string, alt?: string) => void) =>
 export function ToastDiscussionEditor({
   editorRef,
   onImage,
+  post,
+  hintId,
 }: {
   editorRef: RefObject<Editor | null>
   onImage: InsertImage
+  post: boolean
+  hintId: string
 }) {
   const t = useTranslations('discussion')
   const locale = useLocale()
   const labelId = useId()
   const host = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
-  const label = t('postBody')
+  const label = post ? t('postBody') : t('commentBody')
 
   useEffect(() => {
     const container = host.current
@@ -67,8 +71,8 @@ export function ToastDiscussionEditor({
           theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches)
         editorRef.current = new ToastEditor({
           el: host.current,
-          height: '420px',
-          initialEditType: 'markdown',
+          height: post ? '420px' : '220px',
+          initialEditType: post ? 'markdown' : 'wysiwyg',
           previewStyle: 'tab',
           language: locale === 'ko' ? 'ko-KR' : 'en-US',
           usageStatistics: false,
@@ -79,15 +83,23 @@ export function ToastDiscussionEditor({
               USE_PROFILES: { html: true },
               ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i,
             }),
-          toolbarItems: [
-            ['heading', 'bold', 'italic', 'strike'],
-            ['quote', 'ul', 'ol'],
-            ['link', 'image', 'code', 'codeblock'],
-          ],
+          toolbarItems: post
+            ? [
+                ['heading', 'bold', 'italic', 'strike'],
+                ['quote', 'ul', 'ol'],
+                ['link', 'image', 'code', 'codeblock'],
+              ]
+            : [
+                ['bold', 'italic'],
+                ['ul', 'ol'],
+                ['link', 'image', 'code'],
+              ],
           hooks: { addImageBlobHook: onImage },
         })
         for (const element of host.current.querySelectorAll('[contenteditable="true"]')) {
+          element.setAttribute('role', 'textbox')
           element.setAttribute('aria-labelledby', labelId)
+          element.setAttribute('aria-describedby', hintId)
           element.setAttribute('aria-multiline', 'true')
         }
       })
@@ -101,7 +113,7 @@ export function ToastDiscussionEditor({
       editorRef.current?.destroy()
       editorRef.current = null
     }
-  }, [editorRef, labelId, locale, onImage])
+  }, [editorRef, hintId, labelId, locale, onImage, post])
 
   return (
     <div className="w-full min-w-0 space-y-1">
@@ -113,7 +125,8 @@ export function ToastDiscussionEditor({
           aria-labelledby={labelId}
           name="body"
           className="bg-surface border-border-default w-full rounded-lg border p-3"
-          rows={8}
+          aria-describedby={hintId}
+          rows={post ? 8 : 4}
         />
       ) : (
         <div ref={host} className="w-full min-w-0 overflow-x-auto" />

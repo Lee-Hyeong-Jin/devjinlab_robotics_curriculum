@@ -19,30 +19,63 @@ import { ButtonLink } from './Button'
 import { Card } from './Card'
 import { CommunityMetric } from './CommunityIcon'
 import { CommunityReactions } from './CommunityReactions'
+import { CommunitySortSelect } from './CommunitySortSelect'
 import { CommunityPagination } from './CommunityPagination'
 import { MarkdownBody } from './MarkdownBody'
 import { SaveCommunityPost } from './SaveCommunityPost'
 import { DiscussionComposer, DiscussionDelete } from './DiscussionForms'
 
-export async function DiscussionAuthor({ entry }: { entry: DiscussionEntry }) {
-  const [t, format] = await Promise.all([getTranslations('discussion'), getFormatter()])
+async function discussionAuthorName(entry: DiscussionEntry) {
+  const t = await getTranslations('discussion')
   return (
-    <p className="text-muted text-sm">
+    entry.author?.trim() ||
+    (entry.author_id ? t('memberName', { id: entry.author_id }) : t('member'))
+  )
+}
+
+export async function DiscussionAuthor({ entry }: { entry: DiscussionEntry }) {
+  const [name, format] = await Promise.all([discussionAuthorName(entry), getFormatter()])
+  return (
+    <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
       {entry.author_id ? (
         <Link
-          className="underline underline-offset-2"
+          className="text-primary font-semibold hover:underline"
           href={`/community/members/${entry.author_id}`}
         >
-          {entry.author?.trim() || t('memberName', { id: entry.author_id })}
+          {name}
         </Link>
       ) : (
-        entry.author?.trim() || t('member')
-      )}{' '}
-      ·{' '}
-      <time dateTime={entry.created_at}>
+        <span className="text-primary font-semibold">{name}</span>
+      )}
+      <time className="text-muted text-xs" dateTime={entry.created_at}>
         {format.dateTime(new Date(entry.created_at), { dateStyle: 'medium', timeZone: 'UTC' })}
       </time>
-    </p>
+    </header>
+  )
+}
+
+async function Comment({ entry, returnPath }: { entry: DiscussionEntry; returnPath: string }) {
+  const name = await discussionAuthorName(entry)
+  return (
+    <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 sm:gap-3">
+      <span
+        aria-hidden="true"
+        className="bg-accent-light text-accent grid size-8 place-items-center rounded-full text-xs font-semibold sm:size-9"
+      >
+        {Array.from(name)[0]?.toUpperCase()}
+      </span>
+      <div className="min-w-0 space-y-2">
+        <DiscussionAuthor entry={entry} />
+        <MarkdownBody>
+          {renderMarkdown(entry.body, { discussion: true, headingOffset: 3 }).content}
+        </MarkdownBody>
+        {entry.can_delete ? (
+          <DiscussionDelete
+            action={removeDiscussion.bind(null, entry.id, `${returnPath}#discussion`)}
+          />
+        ) : null}
+      </div>
+    </article>
   )
 }
 
@@ -170,17 +203,7 @@ export async function Discussion({
               </ButtonLink>
             ))}
           {board && !postScope ? (
-            <nav className="flex flex-wrap gap-2" aria-label={t('sortPosts')}>
-              {sorts.map(([value, label]) => (
-                <ButtonLink
-                  key={value}
-                  href={`/community?sort=${value}#discussion`}
-                  kind={sort === value ? 'primary' : 'secondary'}
-                >
-                  {label}
-                </ButtonLink>
-              ))}
-            </nav>
+            <CommunitySortSelect label={t('sortPosts')} options={sorts} sort={sort} />
           ) : null}
           {page.items?.length ? (
             <ul className="divide-border-default divide-y">
@@ -200,17 +223,7 @@ export async function Discussion({
                       />
                     </>
                   ) : (
-                    <>
-                      <DiscussionAuthor entry={entry} />
-                      <MarkdownBody>
-                        {renderMarkdown(entry.body, { discussion: true, headingOffset: 3 }).content}
-                      </MarkdownBody>
-                      {entry.can_delete ? (
-                        <DiscussionDelete
-                          action={removeDiscussion.bind(null, entry.id, `${returnPath}#discussion`)}
-                        />
-                      ) : null}
-                    </>
+                    <Comment entry={entry} returnPath={returnPath} />
                   )}
                 </li>
               ))}

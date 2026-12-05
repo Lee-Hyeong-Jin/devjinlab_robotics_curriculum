@@ -24,7 +24,6 @@
   },
   "discussion": {
     "writePost": "글쓰기",
-    "attachImages": "이미지 첨부",
     "imageLimit": "PNG, JPEG, GIF, WebP 이미지를 최대 3장, 장당 2MB까지 첨부할 수 있습니다.",
     "savePost": "게시글 저장",
     "unsavePost": "게시글 저장 취소",

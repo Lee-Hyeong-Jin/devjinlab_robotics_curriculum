@@ -20,6 +20,8 @@ import {
   type DiscussionActionState,
 } from '@/lib/discussion'
 
+import { cx } from '@/lib/cx'
+
 import { Button } from './Button'
 import { flash } from './Flash'
 import { ToastDiscussionEditor } from './ToastDiscussionEditor'
@@ -52,7 +54,6 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
   const uploads = useRef(new Map<string, File>())
   const [imageError, setImageError] = useState(false)
   const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
 
   useEffect(() => {
     const previews = uploads.current
@@ -104,7 +105,13 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
   const [result, submit, pending] = useDiscussionForm(prepare)
 
   return (
-    <form action={submit} className="flex min-w-0 flex-col items-start gap-3">
+    <form
+      action={submit}
+      className={cx(
+        'flex min-w-0 flex-col items-start gap-3',
+        !post && 'border-border-default bg-subtle rounded-xl border p-3 sm:p-4',
+      )}
+    >
       {post ? (
         <>
           <label className="text-primary grid w-full gap-1 text-sm">
@@ -118,54 +125,29 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
               required
             />
           </label>
-          <ToastDiscussionEditor editorRef={editorRef} onImage={insertImage} />
         </>
-      ) : (
-        <label className="text-primary grid w-full gap-1 text-sm">
-          {t('commentBody')}
-          <textarea
-            name="body"
-            className={FIELD}
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            maxLength={4000}
-            aria-describedby={hintId}
-            rows={3}
-          />
-        </label>
-      )}
-      {!post ? (
-        <label className="text-primary grid gap-1 text-sm">
-          {t('attachImages')}
-          <input
-            type="file"
-            name="images"
-            multiple
-            accept={DISCUSSION_IMAGE_TYPES.join(',')}
-            className="max-w-full text-sm"
-            onChange={(event) => {
-              const selected = Array.from(event.target.files ?? [])
-              const invalid =
-                selected.length > DISCUSSION_IMAGE_COUNT ||
-                selected.some(
-                  (file) =>
-                    !DISCUSSION_IMAGE_TYPES.includes(file.type) ||
-                    file.size > DISCUSSION_IMAGE_LIMIT,
-                )
-              if (invalid) event.target.value = ''
-              setImageError(invalid)
-            }}
-          />
-        </label>
       ) : null}
+      <ToastDiscussionEditor
+        editorRef={editorRef}
+        onImage={insertImage}
+        post={post}
+        hintId={hintId}
+      />
       <p id={hintId} className="text-muted text-xs">
         {t('markdownHint')} {t('imageLimit')}
       </p>
       {imageError ? <p role="alert">{t('imageLimit')}</p> : null}
       {result.error ? <p role="alert">{result.error}</p> : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? t('saving') : post ? t('publishPost') : t('publishComment')}
-      </Button>
+      <div
+        className={cx(
+          'flex w-full flex-wrap items-end justify-between gap-3',
+          !post && 'border-border-default border-t pt-3',
+        )}
+      >
+        <Button type="submit" disabled={pending} className={post ? undefined : 'ml-auto'}>
+          {pending ? t('saving') : post ? t('publishPost') : t('publishComment')}
+        </Button>
+      </div>
     </form>
   )
 }
@@ -184,9 +166,19 @@ export function DiscussionDelete({
   }
   return (
     <form action={submit} onSubmit={confirmDeletion}>
-      <Button type="submit" kind="secondary" disabled={pending}>
-        {t('delete')}
-      </Button>
+      {post ? (
+        <Button type="submit" kind="secondary" disabled={pending}>
+          {t('delete')}
+        </Button>
+      ) : (
+        <button
+          type="submit"
+          disabled={pending}
+          className="text-muted hover:text-primary min-h-11 rounded text-sm hover:underline disabled:opacity-50"
+        >
+          {t('delete')}
+        </button>
+      )}
       {result.error ? <p role="alert">{result.error}</p> : null}
     </form>
   )
