@@ -6,7 +6,12 @@ import { apiGet } from '@/lib/api/client'
 import { isUnauthorized } from '@/lib/api/errors'
 import type { CommunityPostPage, DiscussionEntry, DiscussionPage } from '@/lib/api/types'
 import { getMe } from '@/lib/auth'
-import { discussionPath, type DiscussionTarget, type PostSort } from '@/lib/discussion'
+import {
+  discussionPath,
+  type DiscussionTarget,
+  type PostSort,
+  type ProfilePostScope,
+} from '@/lib/discussion'
 import { discussionSummary } from '@/lib/markdown/discussion-preview'
 import { renderMarkdown } from '@/lib/markdown/render'
 
@@ -16,6 +21,7 @@ import { CommunityMetric } from './CommunityIcon'
 import { CommunityReactions } from './CommunityReactions'
 import { CommunityPagination } from './CommunityPagination'
 import { MarkdownBody } from './MarkdownBody'
+import { SaveCommunityPost } from './SaveCommunityPost'
 import { DiscussionComposer, DiscussionDelete } from './DiscussionForms'
 
 export async function DiscussionAuthor({ entry }: { entry: DiscussionEntry }) {
@@ -70,15 +76,18 @@ export async function CommunityPostControls({
           label={t('commentCount', { count: comments })}
         />
       </div>
-      <CommunityReactions
-        postId={entry.id}
-        likes={entry.like_count ?? 0}
-        dislikes={entry.dislike_count ?? 0}
-        liked={entry.liked ?? false}
-        disliked={entry.disliked ?? false}
-        signedIn={signedIn}
-        returnPath={returnPath}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <CommunityReactions
+          postId={entry.id}
+          likes={entry.like_count ?? 0}
+          dislikes={entry.dislike_count ?? 0}
+          liked={entry.liked ?? false}
+          disliked={entry.disliked ?? false}
+          signedIn={signedIn}
+          returnPath={returnPath}
+        />
+        {signedIn ? <SaveCommunityPost postId={entry.id} saved={entry.saved ?? false} /> : null}
+      </div>
     </div>
   )
 }
@@ -101,12 +110,14 @@ export async function Discussion({
   before,
   postPage = 1,
   sort = 'latest',
+  postScope,
 }: {
   target: DiscussionTarget
   returnPath: string
   before?: number
   postPage?: number
   sort?: PostSort
+  postScope?: ProfilePostScope
 }) {
   const [t, user] = await Promise.all([getTranslations('discussion'), getMe()])
   const board = target.kind === 'community'
@@ -115,7 +126,7 @@ export async function Discussion({
   let loginRequired = false
   try {
     page = await apiGet(discussionPath(target), {
-      query: board ? { page: postPage, sort } : { before },
+      query: board ? { page: postPage, sort, scope: postScope } : { before },
       redirectOnUnauthorized: false,
     })
   } catch (error) {
@@ -146,18 +157,19 @@ export async function Discussion({
         <p className="text-muted">{t('serverOnly')}</p>
       ) : (
         <>
-          {user ? (
-            <DiscussionComposer
-              key={page.items?.[0]?.id ?? 'empty'}
-              post={board}
-              action={publishDiscussion.bind(null, target, returnPath)}
-            />
-          ) : (
-            <ButtonLink href={login} kind="secondary" className="self-start">
-              {t('signInToWrite')}
-            </ButtonLink>
-          )}
-          {board ? (
+          {!board &&
+            (user ? (
+              <DiscussionComposer
+                key={page.items?.[0]?.id ?? 'empty'}
+                post={false}
+                action={publishDiscussion.bind(null, target, returnPath)}
+              />
+            ) : (
+              <ButtonLink href={login} kind="secondary" className="self-start">
+                {t('signInToWrite')}
+              </ButtonLink>
+            ))}
+          {board && !postScope ? (
             <nav className="flex flex-wrap gap-2" aria-label={t('sortPosts')}>
               {sorts.map(([value, label]) => (
                 <ButtonLink
@@ -210,7 +222,11 @@ export async function Discussion({
             <CommunityPagination
               page={boardPage.page ?? 1}
               totalPages={boardPage.total_pages ?? 1}
-              href={(number) => `/community?sort=${sort}&page=${number}#discussion`}
+              href={(number) =>
+                postScope
+                  ? `${returnPath}&page=${number}#discussion`
+                  : `/community?sort=${sort}&page=${number}#discussion`
+              }
             />
           ) : null}
           {!board && (before || page.next_before) ? (

@@ -30,8 +30,8 @@ export default async function CommunityMemberPage({
       <PageHeader
         title={t('memberProfile')}
         eyebrow={
-          <ButtonLink href="/community/members" kind="secondary">
-            {t('members')}
+          <ButtonLink href="/community" kind="secondary">
+            {t('back')}
           </ButtonLink>
         }
       />

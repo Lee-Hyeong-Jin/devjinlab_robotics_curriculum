@@ -443,6 +443,11 @@ class StudyCalendarDay(Schema):
     count: int
 
 
+class StudyCalendar(Schema):
+    days: list[StudyCalendarDay]
+    streak_days: int
+
+
 class Status(Schema):
     open_session: StudySession | None = Field(description="The running timer, if any.")
     lessons: list[LessonState] = Field(description="Every lesson in teaching order.")

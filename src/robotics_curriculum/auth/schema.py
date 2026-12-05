@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     Table,
     Text,
@@ -202,4 +203,27 @@ discussion_dislikes = Table(
     ),
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
     Index("discussion_dislikes_user", "user_id"),
+)
+
+
+discussion_saved = Table(
+    "discussion_saved",
+    auth_metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column(
+        "post_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Index("discussion_saved_post", "post_id"),
+)
+
+discussion_images = Table(
+    "discussion_images",
+    auth_metadata,
+    Column("id", Text, primary_key=True),
+    Column(
+        "entry_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("media_type", Text, nullable=False),
+    Column("data", LargeBinary, nullable=False),
+    Index("discussion_images_entry", "entry_id"),
 )

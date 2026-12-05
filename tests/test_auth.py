@@ -902,7 +902,7 @@ def test_discussion_separates_lessons_from_community_and_enforces_ownership(app:
     assert response.status_code == 403
 
 
-def test_discussion_public_reads_and_pagination(tmp_path: Path) -> None:
+def test_public_curriculum_keeps_community_private(tmp_path: Path) -> None:
     app = create_app(
         Settings(
             curriculum_dir=CURRICULUM, data_dir=tmp_path, auth_mode="server", public_content=True
@@ -919,10 +919,17 @@ def test_discussion_public_reads_and_pagination(tmp_path: Path) -> None:
         response = writer.post(posts, json={"title": f"Topic {index}", "body": "Hello"})
         assert response.status_code == 201
         published_ids.append(response.json()["id"])
-    first = anon.get(posts).json()
+    assert anon.get(posts).status_code == 401
+    assert anon.get(f"{posts}/{published_ids[0]}").status_code == 401
+    assert anon.get(f"{posts}/{published_ids[0]}/replies").status_code == 401
+    anonymous_view = anon.post(f"{posts}/{published_ids[0]}/views")
+    assert anonymous_view.status_code == 401
+    assert anon.get(f"/api/v1/lessons/{VECTORS}/comments").status_code == 200
+    reader = user(app, "discussion-other-reader@example.org")
+    first = reader.get(posts).json()
     assert [entry["id"] for entry in first["items"]] == published_ids[:0:-1]
     assert all(not entry["can_delete"] for entry in first["items"])
-    second = anon.get(posts, params={"before": first["next_before"]}).json()
+    second = reader.get(posts, params={"before": first["next_before"]}).json()
     assert [entry["id"] for entry in second["items"]] == published_ids[:1]
     assert second["next_before"] is None
 
@@ -1056,3 +1063,69 @@ def test_study_calendar_and_streak_follow_profile_timezone(app: FastAPI, clock: 
         {"day": "2026-11-11", "count": 1},
     ]
     assert all(day["count"] == 0 for day in status["study_calendar"][:-2])
+    calendar = learner.get("/api/v1/progress/study-calendar").json()
+    assert len(calendar["days"]) == 365
+    assert calendar["days"][0] == {"day": "2025-11-12", "count": 0}
+    assert calendar["days"][-2:] == status["study_calendar"][-2:]
+    assert calendar["streak_days"] == 2
+    assert client_for(app).get("/api/v1/progress/study-calendar").status_code == 401
+
+
+def test_community_saved_posts_and_attachment_visibility(tmp_path: Path) -> None:
+    app = create_app(
+        Settings(
+            curriculum_dir=CURRICULUM, data_dir=tmp_path, auth_mode="server", public_content=True
+        ),
+        mailer=None,
+    )
+    writer = user(app, "attachment-writer@example.org")
+    reader = user(app, "attachment-reader@example.org")
+    anon = client_for(app)
+    posts = "/api/v1/community/posts"
+    image_id = "6eac8eef-20ab-4e1f-9320-f952aef73514"
+    image_url = f"/api/v1/discussion/images/{image_id}"
+    png = (
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwC"
+        "AAAAC0lEQVR42mP8/x8AAwMCAO+aR1sAAAAASUVORK5CYII="
+    )
+    invalid = writer.post(
+        posts,
+        json={"title": "Invalid", "body": "", "images": [{"id": image_id, "data": "aGVsbG8="}]},
+    )
+    assert invalid.status_code == 422
+    response = writer.post(
+        posts, json={"title": "Image only", "body": "", "images": [{"id": image_id, "data": png}]}
+    )
+    assert response.status_code == 201, response.text
+    post = response.json()
+    route = f"{posts}/{post['id']}"
+    assert f"/discussion-media/{image_id}" in post["body"]
+    assert anon.get(image_url).status_code == 404
+    image = reader.get(image_url)
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert "no-store" in image.headers["cache-control"]
+    saved = reader.put(f"{route}/saved")
+    assert saved.status_code == 204
+    liked = reader.put(f"{route}/like")
+    assert liked.status_code == 204
+    for scope in ("saved", "liked"):
+        assert [
+            item["id"] for item in reader.get(posts, params={"scope": scope}).json()["items"]
+        ] == [post["id"]]
+        assert writer.get(posts, params={"scope": scope}).json()["items"] == []
+    assert writer.get(posts, params={"scope": "written"}).json()["items"][0]["id"] == post["id"]
+    assert reader.get(posts, params={"scope": "written"}).json()["items"] == []
+    assert reader.get("/api/v1/community/members", params={"scope": "all"}).status_code == 422
+    removed = writer.delete(f"/api/v1/discussion/{post['id']}")
+    assert removed.status_code == 204
+    assert reader.get(image_url).status_code == 404
+    assert reader.get(posts, params={"scope": "saved"}).json()["items"] == []
+
+    lesson_image_id = "6eac8eef-20ab-4e1f-9320-f952aef73515"
+    comment = writer.post(
+        f"/api/v1/lessons/{VECTORS}/comments",
+        json={"body": "", "images": [{"id": lesson_image_id, "data": png}]},
+    )
+    assert comment.status_code == 201
+    assert anon.get(f"/api/v1/discussion/images/{lesson_image_id}").status_code == 200

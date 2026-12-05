@@ -10,7 +10,6 @@ import { Landing } from '@/components/Landing'
 import { PageHeader } from '@/components/PageHeader'
 import { ProgressBar } from '@/components/ProgressBar'
 import { StageProgress } from '@/components/StageProgress'
-import { StudyCalendar } from '@/components/StudyCalendar'
 import { StatTile } from '@/components/StatTile'
 import { publicContentEnabled } from '@/lib/api/config'
 import { getCourses, getNextLessons, getRoadmap, getStatus } from '@/lib/api/queries'
@@ -136,8 +135,6 @@ export default async function DashboardPage() {
           }
         />
       </div>
-
-      <StudyCalendar days={status?.study_calendar ?? []} streak={status?.streak_days ?? 0} />
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
         <div className="flex flex-col gap-6">

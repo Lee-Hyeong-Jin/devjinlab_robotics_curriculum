@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
-from pydantic import BaseModel, StringConstraints
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import Connection, Select, Table, delete, func, insert, literal, select, true
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import IntegrityError
@@ -22,15 +23,20 @@ from robotics_curriculum.api.deps import (
     SessionPrincipal,
     State,
     allow_public_read,
+    get_index,
     get_principal,
     optional_principal,
+    require_session,
     require_verified_email,
 )
+from robotics_curriculum.api.discussion_images import ImageInput, decode_image
 from robotics_curriculum.api.problems import problem_responses
 from robotics_curriculum.auth.models import Role, UserStatus
 from robotics_curriculum.auth.schema import discussion_dislikes as dislikes
 from robotics_curriculum.auth.schema import discussion_entries as entries
+from robotics_curriculum.auth.schema import discussion_images as images
 from robotics_curriculum.auth.schema import discussion_likes as likes
+from robotics_curriculum.auth.schema import discussion_saved as saved
 from robotics_curriculum.auth.schema import discussion_views as views
 from robotics_curriculum.auth.schema import users
 from robotics_curriculum.auth.service import Principal
@@ -45,6 +51,7 @@ _WRITE = [Depends(require_verified_email)]
 Viewer = Annotated[Principal | None, Depends(optional_principal)]
 EntryId = Annotated[int, Path(gt=0, le=2**63 - 1)]
 Before = Annotated[int | None, Query(gt=0, le=2**63 - 1)]
+PostScope = Literal["all", "written", "liked", "saved"]
 PostSort = Literal["latest", "views", "popular", "likes", "comments"]
 PageNumber = Annotated[int, Query(ge=1, le=1_000_000)]
 _PAGE_SIZE = 30
@@ -101,11 +108,13 @@ def _with_counts(viewer: Principal | None) -> Select[Any]:
         reacted(likes).label("liked"),
         _dislike_count.label("dislike_count"),
         reacted(dislikes).label("disliked"),
+        reacted(saved).label("saved"),
     )
 
 
 class CommentInput(BaseModel):
-    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    body: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4400)]
+    images: list[ImageInput] = Field(default_factory=list, max_length=3)
 
 
 class PostInput(CommentInput):
@@ -126,6 +135,7 @@ class DiscussionEntry(BaseModel):
     liked: bool = False
     dislike_count: int = 0
     disliked: bool = False
+    saved: bool = False
 
 
 class DiscussionPage(BaseModel):
@@ -161,6 +171,7 @@ def _entry(row: RowMapping, viewer: Principal | None) -> DiscussionEntry:
         liked=row.get("liked", False),
         dislike_count=row.get("dislike_count", 0),
         disliked=row.get("disliked", False),
+        saved=row.get("saved", False),
         created_at=row["created_at"].astimezone(UTC)
         if row["created_at"].tzinfo
         else row["created_at"].replace(tzinfo=UTC),
@@ -205,12 +216,22 @@ def _post(conn: Connection, post_id: int, viewer: Principal | None = None) -> Ro
 def _create(
     state: State,
     viewer: Principal,
-    body: str,
+    content: CommentInput,
     *,
     title: str | None = None,
     lesson_id: str | None = None,
     thread_id: int | None = None,
 ) -> DiscussionEntry:
+    uploads = [decode_image(image) for image in content.images]
+    if len({image.id for image in uploads}) != len(uploads):
+        raise HTTPException(422, "duplicate image")
+    body = content.body
+    for image in uploads:
+        path = f"/discussion-media/{image.id}"
+        if path not in body:
+            body = f"{body}\n\n![]({path})".strip()
+    if not body:
+        raise HTTPException(422, "enter a message or attach an image")
     with community_store(state).engine.begin() as conn:
         if thread_id is not None:
             _post(conn, thread_id)
@@ -232,6 +253,22 @@ def _create(
                 raise
             # The parent may have been deleted after the existence check.
             raise HTTPException(404, "community post not found") from None
+        if uploads:
+            try:
+                conn.execute(
+                    insert(images),
+                    [
+                        {
+                            "id": image.id,
+                            "entry_id": entry_id,
+                            "media_type": image.media_type,
+                            "data": image.data,
+                        }
+                        for image in uploads
+                    ],
+                )
+            except IntegrityError:
+                raise HTTPException(409, "image already exists") from None
         row = conn.execute(_select.where(entries.c.id == entry_id)).mappings().one()
     return _entry(row, viewer)
 
@@ -249,21 +286,31 @@ def add_lesson_comment(
     lesson_id: str, body: CommentInput, state: State, index: Index, viewer: SessionPrincipal
 ) -> DiscussionEntry:
     index.lesson(lesson_id)
-    return _create(state, viewer, body.body, lesson_id=lesson_id)
+    return _create(state, viewer, body, lesson_id=lesson_id)
 
 
-@router.get("/community/posts", dependencies=_READ)
+@router.get("/community/posts")
 def list_posts(
     state: State,
-    viewer: Viewer,
+    viewer: SessionPrincipal,
     before: Before = None,
     page: PageNumber = 1,
     sort: PostSort = "latest",
+    scope: PostScope = "all",
 ) -> CommunityPostPage:
     if state.auth is None:
         return CommunityPostPage(enabled=False)
     if before is not None and (page != 1 or sort != "latest"):
         raise HTTPException(422, "before can only be used with the latest sort and no page")
+    user_id = viewer.user.id
+    predicates: list[ColumnElement[bool]] = [_posts]
+    if scope == "written":
+        predicates.append(entries.c.user_id == user_id)
+    elif scope != "all":
+        relation = likes if scope == "liked" else saved
+        predicates.append(
+            entries.c.id.in_(select(relation.c.post_id).where(relation.c.user_id == user_id))
+        )
     order = {
         "latest": entries.c.id,
         "views": _view_count,
@@ -273,11 +320,11 @@ def list_posts(
     }[sort]
     with community_store(state).engine.connect() as conn:
         total = int(
-            conn.execute(select(func.count()).select_from(entries).where(_posts)).scalar_one()
+            conn.execute(select(func.count()).select_from(entries).where(*predicates)).scalar_one()
         )
         pages = max(1, (total + _PAGE_SIZE - 1) // _PAGE_SIZE)
         page = min(page, pages)
-        query = _with_counts(viewer).where(_posts).order_by(order.desc(), entries.c.id.desc())
+        query = _with_counts(viewer).where(*predicates).order_by(order.desc(), entries.c.id.desc())
         query = (
             query.where(entries.c.id < before)
             if before is not None
@@ -299,21 +346,17 @@ def list_posts(
 
 @router.post("/community/posts", status_code=201, dependencies=_WRITE)
 def add_post(body: PostInput, state: State, viewer: SessionPrincipal) -> DiscussionEntry:
-    return _create(state, viewer, body.body, title=body.title)
+    return _create(state, viewer, body, title=body.title)
 
 
-@router.get("/community/posts/{post_id}", dependencies=_READ)
-def get_post(post_id: EntryId, state: State, viewer: Viewer) -> DiscussionEntry:
+@router.get("/community/posts/{post_id}")
+def get_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> DiscussionEntry:
     with community_store(state).engine.connect() as conn:
         return _entry(_post(conn, post_id, viewer), viewer)
 
 
 @router.post("/community/posts/{post_id}/views")
-def record_post_view(
-    post_id: EntryId, request: Request, state: State, viewer: Viewer
-) -> PostViewCount:
-    if viewer is not None or not state.settings.public_content:
-        get_principal(request, state, viewer)
+def record_post_view(post_id: EntryId, state: State, viewer: SessionPrincipal) -> PostViewCount:
     with community_store(state).engine.begin() as conn:
         statement = conflict_insert(conn, views).from_select(
             ["post_id", "count"],
@@ -379,9 +422,9 @@ def undislike_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> 
     _clear_reaction(post_id, state, viewer, dislikes)
 
 
-@router.get("/community/posts/{post_id}/replies", dependencies=_READ)
+@router.get("/community/posts/{post_id}/replies")
 def list_replies(
-    post_id: EntryId, state: State, viewer: Viewer, before: Before = None
+    post_id: EntryId, state: State, viewer: SessionPrincipal, before: Before = None
 ) -> DiscussionPage:
     return _page(state, viewer, entries.c.thread_id == post_id, before, post_id=post_id)
 
@@ -390,7 +433,7 @@ def list_replies(
 def add_reply(
     post_id: EntryId, body: CommentInput, state: State, viewer: SessionPrincipal
 ) -> DiscussionEntry:
-    return _create(state, viewer, body.body, thread_id=post_id)
+    return _create(state, viewer, body, thread_id=post_id)
 
 
 @router.delete("/discussion/{entry_id}", status_code=204)
@@ -403,3 +446,50 @@ def delete_entry(entry_id: EntryId, state: State, viewer: SessionPrincipal) -> N
         ).scalar_one_or_none()
         if removed is None:
             raise HTTPException(404, "discussion entry not found")
+
+
+@router.put("/community/posts/{post_id}/saved", status_code=204, dependencies=_WRITE)
+def save_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+    with community_store(state).engine.begin() as conn:
+        lock_active_members(conn, viewer.user.id)
+        _post(conn, post_id)
+        try:
+            conn.execute(
+                conflict_insert(conn, saved)
+                .values(post_id=post_id, user_id=viewer.user.id)
+                .on_conflict_do_nothing()
+            )
+        except IntegrityError:
+            raise HTTPException(404, "community post not found") from None
+
+
+@router.delete("/community/posts/{post_id}/saved", status_code=204)
+def unsave_post(post_id: EntryId, state: State, viewer: SessionPrincipal) -> None:
+    _clear_reaction(post_id, state, viewer, saved)
+
+
+@router.get("/discussion/images/{image_id}", response_class=Response)
+def get_discussion_image(
+    image_id: UUID, request: Request, state: State, viewer: Viewer
+) -> Response:
+    query = (
+        select(images.c.data, images.c.media_type, entries.c.lesson_id)
+        .join(entries, entries.c.id == images.c.entry_id)
+        .where(images.c.id == str(image_id))
+    )
+    public_lesson = viewer is None and state.settings.public_content
+    if public_lesson:
+        query = query.where(entries.c.lesson_id.is_not(None))
+    else:
+        require_session(request, state, get_principal(request, state, viewer))
+    with community_store(state).engine.connect() as conn:
+        image = conn.execute(query).one_or_none()
+    if image is None:
+        raise HTTPException(404, "image not found")
+    if public_lesson:
+        get_index(state).lesson(image.lesson_id)
+    return Response(
+        image.data,
+        media_type=image.media_type,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
