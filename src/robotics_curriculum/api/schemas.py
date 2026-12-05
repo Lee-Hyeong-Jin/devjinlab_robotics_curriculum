@@ -438,6 +438,11 @@ class WeekStat(Schema):
         return cls(start=week.start, minutes=week.seconds // 60, sessions=week.sessions)
 
 
+class StudyCalendarDay(Schema):
+    day: date
+    count: int
+
+
 class Status(Schema):
     open_session: StudySession | None = Field(description="The running timer, if any.")
     lessons: list[LessonState] = Field(description="Every lesson in teaching order.")
@@ -445,6 +450,7 @@ class Status(Schema):
     week: WeekStat | None = Field(default=None, description="This week's study time.")
     streak_days: int = Field(default=0, description="Consecutive days with study activity.")
     due_cards: int = Field(default=0, description="Flashcards due today.")
+    study_calendar: list[StudyCalendarDay] = Field(default_factory=list)
 
 
 class NextLesson(Schema):

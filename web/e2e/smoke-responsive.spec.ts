@@ -16,7 +16,16 @@ const VIEWPORTS = [
   { name: 'tablet landscape', width: 1024, height: 768 },
 ] as const
 
-const SCREENS = ['/', '/roadmap', '/resources', '/search?q=slam', '/review', '/reports', '/login']
+const SCREENS = [
+  '/',
+  '/roadmap',
+  '/resources',
+  '/search?q=slam',
+  '/review',
+  '/reports',
+  '/community',
+  '/login',
+]
 
 async function overflow(page: Page): Promise<number> {
   return page.evaluate(
@@ -62,8 +71,8 @@ for (const viewport of VIEWPORTS) {
       const roadmap = nav.getByRole('link', { name: /^(로드맵|Roadmap)$/ })
       const theme = nav.getByRole('group', { name: /테마|Theme/ })
 
-      // From the tablet width up the page links are in the bar; on a phone they are in the menu.
-      if (viewport.width >= 768) await expect(roadmap).toBeVisible()
+      // From landscape tablet width up the links are in the bar. Narrower screens use the menu.
+      if (viewport.width >= 1024) await expect(roadmap).toBeVisible()
       else await expect(roadmap).toBeHidden()
       await expect(theme).toBeHidden()
 

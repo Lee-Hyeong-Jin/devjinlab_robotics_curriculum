@@ -70,6 +70,11 @@ export type NextLesson = Schemas['NextLesson']
 export type DoneResult = Schemas['DoneResult']
 export type StudySession = Schemas['StudySession']
 export type Report = Schemas['Report']
+export type DiscussionEntry = Schemas['DiscussionEntry']
+export type DiscussionPage = Schemas['DiscussionPage']
+export type CommunityPostPage = Schemas['CommunityPostPage']
+export type CommunityMember = Schemas['CommunityMember']
+export type PostViewCount = Schemas['PostViewCount']
 
 /**
  * `Report.summary` is a union of the weekly and module shapes, and the

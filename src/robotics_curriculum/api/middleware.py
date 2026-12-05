@@ -109,12 +109,18 @@ _DOCS_CSP = (
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: "
     "https://fastapi.tiangolo.com; frame-ancestors 'none'"
 )
-_NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/me", "/api/v1/admin")
+_NO_STORE_PREFIXES = (
+    "/api/v1/auth",
+    "/api/v1/me",
+    "/api/v1/admin",
+    "/api/v1/community/",
+    "/api/v1/discussion/",
+)
 
 
 class SecurityHeadersMiddleware:
     """CSP, nosniff, no framing, no referrer, locked-down features, HSTS in server mode,
-    and ``Cache-Control: no-store`` on account endpoints (ASVS V14.4, AC-AUTH.8)."""
+    and ``Cache-Control: no-store`` on account and discussion endpoints (ASVS V14.4, AC-AUTH.8)."""
 
     def __init__(self, app: ASGIApp, *, hsts: bool = False) -> None:
         self.app = app
@@ -142,7 +148,9 @@ class SecurityHeadersMiddleware:
                     headers.setdefault(
                         "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
                     )
-                if path.startswith(_NO_STORE_PREFIXES):
+                if path.startswith(_NO_STORE_PREFIXES) or (
+                    path.startswith("/api/v1/lessons/") and path.rstrip("/").endswith("/comments")
+                ):
                     headers["Cache-Control"] = "no-store"
             await send(message)
 

@@ -2,7 +2,7 @@
 
 One implementation serves SQLite (development, tests, single-node) and PostgreSQL (server
 mode). On SQLite the tables are created on open; on PostgreSQL Alembic owns the schema
-(revision 0003, P2-3). Every query that touches a user's data is bound to a ``user_id``.
+(via Alembic). Every query that touches a user's data is bound to a ``user_id``.
 """
 
 from __future__ import annotations
@@ -44,6 +44,9 @@ from robotics_curriculum.auth.schema import (
     api_tokens,
     audit_log,
     auth_metadata,
+    community_follows,
+    discussion_dislikes,
+    discussion_likes,
     identities,
     login_attempts,
     one_time_tokens,
@@ -234,7 +237,7 @@ class SqlAuthStore:
             yield conn
 
     def schema_ready(self) -> bool:
-        """``True`` when every auth table exists (PostgreSQL needs Alembic 0003)."""
+        """``True`` when every auth table exists (PostgreSQL needs an up-to-date migration)."""
         from sqlalchemy import inspect
 
         names = set(inspect(self.engine).get_table_names())
@@ -433,6 +436,17 @@ class SqlAuthStore:
     def erase_user(self, user_id: int, now: datetime) -> None:
         """Account deletion: drop credentials and identities, anonymize the user row."""
         with self._tx() as conn:
+            conn.execute(select(users.c.id).where(users.c.id == user_id).with_for_update())
+            for reaction in (discussion_likes, discussion_dislikes):
+                conn.execute(delete(reaction).where(reaction.c.user_id == user_id))
+            conn.execute(
+                delete(community_follows).where(
+                    or_(
+                        community_follows.c.follower_id == user_id,
+                        community_follows.c.followed_id == user_id,
+                    )
+                )
+            )
             for table in (sessions_auth, api_tokens, one_time_tokens, identities):
                 conn.execute(delete(table).where(table.c.user_id == user_id))
             conn.execute(

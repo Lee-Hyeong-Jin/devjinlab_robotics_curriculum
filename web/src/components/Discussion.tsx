@@ -1,0 +1,237 @@
+import Link from 'next/link'
+import { getFormatter, getTranslations } from 'next-intl/server'
+
+import { publishDiscussion, removeDiscussion } from '@/lib/actions/discussion'
+import { apiGet } from '@/lib/api/client'
+import { isUnauthorized } from '@/lib/api/errors'
+import type { CommunityPostPage, DiscussionEntry, DiscussionPage } from '@/lib/api/types'
+import { getMe } from '@/lib/auth'
+import { discussionPath, type DiscussionTarget, type PostSort } from '@/lib/discussion'
+import { discussionSummary } from '@/lib/markdown/discussion-preview'
+import { renderMarkdown } from '@/lib/markdown/render'
+
+import { ButtonLink } from './Button'
+import { Card } from './Card'
+import { CommunityMetric } from './CommunityIcon'
+import { CommunityReactions } from './CommunityReactions'
+import { CommunityPagination } from './CommunityPagination'
+import { MarkdownBody } from './MarkdownBody'
+import { DiscussionComposer, DiscussionDelete } from './DiscussionForms'
+
+export async function DiscussionAuthor({ entry }: { entry: DiscussionEntry }) {
+  const [t, format] = await Promise.all([getTranslations('discussion'), getFormatter()])
+  return (
+    <p className="text-muted text-sm">
+      {entry.author_id ? (
+        <Link
+          className="underline underline-offset-2"
+          href={`/community/members/${entry.author_id}`}
+        >
+          {entry.author?.trim() || t('memberName', { id: entry.author_id })}
+        </Link>
+      ) : (
+        entry.author?.trim() || t('member')
+      )}{' '}
+      ·{' '}
+      <time dateTime={entry.created_at}>
+        {format.dateTime(new Date(entry.created_at), { dateStyle: 'medium', timeZone: 'UTC' })}
+      </time>
+    </p>
+  )
+}
+
+export async function CommunityPostControls({
+  entry,
+  viewCount,
+  signedIn,
+  returnPath,
+}: {
+  entry: DiscussionEntry
+  viewCount?: React.ReactNode
+  signedIn: boolean
+  returnPath: string
+}) {
+  const [t, format] = await Promise.all([getTranslations('discussion'), getFormatter()])
+  const views = entry.view_count ?? 0
+  const comments = entry.comment_count ?? 0
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="text-muted flex items-center gap-4 text-sm tabular-nums">
+        {viewCount ?? (
+          <CommunityMetric
+            icon="views"
+            count={format.number(views)}
+            label={t('viewCount', { count: views })}
+          />
+        )}
+        <CommunityMetric
+          icon="comments"
+          count={format.number(comments)}
+          label={t('commentCount', { count: comments })}
+        />
+      </div>
+      <CommunityReactions
+        postId={entry.id}
+        likes={entry.like_count ?? 0}
+        dislikes={entry.dislike_count ?? 0}
+        liked={entry.liked ?? false}
+        disliked={entry.disliked ?? false}
+        signedIn={signedIn}
+        returnPath={returnPath}
+      />
+    </div>
+  )
+}
+
+function CommunityPostPreview({ entry }: { entry: DiscussionEntry }) {
+  const summary = discussionSummary(entry.body)
+  return (
+    <Link href={`/community/${entry.id}`} className="group flex min-w-0 flex-col gap-1.5">
+      <h3 className="text-accent line-clamp-2 font-semibold group-hover:underline">
+        {entry.title}
+      </h3>
+      {summary ? <p className="text-muted line-clamp-2 text-sm">{summary}</p> : null}
+    </Link>
+  )
+}
+
+export async function Discussion({
+  target,
+  returnPath,
+  before,
+  postPage = 1,
+  sort = 'latest',
+}: {
+  target: DiscussionTarget
+  returnPath: string
+  before?: number
+  postPage?: number
+  sort?: PostSort
+}) {
+  const [t, user] = await Promise.all([getTranslations('discussion'), getMe()])
+  const board = target.kind === 'community'
+  const login = `/login?next=${encodeURIComponent(returnPath)}`
+  let page: DiscussionPage | CommunityPostPage | undefined
+  let loginRequired = false
+  try {
+    page = await apiGet(discussionPath(target), {
+      query: board ? { page: postPage, sort } : { before },
+      redirectOnUnauthorized: false,
+    })
+  } catch (error) {
+    loginRequired = isUnauthorized(error)
+  }
+
+  const sorts = [
+    ['latest', t('sortLatest')],
+    ['views', t('sortViews')],
+    ['popular', t('sortPopular')],
+    ['likes', t('sortLikes')],
+    ['comments', t('sortComments')],
+  ] as const
+  const boardPage = page && 'total_pages' in page ? page : undefined
+
+  return (
+    <Card as="section" className="flex flex-col gap-4" aria-labelledby="discussion">
+      <h2 id="discussion" className="text-primary scroll-mt-24 text-lg font-semibold">
+        {board ? t('posts') : t('comments')}
+      </h2>
+      {!page ? (
+        loginRequired ? (
+          <ButtonLink href={login}>{t('signInToRead')}</ButtonLink>
+        ) : (
+          <p className="text-muted">{t('loadFailed')}</p>
+        )
+      ) : page.enabled === false ? (
+        <p className="text-muted">{t('serverOnly')}</p>
+      ) : (
+        <>
+          {user ? (
+            <DiscussionComposer
+              key={page.items?.[0]?.id ?? 'empty'}
+              post={board}
+              action={publishDiscussion.bind(null, target, returnPath)}
+            />
+          ) : (
+            <ButtonLink href={login} kind="secondary" className="self-start">
+              {t('signInToWrite')}
+            </ButtonLink>
+          )}
+          {board ? (
+            <nav className="flex flex-wrap gap-2" aria-label={t('sortPosts')}>
+              {sorts.map(([value, label]) => (
+                <ButtonLink
+                  key={value}
+                  href={`/community?sort=${value}#discussion`}
+                  kind={sort === value ? 'primary' : 'secondary'}
+                >
+                  {label}
+                </ButtonLink>
+              ))}
+            </nav>
+          ) : null}
+          {page.items?.length ? (
+            <ul className="divide-border-default divide-y">
+              {page.items.map((entry) => (
+                <li
+                  key={entry.id}
+                  id={`discussion-entry-${entry.id}`}
+                  className="scroll-mt-24 space-y-2 py-4 [overflow-wrap:anywhere]"
+                >
+                  {board ? (
+                    <>
+                      <CommunityPostPreview entry={entry} />
+                      <CommunityPostControls
+                        entry={entry}
+                        signedIn={Boolean(user)}
+                        returnPath={returnPath}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <DiscussionAuthor entry={entry} />
+                      <MarkdownBody>
+                        {renderMarkdown(entry.body, { discussion: true, headingOffset: 3 }).content}
+                      </MarkdownBody>
+                      {entry.can_delete ? (
+                        <DiscussionDelete
+                          action={removeDiscussion.bind(null, entry.id, `${returnPath}#discussion`)}
+                        />
+                      ) : null}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted">{board ? t('emptyPosts') : t('emptyComments')}</p>
+          )}
+          {boardPage ? (
+            <CommunityPagination
+              page={boardPage.page ?? 1}
+              totalPages={boardPage.total_pages ?? 1}
+              href={(number) => `/community?sort=${sort}&page=${number}#discussion`}
+            />
+          ) : null}
+          {!board && (before || page.next_before) ? (
+            <div className="flex flex-wrap gap-3">
+              {before ? (
+                <ButtonLink href={`${returnPath}#discussion`} kind="secondary">
+                  {t('latest')}
+                </ButtonLink>
+              ) : null}
+              {page.next_before ? (
+                <ButtonLink
+                  href={`${returnPath}?before=${page.next_before}#discussion`}
+                  kind="secondary"
+                >
+                  {t('older')}
+                </ButtonLink>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      )}
+    </Card>
+  )
+}

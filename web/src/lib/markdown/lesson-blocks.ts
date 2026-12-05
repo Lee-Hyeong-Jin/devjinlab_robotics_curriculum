@@ -104,13 +104,23 @@ export function remarkHints(label: string) {
  * Rehype plugin: point figure images at the app's route and let them load lazily. An image
  * whose address is neither a figure nor a web address is dropped — it could not load.
  */
-export function rehypeFigures(base: string | undefined) {
+export function rehypeFigures(base: string | undefined, discussion = false) {
   return () => (tree: HastRoot) => {
     const visit = (node: HastRoot | Element): void => {
       node.children = node.children.filter((child) => {
         if (child.type !== 'element') return true
         if (child.tagName === 'img') {
           const source = typeof child.properties?.src === 'string' ? child.properties.src : ''
+          if (discussion) {
+            if (!/^https:\/\//i.test(source)) return false
+            child.properties = {
+              ...child.properties,
+              loading: 'lazy',
+              decoding: 'async',
+              referrerPolicy: 'no-referrer',
+            }
+            return true
+          }
           const figure = base ? figureUrl(source, base) : null
           if (figure) {
             child.properties = {

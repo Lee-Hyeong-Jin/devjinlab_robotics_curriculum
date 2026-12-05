@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 
 import { ButtonLink } from '@/components/Button'
 import { Card } from '@/components/Card'
+import { Discussion } from '@/components/Discussion'
 import { JsonLd } from '@/components/JsonLd'
 import { Chip } from '@/components/Chip'
 import { LessonRow } from '@/components/LessonRow'
@@ -24,6 +25,7 @@ import {
   getStatus,
 } from '@/lib/api/queries'
 import type { Lesson, Module } from '@/lib/api/types'
+import { discussionCursor } from '@/lib/discussion'
 import { formatDate, formatMinutes } from '@/lib/format'
 import { webCliHints } from '@/lib/markdown/cli-hints-server'
 import { figureBase } from '@/lib/markdown/lesson-blocks'
@@ -37,6 +39,7 @@ import { lockStateFromStatus } from '@/lib/progress'
 
 interface Params {
   params: Promise<{ moduleId: string; lessonId: string }>
+  searchParams: Promise<{ before?: string | string[] }>
 }
 
 async function loadLesson(lessonId: string): Promise<Lesson> {
@@ -89,8 +92,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * AC-WEB.2). Write actions (timer, completion) arrive in the next step; until then
  * the page points at the CLI.
  */
-export default async function LessonPage({ params }: Params) {
-  const { moduleId, lessonId } = await params
+export default async function LessonPage({ params, searchParams }: Params) {
+  const [{ moduleId, lessonId }, { before }] = await Promise.all([params, searchParams])
   const [t, tState, tKind, tActivity, tQuiz, tPaper, tProblem, locale] = await Promise.all([
     getTranslations('lesson'),
     getTranslations('state'),
@@ -318,6 +321,11 @@ export default async function LessonPage({ params }: Params) {
               </Link>
             ) : null}
           </nav>
+          <Discussion
+            target={{ kind: 'lesson', lessonId }}
+            returnPath={lessonPath}
+            before={discussionCursor(before)}
+          />
         </div>
 
         <aside className="flex min-w-0 flex-col gap-6" aria-label={t('onThisPage')}>

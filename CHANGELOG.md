@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file. Addresses are now escaped, and the end-to-end suite parses the sitemap.
 
 ### Added
+- Web: show post statistics as icons and add like and dislike controls. PostgreSQL uses
+  migration `0008_discussion_dislikes`.
+- Web: track community post views, likes and replies, add five sort orders with pagination,
+  and let signed-in members follow one another. PostgreSQL uses migration `0007_community_engagement`.
+- Web: show twelve weeks of study activity and the current streak on the dashboard.
 - The sitemap carries `lastmod`, and a lesson shows "Last updated" (also `dateModified` in its
   structured data). The dates are each file's last commit, recorded at deploy time
   (`scripts/ops/content_dates.py`, ADR 0022); a deployment without that record leaves them out.
@@ -43,6 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of a compose deployment (`RC_COMMUNITY_URL` default) lead there (#54).
 
 ### Added
+- Web: add lesson comments and a site-wide community board with posts and replies. Account
+  mode is required to publish. PostgreSQL deployments need migration `0006_discussion`.
+- Web: render Markdown and HTTPS images in discussions, and show a toast after publishing or deleting.
+- Web: show post titles and summaries in the community list.
 - A place to ask: a "Question or study group" issue form, and the "Questions and study groups"
   link in the footer of every page now opens it by default (`RC_COMMUNITY_URL` still points it
   elsewhere, for instance at GitHub Discussions once that is switched on) (#54).

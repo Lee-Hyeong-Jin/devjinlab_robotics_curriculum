@@ -145,3 +145,61 @@ audit_log = Table(
     Index("audit_log_at", "at"),
     Index("audit_log_actor", "actor_user_id"),
 )
+
+discussion_entries = Table(
+    "discussion_entries",
+    auth_metadata,
+    Column("id", BigId, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, ForeignKey("users.id"), nullable=False),
+    Column("lesson_id", Text),
+    Column("thread_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE")),
+    Column("title", Text),
+    Column("body", Text, nullable=False),
+    _ts("created_at", nullable=False),
+    CheckConstraint(
+        "(title IS NOT NULL AND lesson_id IS NULL AND thread_id IS NULL) OR "
+        "(title IS NULL AND ((lesson_id IS NOT NULL AND thread_id IS NULL) OR "
+        "(lesson_id IS NULL AND thread_id IS NOT NULL)))",
+        name="discussion_entry_context",
+    ),
+    Index("discussion_lesson_page", "lesson_id", "id"),
+    Index("discussion_thread_page", "thread_id", "id"),
+)
+
+discussion_views = Table(
+    "discussion_views",
+    auth_metadata,
+    Column(
+        "post_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column("count", BigInteger, nullable=False),
+)
+
+discussion_likes = Table(
+    "discussion_likes",
+    auth_metadata,
+    Column(
+        "post_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Index("discussion_likes_user", "user_id"),
+)
+
+community_follows = Table(
+    "community_follows",
+    auth_metadata,
+    Column("follower_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("followed_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    CheckConstraint("follower_id <> followed_id", name="community_follow_distinct_users"),
+    Index("community_follows_followed", "followed_id", "follower_id"),
+)
+
+discussion_dislikes = Table(
+    "discussion_dislikes",
+    auth_metadata,
+    Column(
+        "post_id", BigId, ForeignKey("discussion_entries.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Index("discussion_dislikes_user", "user_id"),
+)

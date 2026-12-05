@@ -89,14 +89,26 @@ def week_stats(sessions: Iterable[Session], now: datetime) -> WeekStats:
     return WeekStats(start, seconds, count)
 
 
+def activity_counts(
+    sessions: Iterable[Session], progress: Iterable[LessonProgress], now: datetime
+) -> dict[date, int]:
+    """Count study sessions and lesson completions on each local date."""
+    tz = now.tzinfo
+    counts: dict[date, int] = {}
+    for session in sessions:
+        day = session.started_at.astimezone(tz).date()
+        counts[day] = counts.get(day, 0) + 1
+    for lesson in progress:
+        if lesson.completed_at:
+            day = lesson.completed_at.astimezone(tz).date()
+            counts[day] = counts.get(day, 0) + 1
+    return counts
+
+
 def activity_days(
     sessions: Iterable[Session], progress: Iterable[LessonProgress], now: datetime
 ) -> set[date]:
-    """Local dates with a study session or a lesson completion."""
-    tz = now.tzinfo
-    days = {s.started_at.astimezone(tz).date() for s in sessions}
-    days |= {p.completed_at.astimezone(tz).date() for p in progress if p.completed_at}
-    return days
+    return set(activity_counts(sessions, progress, now))
 
 
 def streak(days: set[date], today: date) -> int:
@@ -147,6 +159,7 @@ class DashboardStats:
     stages: list[StageProgress]
     week: WeekStats
     streak_days: int
+    activity: dict[date, int]
     due_today: int
     current: LessonSummary | None
     accuracy: tuple[int, int] | None
@@ -160,7 +173,9 @@ class DashboardStats:
         return round(100 * correct / total)
 
 
-def dashboard(service: ProgressService, *, now: datetime) -> DashboardStats:
+def dashboard(
+    service: ProgressService, *, now: datetime, calendar_now: datetime | None = None
+) -> DashboardStats:
     """Aggregate one learner's progress for the dashboard, ``rc status`` and the API."""
     summaries = service.status()
     sessions = service.store.list_sessions(service.user_id)
@@ -182,12 +197,15 @@ def dashboard(service: ProgressService, *, now: datetime) -> DashboardStats:
     ]
 
     upcoming = service.next_lessons(limit=1)
+    calendar_now = calendar_now or now
+    activity = activity_counts(sessions, progress_rows, calendar_now)
     return DashboardStats(
         now=now,
         total=ratio(summaries),
         stages=stages,
         week=week_stats(sessions, now),
-        streak_days=streak(activity_days(sessions, progress_rows, now), today),
+        streak_days=streak(set(activity), calendar_now.date()),
+        activity=activity,
         due_today=due_count(service.store, today=today, user_id=service.user_id),
         current=upcoming[0] if upcoming else None,
         accuracy=recent_accuracy(
