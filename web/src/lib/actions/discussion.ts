@@ -18,6 +18,9 @@ import {
 import { toActionState } from './problem'
 import type { ActionState } from './result'
 
+// Three image references must fit in the API's 400-character attachment allowance.
+const ATTACHMENT_ALT_MAX_LENGTH = 72
+
 export async function previewDiscussion(body: string) {
   await requireUser('/community/write')
   return renderMarkdown(body.slice(0, 4000), { discussion: true }).content
@@ -30,7 +33,7 @@ export async function publishDiscussion(
   form: FormData,
 ): Promise<DiscussionActionState> {
   const t = await getTranslations('discussion')
-  let body = String(form.get('body') ?? '').trim()
+  const draft = String(form.get('body') ?? '').trim()
   const title = String(form.get('title') ?? '').trim()
   const files = form
     .getAll('images')
@@ -41,22 +44,28 @@ export async function publishDiscussion(
   ) {
     return { error: t('imageLimit') }
   }
-  if ((!body && files.length === 0) || (target.kind === 'community' && !title)) {
+  if ((!draft && files.length === 0) || (target.kind === 'community' && !title)) {
     return { error: t('required') }
   }
   const images = await Promise.all(
     files.map(async (file) => {
       const id = crypto.randomUUID()
-      const alt = file.name.replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 80)
-      body = `${body}\n\n![${alt}](/discussion-media/${id})`.trim()
-      return { id, data: Buffer.from(await file.arrayBuffer()).toString('base64') }
+      const alt = file.name.replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, ATTACHMENT_ALT_MAX_LENGTH)
+      return {
+        markdown: `![${alt}](/discussion-media/${id})`,
+        upload: { id, data: Buffer.from(await file.arrayBuffer()).toString('base64') },
+      }
     }),
   )
+  const attachments = images.map(({ markdown }) => markdown).join('\n\n')
+  // Put post attachments before the draft so an open code fence cannot consume them.
+  const sections = target.kind === 'community' ? [attachments, draft] : [draft, attachments]
+  const body = sections.filter(Boolean).join('\n\n')
   let entry: DiscussionEntry
   try {
     entry = await apiPost<DiscussionEntry>(discussionPath(target), {
       body,
-      images,
+      images: images.map(({ upload }) => upload),
       ...(target.kind === 'community' ? { title } : {}),
     })
   } catch (error) {

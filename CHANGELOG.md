@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SEO_REGRESSION_CHECKLIST.md`.
 
 ### Fixed
+- Web: publish maximum-length community drafts with three attachments and keep attached
+  images visible when a draft ends with an unclosed Markdown code fence.
 - Web: keep community post editor tools and image dialogs inside narrow screens, and wrap
   long device names so account session actions stay in view. Keep Markdown table headings
   readable in narrow discussions.
