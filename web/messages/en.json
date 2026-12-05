@@ -90,9 +90,6 @@
     "back": "Back to community"
   },
   "dashboard": {
-    "studyCalendar": "Study calendar",
-    "studyCalendarActive": "{count, plural, one {# active day} other {# active days}} in the last 12 weeks",
-    "studyCalendarDay": "{date} · {count, number} study activities",
     "title": "Dashboard",
     "subtitle": "Your progress and what to study next.",
     "current": "Current module",
@@ -493,6 +490,12 @@
     "menu": "Account menu"
   },
   "profile": {
+    "studyCalendar": "Study calendar",
+    "studyCalendarActive": "{count, plural, one {# active day} other {# active days}} in the past year",
+    "studyCalendarDay": "{date} · {count, number} study activities",
+    "studyCalendarLess": "Less",
+    "studyCalendarMore": "More",
+    "studyCalendarStreak": "{count, plural, one {#-day streak} other {#-day streak}}",
     "followers": "Followers",
     "followingMembers": "Following",
     "noMembers": "No members to display.",

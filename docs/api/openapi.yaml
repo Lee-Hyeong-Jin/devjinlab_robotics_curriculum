@@ -558,6 +558,50 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/progress/study-calendar:
+    get:
+      tags:
+      - progress
+      summary: Get Study Calendar
+      description: One year of study days and the current streak in the reader's time zone.
+      operationId: get_study_calendar_api_v1_progress_study_calendar_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyCalendar'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/progress/next:
     get:
       tags:
@@ -8182,6 +8226,22 @@ components:
       additionalProperties: false
       type: object
       title: StopRequest
+    StudyCalendar:
+      properties:
+        days:
+          items:
+            $ref: '#/components/schemas/StudyCalendarDay'
+          type: array
+          title: Days
+        streak_days:
+          type: integer
+          title: Streak Days
+      additionalProperties: false
+      type: object
+      required:
+      - days
+      - streak_days
+      title: StudyCalendar
     StudyCalendarDay:
       properties:
         day:

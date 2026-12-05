@@ -99,9 +99,7 @@ test('a learner signs up, studies a lesson, takes its quiz and reviews', async (
   // And the dashboard counts it.
   await page.goto('/')
   await expect(page.getByRole('progressbar').first()).toBeVisible()
-  const calendar = page.getByRole('region', { name: /학습 잔디|Study calendar/ })
-  await expect(calendar).toBeVisible()
-  await expect(calendar.getByText(/1 active day|1일 학습/)).toBeVisible()
+  await expect(page.getByRole('region', { name: /학습 잔디|Study calendar/ })).toHaveCount(0)
 
   // Quiz: one answer is not a submission (QA B-06) — the form says which questions are
   // left and keeps what was chosen; with every question answered it is graded.
@@ -163,6 +161,12 @@ test('a learner signs up, studies a lesson, takes its quiz and reviews', async (
 
   // Profile, then sign out.
   await page.goto('/profile')
+  const calendar = page.getByRole('region', { name: /학습 잔디|Study calendar/ })
+  await expect(calendar).toBeVisible()
+  await expect(calendar.getByText(/1 active day|1일 학습/)).toBeVisible()
+  await expect(
+    calendar.getByRole('listitem').filter({ hasText: /study activities|학습 활동/ }),
+  ).toHaveCount(365)
   await page.getByRole('link', { name: /계정 설정|Account settings/ }).click()
   await expect(page).toHaveURL(/\/profile\/settings$/)
   await expect(page.getByText(account.email).first()).toBeVisible()

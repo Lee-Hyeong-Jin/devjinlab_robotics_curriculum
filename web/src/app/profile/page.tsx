@@ -7,6 +7,7 @@ import { Card } from '@/components/Card'
 import { CommunityMemberCard } from '@/components/CommunityMemberCard'
 import { CommunityPagination } from '@/components/CommunityPagination'
 import { Discussion } from '@/components/Discussion'
+import { StudyCalendar } from '@/components/StudyCalendar'
 import { PageHeader } from '@/components/PageHeader'
 import { apiGet } from '@/lib/api/client'
 import { requireUser } from '@/lib/auth'
@@ -39,11 +40,12 @@ export default async function ProfilePage({ searchParams }: Props) {
   const page = discussionPage(params.page)
   const href = `/profile?tab=${tab}`
   const user = await requireUser(params.tab ? `${href}&page=${page}` : '/profile')
-  const [member, connections] = await Promise.all([
+  const [member, connections, calendar] = await Promise.all([
     apiGet(`/api/v1/community/members/${user.id}` as '/api/v1/community/members/{member_id}'),
     tab === 'followers' || tab === 'following'
       ? apiGet('/api/v1/community/members', { query: { scope: tab, page } })
       : null,
+    apiGet('/api/v1/progress/study-calendar'),
   ])
   const name = user.display_name?.trim() || discussion('memberName', { id: user.id })
 
@@ -90,6 +92,7 @@ export default async function ProfilePage({ searchParams }: Props) {
           </Link>
         </Card>
         <div className="min-w-0 space-y-4">
+          <StudyCalendar days={calendar.days} streak={calendar.streak_days} />
           <nav
             aria-label={t('activityNav')}
             className="border-border-default flex flex-wrap gap-x-4 gap-y-1 border-b"

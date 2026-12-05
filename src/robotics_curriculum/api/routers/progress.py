@@ -33,12 +33,14 @@ from robotics_curriculum.api.schemas import (
     StartRequest,
     Status,
     StopRequest,
+    StudyCalendar,
     StudyCalendarDay,
     StudySession,
     WeekStat,
 )
 from robotics_curriculum.content.paths import PathError, resolve_path
 from robotics_curriculum.learn import dashboard_stats
+from robotics_curriculum.learn.stats import activity_counts, streak
 from robotics_curriculum.progress import LessonProgress
 
 router = APIRouter(
@@ -90,6 +92,25 @@ def get_status(
         study_calendar=[
             StudyCalendarDay(day=day, count=stats.activity.get(day, 0)) for day in calendar
         ],
+    )
+
+
+@router.get("/study-calendar", response_model=StudyCalendar)
+def get_study_calendar(progress: Progress, state: State, viewer: CurrentPrincipal) -> StudyCalendar:
+    """One year of study days and the current streak in the reader's time zone."""
+    zone = ZoneInfo(viewer.user.timezone) if viewer.user.timezone else state.settings.timezone
+    now = state.local_now().astimezone(zone)
+    today = now.date()
+    with progress.open() as service:
+        counts = activity_counts(
+            service.store.list_sessions(service.user_id),
+            (summary.progress for summary in service.status()),
+            now,
+        )
+    days = [today - timedelta(days=offset) for offset in range(364, -1, -1)]
+    return StudyCalendar(
+        days=[StudyCalendarDay(day=day, count=counts.get(day, 0)) for day in days],
+        streak_days=streak(set(counts), today),
     )
 
 

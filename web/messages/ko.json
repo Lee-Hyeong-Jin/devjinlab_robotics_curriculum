@@ -90,9 +90,6 @@
     "back": "커뮤니티로 돌아가기"
   },
   "dashboard": {
-    "studyCalendar": "학습 잔디",
-    "studyCalendarActive": "최근 12주 중 {count, number}일 학습",
-    "studyCalendarDay": "{date} · 학습 활동 {count, number}회",
     "title": "대시보드",
     "subtitle": "진행 상황과 다음 학습을 한눈에 봅니다.",
     "current": "현재 학습",
@@ -493,6 +490,12 @@
     "menu": "계정 메뉴"
   },
   "profile": {
+    "studyCalendar": "학습 잔디",
+    "studyCalendarActive": "최근 1년 중 {count, number}일 학습",
+    "studyCalendarDay": "{date} · 학습 활동 {count, number}회",
+    "studyCalendarLess": "적음",
+    "studyCalendarMore": "많음",
+    "studyCalendarStreak": "{count, number}일 연속 학습",
     "followers": "팔로워",
     "followingMembers": "팔로잉",
     "noMembers": "표시할 회원이 없습니다.",

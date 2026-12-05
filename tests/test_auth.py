@@ -1063,6 +1063,12 @@ def test_study_calendar_and_streak_follow_profile_timezone(app: FastAPI, clock: 
         {"day": "2026-11-11", "count": 1},
     ]
     assert all(day["count"] == 0 for day in status["study_calendar"][:-2])
+    calendar = learner.get("/api/v1/progress/study-calendar").json()
+    assert len(calendar["days"]) == 365
+    assert calendar["days"][0] == {"day": "2025-11-12", "count": 0}
+    assert calendar["days"][-2:] == status["study_calendar"][-2:]
+    assert calendar["streak_days"] == 2
+    assert client_for(app).get("/api/v1/progress/study-calendar").status_code == 401
 
 
 def test_community_saved_posts_and_attachment_visibility(tmp_path: Path) -> None:
