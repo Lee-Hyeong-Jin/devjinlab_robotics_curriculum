@@ -448,7 +448,6 @@ test('a learner posts a lesson comment and starts a separate community discussio
     }),
   )
   const commentInput = page.getByRole('textbox', { name: /댓글 작성|Write a comment/ })
-  await expect(page.locator('.toastui-editor-defaultUI')).toHaveCount(0)
   await commentInput.fill(`**${comment}**\n\n![Robot diagram](${imageUrl})`)
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
@@ -496,23 +495,20 @@ test('a learner posts a lesson comment and starts a separate community discussio
   await page.setViewportSize({ width: 320, height: 740 })
   const title = `Community topic from ${account.email}`
   await page.getByLabel(/제목|Title/, { exact: true }).fill(title)
-  const editor = page.locator('.toastui-editor-md-container [contenteditable="true"]')
-  await editor.fill(`**Which robot are you building?**\n\n![Board thumbnail](${imageUrl})`)
-  await page.locator('.toastui-editor-toolbar-icons.image').click()
-  const imagePopup = page.locator('.toastui-editor-popup-add-image')
-  await expect(imagePopup).toBeVisible()
-  const bounds = (await imagePopup.boundingBox())!
-  expect(bounds.x).toBeGreaterThanOrEqual(0)
-  expect(bounds.x + bounds.width).toBeLessThanOrEqual(320)
-  await page.locator('#toastuiImageFileInput').setInputFiles({
-    name: 'robot-upload.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR1sAAAAASUVORK5CYII=',
-      'base64',
-    ),
-  })
-  await page.locator('.toastui-editor-ok-button').filter({ visible: true }).click()
+  const editor = page.getByRole('textbox', { name: /게시글 내용|Post content/ })
+  const draft = `**Which robot are you building?**\n\n![Board thumbnail](${imageUrl})`
+  await editor.fill(draft)
+  await commentUpload.setInputFiles({ ...attachment, name: 'robot-upload.png' })
+  await expect(page.getByRole('img', { name: 'robot-upload.png' })).toHaveAttribute('src', /^blob:/)
+  await page.getByRole('button', { name: /^(미리보기|Preview)$/ }).click()
+  await expect(page.locator('.markdown-body strong')).toHaveText('Which robot are you building?')
+  await expect(editor).toBeHidden()
+  await expect(page.getByRole('img', { name: 'robot-upload.png' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await page.getByRole('button', { name: /^(작성|Write)$/ }).click()
+  await expect(editor).toHaveValue(draft)
+  await page.getByRole('button', { name: /^(미리보기|Preview)$/ }).click()
+  await expect(editor).toBeHidden()
 
   await page.getByRole('button', { name: /게시글 올리기|Publish post/ }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
@@ -553,7 +549,6 @@ test('a learner posts a lesson comment and starts a separate community discussio
     'false',
   )
   await commentInput.fill('A differential-drive robot.')
-  await expect(page.locator('.toastui-editor-defaultUI')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
   await commentInput.evaluate((element, bytes) => {
     const clipboardData = new DataTransfer()

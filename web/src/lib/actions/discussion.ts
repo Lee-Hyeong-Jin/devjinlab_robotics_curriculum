@@ -3,11 +3,12 @@
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 
+import { requireUser } from '@/lib/auth'
+import { renderMarkdown } from '@/lib/markdown/render'
 import { apiDelete, apiPost, apiPut } from '@/lib/api/client'
 import type { DiscussionEntry, PostViewCount } from '@/lib/api/types'
 import {
   DISCUSSION_IMAGE_COUNT,
-  DISCUSSION_IMAGE_ID,
   DISCUSSION_IMAGE_LIMIT,
   discussionPath,
   type DiscussionActionState,
@@ -16,6 +17,11 @@ import {
 
 import { toActionState } from './problem'
 import type { ActionState } from './result'
+
+export async function previewDiscussion(body: string) {
+  await requireUser('/community/write')
+  return renderMarkdown(body.slice(0, 4000), { discussion: true }).content
+}
 
 export async function publishDiscussion(
   target: DiscussionTarget,
@@ -29,7 +35,6 @@ export async function publishDiscussion(
   const files = form
     .getAll('images')
     .filter((value): value is File => value instanceof File && value.size > 0)
-  const ids = form.getAll('imageIds')
   if (
     files.length > DISCUSSION_IMAGE_COUNT ||
     files.some((file) => file.size > DISCUSSION_IMAGE_LIMIT)
@@ -40,17 +45,10 @@ export async function publishDiscussion(
     return { error: t('required') }
   }
   const images = await Promise.all(
-    files.map(async (file, index) => {
-      const requested = ids[index]
-      const id =
-        typeof requested === 'string' && DISCUSSION_IMAGE_ID.test(requested)
-          ? requested
-          : crypto.randomUUID()
-      const path = `/discussion-media/${id}`
-      if (!body.includes(path)) {
-        const alt = file.name.replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 80)
-        body = `${body}\n\n![${alt}](${path})`.trim()
-      }
+    files.map(async (file) => {
+      const id = crypto.randomUUID()
+      const alt = file.name.replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 80)
+      body = `${body}\n\n![${alt}](/discussion-media/${id})`.trim()
       return { id, data: Buffer.from(await file.arrayBuffer()).toString('base64') }
     }),
   )

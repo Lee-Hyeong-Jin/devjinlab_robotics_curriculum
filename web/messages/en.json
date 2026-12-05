@@ -66,6 +66,8 @@
     "posts": "Posts",
     "comments": "Comments",
     "postTitle": "Title",
+    "draftWrite": "Write",
+    "draftPreview": "Preview",
     "postBody": "Post content",
     "insertCommentImage": "Insert image",
     "removeCommentImage": "Remove {name}",

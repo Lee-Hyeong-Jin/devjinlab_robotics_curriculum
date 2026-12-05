@@ -1,6 +1,5 @@
 'use client'
 
-import type Editor from '@toast-ui/editor'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -10,9 +9,13 @@ import {
   useId,
   useRef,
   useState,
+  useTransition,
+  type ReactNode,
   type FormEvent,
 } from 'react'
 
+import { previewDiscussion } from '@/lib/actions/discussion'
+import { cx } from '@/lib/cx'
 import {
   DISCUSSION_IMAGE_COUNT,
   DISCUSSION_IMAGE_LIMIT,
@@ -23,7 +26,7 @@ import {
 import { Button } from './Button'
 import { CommunityIcon } from './CommunityIcon'
 import { flash } from './Flash'
-import { ToastDiscussionEditor } from './ToastDiscussionEditor'
+import { MarkdownBody } from './MarkdownBody'
 
 type DiscussionAction = (
   previous: DiscussionActionState,
@@ -44,18 +47,16 @@ function useDiscussionForm(action: DiscussionAction) {
   return useActionState(submit, {})
 }
 
-const FIELD = 'bg-surface border-border-default text-primary w-full rounded-lg border px-3 py-2'
-
 export function DiscussionComposer({ action, post }: { action: DiscussionAction; post: boolean }) {
-  return post ? <PostComposer action={action} /> : <CommentComposer action={action} />
-}
-
-function CommentComposer({ action }: { action: DiscussionAction }) {
   const t = useTranslations('discussion')
   const hintId = useId()
   const fileInput = useRef<HTMLInputElement>(null)
   const previews = useRef(new Set<string>())
   const [body, setBody] = useState('')
+  const [title, setTitle] = useState('')
+  const [preview, setPreview] = useState<ReactNode>(null)
+  const [previewError, setPreviewError] = useState(false)
+  const [previewPending, startPreview] = useTransition()
   const [attachments, setAttachments] = useState<Array<{ file: File; url: string }>>([])
   const [imageError, setImageError] = useState(false)
 
@@ -101,21 +102,76 @@ function CommentComposer({ action }: { action: DiscussionAction }) {
     [action, attachments],
   )
   const [result, submit, pending] = useDiscussionForm(prepare)
+  const bodyLabel = post ? t('postBody') : t('commentBody')
+  const isPreview = preview !== null
+
+  function showPreview() {
+    setPreviewError(false)
+    startPreview(async () => {
+      try {
+        const rendered = await previewDiscussion(body)
+        setPreview(<MarkdownBody className="[&_th]:min-w-[5rem]">{rendered}</MarkdownBody>)
+      } catch {
+        setPreviewError(true)
+      }
+    })
+  }
 
   return (
     <form
       action={submit}
       className="border-border-default bg-surface focus-within:border-accent min-w-0 overflow-hidden rounded-2xl border"
     >
+      {post ? (
+        <div className="border-border-default border-b px-4 pt-3 sm:px-6">
+          <input
+            name="title"
+            aria-label={t('postTitle')}
+            placeholder={t('postTitle')}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            maxLength={120}
+            readOnly={pending}
+            required
+            className="text-primary placeholder:text-muted min-h-12 w-full bg-transparent px-1 py-2 text-xl font-semibold sm:text-2xl"
+          />
+          <div className="flex gap-4">
+            <button
+              type="button"
+              aria-pressed={!isPreview}
+              className="text-muted hover:text-primary aria-pressed:border-accent aria-pressed:text-primary min-h-11 border-b-2 border-transparent px-1 text-sm font-medium"
+              onClick={() => setPreview(null)}
+              disabled={previewPending}
+            >
+              {t('draftWrite')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={isPreview}
+              className="text-muted hover:text-primary aria-pressed:border-accent aria-pressed:text-primary min-h-11 border-b-2 border-transparent px-1 text-sm font-medium disabled:opacity-60"
+              onClick={showPreview}
+              disabled={pending || previewPending || !body.trim() || isPreview}
+            >
+              {t('draftPreview')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {isPreview ? <div className="min-h-48 px-5 py-4 break-words sm:px-6">{preview}</div> : null}
       <textarea
         name="body"
-        aria-label={t('commentBody')}
+        hidden={isPreview}
+        aria-label={bodyLabel}
         aria-describedby={hintId}
-        placeholder={t('commentBody')}
-        className="text-primary placeholder:text-muted block [field-sizing:content] max-h-60 min-h-16 w-full resize-none bg-transparent px-3.5 py-3 text-base outline-none"
+        placeholder={bodyLabel}
+        className={cx(
+          'text-primary placeholder:text-muted [field-sizing:content] w-full resize-none bg-transparent text-base outline-none!',
+          !isPreview && 'block',
+          post ? 'max-h-[55dvh] min-h-48 px-5 py-4 sm:px-6' : 'max-h-60 min-h-16 px-3.5 py-3',
+        )}
         value={body}
         maxLength={4000}
-        readOnly={pending}
+        readOnly={pending || previewPending}
         onChange={(event) => setBody(event.target.value)}
         onPaste={(event) => {
           const files = Array.from(event.clipboardData.files)
@@ -162,15 +218,20 @@ function CommentComposer({ action }: { action: DiscussionAction }) {
           ))}
         </ul>
       ) : null}
-      {imageError || result.error ? (
+      {imageError || result.error || previewError ? (
         <p role="alert" className="text-primary px-3.5 py-1 text-sm">
-          {imageError ? t('imageLimit') : result.error}
+          {imageError ? t('imageLimit') : (result.error ?? t('loadFailed'))}
         </p>
       ) : null}
       <p id={hintId} className="sr-only">
         {t('markdownHint')} {t('imageLimit')}
       </p>
-      <div className="flex items-center justify-between gap-2 px-2 pb-2">
+      <div
+        className={cx(
+          'flex items-center justify-between gap-2 px-2 pb-2',
+          post && 'border-border-default border-t px-3 py-2 sm:px-5',
+        )}
+      >
         <input
           ref={fileInput}
           type="file"
@@ -193,95 +254,22 @@ function CommentComposer({ action }: { action: DiscussionAction }) {
         >
           <CommunityIcon icon="image" />
         </button>
+        {post ? (
+          <span className="text-muted mr-auto hidden text-xs sm:inline">Markdown</span>
+        ) : null}
         <Button
           type="submit"
-          disabled={pending || (!body.trim() && !attachments.length)}
+          disabled={
+            pending ||
+            previewPending ||
+            (post && !title.trim()) ||
+            (!body.trim() && !attachments.length)
+          }
           className="rounded-full!"
         >
-          {pending ? t('saving') : t('publishComment')}
+          {pending ? t('saving') : post ? t('publishPost') : t('publishComment')}
         </Button>
       </div>
-    </form>
-  )
-}
-
-function PostComposer({ action }: { action: DiscussionAction }) {
-  const t = useTranslations('discussion')
-  const hintId = useId()
-  const editorRef = useRef<Editor | null>(null)
-  const uploads = useRef(new Map<string, File>())
-  const [imageError, setImageError] = useState(false)
-  const [title, setTitle] = useState('')
-
-  useEffect(() => {
-    const previews = uploads.current
-    return () => {
-      for (const url of previews.keys()) URL.revokeObjectURL(url)
-      previews.clear()
-    }
-  }, [])
-
-  const insertImage = useCallback((blob: Blob, insert: (url: string, alt?: string) => void) => {
-    const markdown = editorRef.current?.getMarkdown() ?? ''
-    for (const url of uploads.current.keys()) {
-      if (markdown.includes(url)) continue
-      URL.revokeObjectURL(url)
-      uploads.current.delete(url)
-    }
-    if (
-      !DISCUSSION_IMAGE_TYPES.includes(blob.type) ||
-      blob.size > DISCUSSION_IMAGE_LIMIT ||
-      uploads.current.size >= DISCUSSION_IMAGE_COUNT
-    ) {
-      setImageError(true)
-      return
-    }
-    const file = blob instanceof File ? blob : new File([blob], 'image', { type: blob.type })
-    const url = URL.createObjectURL(file)
-    uploads.current.set(url, file)
-    setImageError(false)
-    insert(url, file.name.replace(/[\[\]\r\n]/g, ''))
-  }, [])
-
-  const prepare = useCallback(
-    async (previous: DiscussionActionState, form: FormData) => {
-      let markdown = editorRef.current?.getMarkdown() ?? String(form.get('body') ?? '')
-      for (const [url, file] of uploads.current) {
-        if (!markdown.includes(url)) continue
-        const id = crypto.randomUUID()
-        markdown = markdown.replaceAll(url, `/discussion-media/${id}`)
-        form.append('images', file)
-        form.append('imageIds', id)
-      }
-      form.set('body', markdown)
-      return action(previous, form)
-    },
-    [action],
-  )
-  const [result, submit, pending] = useDiscussionForm(prepare)
-
-  return (
-    <form action={submit} className="flex min-w-0 flex-col items-start gap-3">
-      <label className="text-primary grid w-full gap-1 text-sm">
-        {t('postTitle')}
-        <input
-          name="title"
-          className={FIELD}
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          maxLength={120}
-          required
-        />
-      </label>
-      <ToastDiscussionEditor editorRef={editorRef} onImage={insertImage} hintId={hintId} />
-      <p id={hintId} className="text-muted text-xs">
-        {t('markdownHint')} {t('imageLimit')}
-      </p>
-      {imageError ? <p role="alert">{t('imageLimit')}</p> : null}
-      {result.error ? <p role="alert">{result.error}</p> : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? t('saving') : t('publishPost')}
-      </Button>
     </form>
   )
 }

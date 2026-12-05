@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Web: use the native Markdown composer for community posts, with a rendered preview and
+  removable attachments.
 - Web: streamline the comment composer with a growing Markdown field, a compact toolbar,
   and removable image previews for files picked, pasted, or dropped into the draft.
 - Web: use a compact Markdown comment form with images, show an avatar in the navigation,

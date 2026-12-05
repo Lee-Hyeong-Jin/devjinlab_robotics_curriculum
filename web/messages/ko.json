@@ -66,6 +66,8 @@
     "posts": "게시글",
     "comments": "댓글",
     "postTitle": "제목",
+    "draftWrite": "작성",
+    "draftPreview": "미리보기",
     "postBody": "게시글 내용",
     "insertCommentImage": "이미지 삽입",
     "removeCommentImage": "{name} 제거",
