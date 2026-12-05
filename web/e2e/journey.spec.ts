@@ -331,9 +331,11 @@ test('a signed-in learner reaches the account controls on a phone', async ({ pag
   const nav = page.getByRole('navigation', { name: /주요 메뉴|Main navigation/ })
   const signOut = nav.getByRole('button', { name: /로그아웃|Sign out/ })
   await expect(signOut).toBeHidden()
+  await nav.getByRole('link', { name: /^(프로필|Profile)$/ }).click()
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page.getByRole('link', { name: /계정 설정|Account settings/ })).toBeVisible()
   await nav.getByRole('button', { name: /메뉴 열기|Open menu/ }).click()
   await expect(signOut).toBeVisible()
-  await expect(nav.getByRole('link', { name: /^(프로필|Profile): / })).toBeVisible()
 
   await signOut.click()
   await page.waitForURL(/\/login/)
@@ -445,9 +447,8 @@ test('a learner posts a lesson comment and starts a separate community discussio
       ),
     }),
   )
-  await page
-    .getByLabel(/댓글 작성|Write a comment/)
-    .fill(`**${comment}**\n\n![Robot diagram](${imageUrl})`)
+  const commentInput = page.getByRole('textbox', { name: /댓글 작성|Write a comment/ })
+  await commentInput.fill(`**${comment}**\n\n![Robot diagram](${imageUrl})`)
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
     page.locator('li[id^=discussion-entry-]').getByText(comment, { exact: true }),
@@ -457,30 +458,61 @@ test('a learner posts a lesson comment and starts a separate community discussio
     'no-referrer',
   )
   await expect(page.locator('[data-flash]')).toHaveText(/댓글을 올렸습니다|Comment published/)
-  await expect(page.getByLabel(/댓글 작성|Write a comment/)).toHaveValue('')
+  await expect(commentInput).toHaveValue('')
+  const attachment = {
+    name: 'lesson-attachment.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR1sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  }
+  const commentUpload = page
+    .locator('input[type=file]')
+    .and(page.getByLabel(/이미지 삽입|Insert image/))
+  const submitComment = page.getByRole('button', { name: /댓글 올리기|Post comment/ })
+  await expect(submitComment).toBeDisabled()
+  await commentUpload.setInputFiles({ ...attachment, name: 'removed.png' })
+  await page.getByRole('button', { name: /removed\.png 제거|Remove removed\.png/ }).click()
+  await expect(page.getByRole('img', { name: 'removed.png' })).toHaveCount(0)
+  await expect(submitComment).toBeDisabled()
+  await commentUpload.setInputFiles(attachment)
+  await expect(page.getByRole('img', { name: attachment.name })).toHaveAttribute('src', /^blob:/)
+  await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
+  const lessonAttachment = page
+    .locator('li[id^=discussion-entry-]')
+    .getByRole('img', { name: attachment.name })
+  await expect(lessonAttachment).toHaveAttribute('src', /^\/discussion-media\//)
+  await expect
+    .poll(() => lessonAttachment.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0)
 
   await page.getByRole('link', { name: /커뮤니티|Community/, exact: true }).click()
   await expect(page.getByText(comment, { exact: true })).toHaveCount(0)
   await expect(page.getByLabel(/게시글 내용|Post content/)).toHaveCount(0)
   await page.getByRole('link', { name: /글쓰기|Write a post/ }).click()
   await expect(page).toHaveURL(/\/community\/write$/)
+  await page.setViewportSize({ width: 320, height: 740 })
   const title = `Community topic from ${account.email}`
   await page.getByLabel(/제목|Title/, { exact: true }).fill(title)
-  const editor = page.locator('.toastui-editor-md-container [contenteditable="true"]')
-  await editor.fill(`**Which robot are you building?**\n\n![Board thumbnail](${imageUrl})`)
-  await page.locator('.toastui-editor-toolbar-icons.image').click()
-  await page.locator('#toastuiImageFileInput').setInputFiles({
-    name: 'robot-upload.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR1sAAAAASUVORK5CYII=',
-      'base64',
-    ),
-  })
-  await page.locator('.toastui-editor-ok-button').filter({ visible: true }).click()
+  const editor = page.getByRole('textbox', { name: /게시글 내용|Post content/ })
+  const draft = `**Which robot are you building?**\n\n![Board thumbnail](${imageUrl})`
+  await editor.fill(draft)
+  await commentUpload.setInputFiles({ ...attachment, name: 'robot-upload.png' })
+  await expect(page.getByRole('img', { name: 'robot-upload.png' })).toHaveAttribute('src', /^blob:/)
+  await page.getByRole('button', { name: /^(미리보기|Preview)$/ }).click()
+  await expect(page.locator('.markdown-body strong')).toHaveText('Which robot are you building?')
+  await expect(editor).toBeHidden()
+  await expect(page.getByRole('img', { name: 'robot-upload.png' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await page.getByRole('button', { name: /^(작성|Write)$/ }).click()
+  await expect(editor).toHaveValue(draft)
+  await page.getByRole('button', { name: /^(미리보기|Preview)$/ }).click()
+  await expect(editor).toBeHidden()
 
   await page.getByRole('button', { name: /게시글 올리기|Publish post/ }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 720 })
   await expect(page.locator('article strong')).toHaveText('Which robot are you building?')
   await expect(page.getByRole('img', { name: 'Board thumbnail' })).toHaveAttribute('src', imageUrl)
   const upload = page.getByRole('img', { name: 'robot-upload.png' })
@@ -516,14 +548,31 @@ test('a learner posts a lesson comment and starts a separate community discussio
     'aria-pressed',
     'false',
   )
-  await page.getByLabel(/댓글 작성|Write a comment/).fill('**A differential-drive robot.**')
-  await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
+  await commentInput.fill('A differential-drive robot.')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await commentInput.evaluate((element, bytes) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.items.add(
+      new File([new Uint8Array(bytes)], 'reply-attachment.png', { type: 'image/png' }),
+    )
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }))
+  }, Array.from(attachment.buffer))
+  await expect(page.getByRole('img', { name: 'reply-attachment.png' })).toHaveAttribute(
+    'src',
+    /^blob:/,
+  )
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await submitComment.click()
   await expect(
     page
-      .locator('li[id^=discussion-entry-] strong')
+      .locator('li[id^=discussion-entry-]')
       .getByText('A differential-drive robot.', { exact: true }),
   ).toBeVisible()
+  await expect(
+    page.locator('li[id^=discussion-entry-]').getByRole('img', { name: 'reply-attachment.png' }),
+  ).toHaveAttribute('src', /^\/discussion-media\//)
 
+  await page.setViewportSize({ width: 1280, height: 720 })
   for (const [tab, label] of [
     ['written', /내가 쓴 글|My posts/],
     ['liked', /좋아요한 글|Liked posts/],
@@ -535,7 +584,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
   }
   await page.goto('/community')
-  await page.getByRole('link', { name: /^(인기순|Popular)$/ }).click()
+  await page.getByRole('combobox', { name: /게시글 정렬|Post order/ }).selectOption('popular')
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'popular')
   const preview = page.getByRole('link', { name: new RegExp(title) })
   await expect(preview.getByRole('heading')).toHaveText(title)
@@ -554,6 +603,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
   page.once('dialog', (dialog) => dialog.accept())
   await page
     .getByRole('article')
+    .filter({ has: page.getByText('Which robot are you building?', { exact: true }) })
     .getByRole('button', { name: /삭제|Delete/ })
     .click()
   await expect(page).toHaveURL((url) => url.pathname === '/community')
@@ -601,11 +651,36 @@ test('community members can follow each other and use the following list', async
   await page.getByRole('button', { name: /^(팔로우|Follow)$/ }).click()
   await expect(page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ })).toBeVisible()
   await page.goto('/profile')
-  await page.getByRole('link', { name: /^(팔로잉|Following)$/ }).click()
-  await expect(page).toHaveURL((url) => url.searchParams.get('tab') === 'following')
-  await expect(page.getByRole('link', { name: 'Followable learner' })).toBeVisible()
-  await page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ }).click()
-  await expect(page.getByRole('link', { name: 'Followable learner' })).toHaveCount(0)
+  const followersLink = page.getByRole('link', { name: /^(팔로워|Followers) 0$/ })
+  await followersLink.click()
+  await expect(page).toHaveURL((url) => url.searchParams.get('connections') === 'followers')
+  const modal = page.getByRole('dialog')
+  await expect(modal).toHaveAccessibleName(/^(팔로워|Followers)$/)
+  const centered = await modal.evaluate((element) => {
+    const bounds = element.getBoundingClientRect()
+    return Math.abs(bounds.top + bounds.height / 2 - innerHeight / 2) <= 2
+  })
+  expect(centered).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+  await expect(followersLink).toBeFocused()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('link', { name: /^(팔로잉|Following) 1$/ }).click()
+  await expect(modal).toHaveAccessibleName(/^(팔로잉|Following)$/)
+  const bottomSheet = await modal.evaluate((element) => {
+    const bounds = element.getBoundingClientRect()
+    return bounds.width === innerWidth && Math.abs(bounds.bottom - innerHeight) <= 2
+  })
+  expect(bottomSheet).toBe(true)
+  await expect(modal.getByRole('link', { name: 'Followable learner' })).toBeVisible()
+  await modal.getByRole('link', { name: /^(팔로워|Followers)$/ }).click()
+  await expect(modal).toHaveAccessibleName(/^(팔로워|Followers)$/)
+  await modal.getByRole('link', { name: /^(팔로잉|Following)$/ }).click()
+  await modal.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ }).click()
+  await expect(modal.getByRole('link', { name: 'Followable learner' })).toHaveCount(0)
+  await modal.getByRole('button', { name: /목록 닫기|Close list/ }).click()
+  await expect(modal).toHaveCount(0)
 })
 
 test('community pagination keeps the selected sort order', async ({ page }) => {
@@ -627,9 +702,17 @@ test('community pagination keeps the selected sort order', async ({ page }) => {
     (url) => url.searchParams.get('sort') === 'views' && url.searchParams.get('page') === '2',
   )
   await expect(pagination.getByText(/Page 2 of|2 \/ \d+ 페이지/)).toBeVisible()
+  const sort = page.getByRole('combobox', { name: /게시글 정렬|Post order/ })
+  await expect(sort).toHaveValue('views')
+  await sort.selectOption('likes')
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get('sort') === 'likes' && !url.searchParams.has('page'),
+  )
+  await expect(pagination.getByText(/Page 1 of|1 \/ \d+ 페이지/)).toBeVisible()
+  await pagination.getByRole('link', { name: /다음 페이지|Next page/ }).click()
   await pagination.getByRole('link', { name: /이전 페이지|Previous page/ }).click()
   await expect(page).toHaveURL(
-    (url) => url.searchParams.get('sort') === 'views' && url.searchParams.get('page') === '1',
+    (url) => url.searchParams.get('sort') === 'likes' && url.searchParams.get('page') === '1',
   )
 })
 

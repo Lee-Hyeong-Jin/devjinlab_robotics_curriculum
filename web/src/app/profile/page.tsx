@@ -7,6 +7,7 @@ import { Card } from '@/components/Card'
 import { CommunityMemberCard } from '@/components/CommunityMemberCard'
 import { CommunityPagination } from '@/components/CommunityPagination'
 import { Discussion } from '@/components/Discussion'
+import { ProfileConnectionsDialog } from '@/components/ProfileConnectionsDialog'
 import { StudyCalendar } from '@/components/StudyCalendar'
 import { PageHeader } from '@/components/PageHeader'
 import { apiGet } from '@/lib/api/client'
@@ -14,7 +15,12 @@ import { requireUser } from '@/lib/auth'
 import { discussionPage } from '@/lib/discussion'
 
 interface Props {
-  searchParams: Promise<{ tab?: string | string[]; page?: string | string[] }>
+  searchParams: Promise<{
+    tab?: string | string[]
+    page?: string | string[]
+    connections?: string | string[]
+    connectionPage?: string | string[]
+  }>
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,18 +39,26 @@ export default async function ProfilePage({ searchParams }: Props) {
     ['written', t('writtenPosts')],
     ['liked', t('likedPosts')],
     ['saved', t('savedPosts')],
+  ] as const
+  const connectionTabs = [
     ['followers', t('followers')],
     ['following', t('followingMembers')],
   ] as const
   const tab = tabs.find(([id]) => id === params.tab)?.[0] ?? 'written'
-  const page = discussionPage(params.page)
+  const legacyScope = connectionTabs.find(([id]) => id === params.tab)?.[0]
+  const scope = connectionTabs.find(([id]) => id === params.connections)?.[0] ?? legacyScope
+  const page = discussionPage(legacyScope ? undefined : params.page)
+  const connectionPage = discussionPage(
+    params.connectionPage ?? (legacyScope ? params.page : undefined),
+  )
   const href = `/profile?tab=${tab}`
-  const user = await requireUser(params.tab ? `${href}&page=${page}` : '/profile')
+  const activityHref = page === 1 ? (tab === 'written' ? '/profile' : href) : `${href}&page=${page}`
+  const connectionHref = (id: 'followers' | 'following', number = 1) =>
+    `${activityHref}${activityHref.includes('?') ? '&' : '?'}connections=${id}${number > 1 ? `&connectionPage=${number}` : ''}`
+  const user = await requireUser(scope ? connectionHref(scope, connectionPage) : activityHref)
   const [member, connections, calendar] = await Promise.all([
     apiGet(`/api/v1/community/members/${user.id}` as '/api/v1/community/members/{member_id}'),
-    tab === 'followers' || tab === 'following'
-      ? apiGet('/api/v1/community/members', { query: { scope: tab, page } })
-      : null,
+    scope ? apiGet('/api/v1/community/members', { query: { scope, page: connectionPage } }) : null,
     apiGet('/api/v1/progress/study-calendar'),
   ])
   const name = user.display_name?.trim() || discussion('memberName', { id: user.id })
@@ -70,20 +84,25 @@ export default async function ProfilePage({ searchParams }: Props) {
             </span>
             <h2 className="text-primary min-w-0 font-semibold wrap-anywhere">{name}</h2>
           </div>
-          <dl className="border-border-default grid grid-cols-2 gap-2 border-t pt-3">
-            <div>
-              <dt className="text-muted text-xs">{t('followers')}</dt>
-              <dd className="text-primary text-lg font-semibold tabular-nums">
-                {format.number(member.follower_count)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted text-xs">{t('followingMembers')}</dt>
-              <dd className="text-primary text-lg font-semibold tabular-nums">
-                {format.number(member.following_count)}
-              </dd>
-            </div>
-          </dl>
+          <div className="border-border-default grid grid-cols-2 gap-2 border-t pt-3">
+            {connectionTabs.map(([id, label]) => (
+              <Link
+                key={id}
+                href={connectionHref(id)}
+                id={`profile-${id}-trigger`}
+                scroll={false}
+                aria-haspopup="dialog"
+                className="text-accent hover:bg-subtle flex flex-col gap-1 rounded-lg p-2 text-sm"
+              >
+                <span>{label}</span>
+                <span className="text-primary text-lg font-semibold tabular-nums">
+                  {format.number(
+                    id === 'followers' ? member.follower_count : member.following_count,
+                  )}
+                </span>
+              </Link>
+            ))}
+          </div>
           <Link
             href={`/community/members/${user.id}`}
             className="text-accent text-sm underline underline-offset-2"
@@ -108,37 +127,45 @@ export default async function ProfilePage({ searchParams }: Props) {
               </Link>
             ))}
           </nav>
-          {tab === 'followers' || tab === 'following' ? (
-            <Card className="space-y-3">
-              {connections?.items.length ? (
-                <ul className="divide-border-default divide-y">
-                  {connections.items.map((connection) => (
-                    <li key={connection.id}>
-                      <CommunityMemberCard member={connection} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted text-sm">{t('noMembers')}</p>
-              )}
-              {connections ? (
-                <CommunityPagination
-                  page={connections.page}
-                  totalPages={connections.total_pages}
-                  href={(number) => `${href}&page=${number}`}
-                />
-              ) : null}
-            </Card>
-          ) : (
-            <Discussion
-              target={{ kind: 'community' }}
-              returnPath={href}
-              postScope={tab}
-              postPage={page}
-            />
-          )}
+          <Discussion
+            target={{ kind: 'community' }}
+            returnPath={href}
+            postScope={tab}
+            postPage={page}
+          />
         </div>
       </div>
+      {scope && connections ? (
+        <ProfileConnectionsDialog
+          title={scope === 'followers' ? t('followers') : t('followingMembers')}
+          closeLabel={t('closeConnections')}
+          closeHref={activityHref}
+          triggerId={`profile-${scope}-trigger`}
+          tabs={connectionTabs.map(([id, label]) => ({
+            label,
+            href: connectionHref(id),
+            current: id === scope,
+          }))}
+        >
+          {connections.items.length ? (
+            <ul className="divide-border-default divide-y">
+              {connections.items.map((connection) => (
+                <li key={connection.id}>
+                  <CommunityMemberCard member={connection} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted text-sm">{t('noMembers')}</p>
+          )}
+          <CommunityPagination
+            page={connections.page}
+            totalPages={connections.total_pages}
+            href={(number) => connectionHref(scope, number)}
+            scroll={false}
+          />
+        </ProfileConnectionsDialog>
+      ) : null}
     </>
   )
 }

@@ -59,6 +59,21 @@ export async function TopNav() {
             </>
           }
         />
+        {user ? (
+          <Link
+            href="/profile"
+            aria-label={t('account.profile')}
+            title={t('account.profile')}
+            className="text-primary hover:bg-subtle order-last inline-flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+          >
+            <span
+              aria-hidden="true"
+              className="bg-accent-light text-accent grid size-7 place-items-center rounded-full font-semibold"
+            >
+              {Array.from(user.display_name?.trim() || user.email)[0]?.toUpperCase()}
+            </span>
+          </Link>
+        ) : null}
       </nav>
     </header>
   )

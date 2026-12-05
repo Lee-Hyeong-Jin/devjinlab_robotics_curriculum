@@ -1,6 +1,6 @@
 import { cx } from '@/lib/cx'
 
-type Icon = 'views' | 'comments' | 'like' | 'dislike'
+type Icon = 'views' | 'comments' | 'image' | 'like' | 'dislike'
 
 export function CommunityIcon({ icon, active = false }: { icon: Icon; active?: boolean }) {
   return (
@@ -21,6 +21,12 @@ export function CommunityIcon({ icon, active = false }: { icon: Icon; active?: b
         </>
       ) : icon === 'comments' ? (
         <path d="M20.5 11.4a7.8 7.8 0 0 1-7.8 7.7 8.7 8.7 0 0 1-3.3-.6L4 20l1.4-4.5a7.5 7.5 0 0 1-.9-3.7 7.9 7.9 0 0 1 8-7.8 7.9 7.9 0 0 1 8 7.4Z" />
+      ) : icon === 'image' ? (
+        <>
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="m4 18 5-5 3 3 4-5 5 5" />
+        </>
       ) : (
         <path
           fill={active ? 'currentColor' : 'none'}

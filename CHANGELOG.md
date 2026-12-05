@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Web: use the native Markdown composer for community posts, with a rendered preview and
+  removable attachments.
+- Web: streamline the comment composer with a growing Markdown field, a compact toolbar,
+  and removable image previews for files picked, pasted, or dropped into the draft.
+- Web: use a compact Markdown comment form with images, show an avatar in the navigation,
+  and open profile connections in a dialog on desktop or a bottom sheet on mobile.
+- Web: make follower and following counts clickable, add a community sort dropdown and a
+  dedicated profile link in the top navigation, and refresh the comment form and list.
 - The retired address of an English page (`?lang=en`) now redirects permanently to the plain
   address instead of answering with a canonical tag (ADR 0018, amendment of 2026-11-29).
 - Title, description, canonical and robots tags are inside `<head>` for every client, not only
@@ -17,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SEO_REGRESSION_CHECKLIST.md`.
 
 ### Fixed
+- Web: keep community post editor tools and image dialogs inside narrow screens, and wrap
+  long device names so account session actions stay in view. Keep Markdown table headings
+  readable in narrow discussions.
+- Web: submit image files from the comment form, including comments that contain only an image.
 - `sitemap.xml` was not well-formed XML: the `&` in an address with two query parameters
   (`/roadmap?course=…&lang=ko`) was written unescaped, so a strict parser rejected the whole
   file. Addresses are now escaped, and the end-to-end suite parses the sitemap.

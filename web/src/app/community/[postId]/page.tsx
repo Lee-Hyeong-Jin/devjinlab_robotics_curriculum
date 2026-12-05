@@ -49,7 +49,9 @@ export default async function CommunityPostPage({ params, searchParams }: Props)
       <div className="flex flex-col gap-6">
         <Card as="article" className="space-y-4 [overflow-wrap:anywhere]">
           <DiscussionAuthor entry={post} />
-          <MarkdownBody>{renderMarkdown(post.body, { discussion: true }).content}</MarkdownBody>
+          <MarkdownBody className="[&_th]:min-w-[5rem]">
+            {renderMarkdown(post.body, { discussion: true }).content}
+          </MarkdownBody>
           <div className="border-border-default border-t pt-3">
             <CommunityPostControls
               entry={post}
