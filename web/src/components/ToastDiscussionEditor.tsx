@@ -8,6 +8,8 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import '@toast-ui/editor/toastui-editor.css'
 import '@toast-ui/editor/toastui-editor-dark.css'
 
+import styles from './ToastDiscussionEditor.module.css'
+
 type InsertImage = (image: Blob, insert: (url: string, alt?: string) => void) => void
 
 export function ToastDiscussionEditor({
@@ -82,9 +84,9 @@ export function ToastDiscussionEditor({
               ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i,
             }),
           toolbarItems: [
+            ['image', 'link'],
             ['heading', 'bold', 'italic', 'strike'],
-            ['quote', 'ul', 'ol'],
-            ['link', 'image', 'code', 'codeblock'],
+            ['quote', 'ul', 'ol', 'code', 'codeblock'],
           ],
           hooks: { addImageBlobHook: onImage },
         })
@@ -121,7 +123,7 @@ export function ToastDiscussionEditor({
           rows={8}
         />
       ) : (
-        <div ref={host} className="w-full min-w-0 overflow-x-auto" />
+        <div ref={host} className={styles.host} />
       )}
     </div>
   )

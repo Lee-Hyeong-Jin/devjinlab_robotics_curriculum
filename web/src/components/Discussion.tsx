@@ -66,7 +66,7 @@ async function Comment({ entry, returnPath }: { entry: DiscussionEntry; returnPa
       </span>
       <div className="min-w-0 space-y-2">
         <DiscussionAuthor entry={entry} />
-        <MarkdownBody>
+        <MarkdownBody className="[&_th]:min-w-[5rem]">
           {renderMarkdown(entry.body, { discussion: true, headingOffset: 3 }).content}
         </MarkdownBody>
         {entry.can_delete ? (

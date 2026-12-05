@@ -70,13 +70,19 @@ export default async function ProfilePage() {
       key: 'device',
       header: t('colDevice'),
       cell: (row) => (
-        <span className="flex flex-col gap-1">
-          <span className="truncate">{row.user_agent ?? '—'}</span>
+        <span className="flex flex-col items-start gap-1">
+          <span className="wrap-anywhere">{row.user_agent ?? '—'}</span>
           {row.current ? <Chip tone="accent">{t('sessionCurrent')}</Chip> : null}
         </span>
       ),
     },
-    { key: 'ip', header: t('colIp'), cell: (row) => row.ip ?? '—', hideOnMobile: true },
+    {
+      key: 'ip',
+      header: t('colIp'),
+      cell: (row) => row.ip ?? '—',
+      hideOnMobile: true,
+      className: 'md:min-w-24',
+    },
     {
       key: 'lastSeen',
       header: t('colLastSeen'),
@@ -92,6 +98,7 @@ export default async function ProfilePage() {
     {
       key: 'action',
       header: t('revoke'),
+      className: 'whitespace-nowrap',
       cell: (row) =>
         row.current ? null : (
           <RowAction
@@ -213,7 +220,7 @@ export default async function ProfilePage() {
               <div>
                 <dt className="text-muted text-xs">{t('email')}</dt>
                 <dd className="text-primary flex flex-wrap items-center gap-2 text-sm">
-                  {user.email}
+                  <span className="min-w-0 wrap-anywhere">{user.email}</span>
                   {user.email_verification === 'verified' ? (
                     <Chip tone="success">{t('emailVerified')}</Chip>
                   ) : user.email_verification === 'pending' ? (

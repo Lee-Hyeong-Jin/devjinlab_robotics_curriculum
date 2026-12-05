@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SEO_REGRESSION_CHECKLIST.md`.
 
 ### Fixed
+- Web: keep community post editor tools and image dialogs inside narrow screens, and wrap
+  long device names so account session actions stay in view. Keep Markdown table headings
+  readable in narrow discussions.
 - Web: submit image files from the comment form, including comments that contain only an image.
 - `sitemap.xml` was not well-formed XML: the `&` in an address with two query parameters
   (`/roadmap?course=…&lang=ko`) was written unescaped, so a strict parser rejected the whole

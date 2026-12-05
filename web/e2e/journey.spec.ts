@@ -493,11 +493,17 @@ test('a learner posts a lesson comment and starts a separate community discussio
   await expect(page.getByLabel(/게시글 내용|Post content/)).toHaveCount(0)
   await page.getByRole('link', { name: /글쓰기|Write a post/ }).click()
   await expect(page).toHaveURL(/\/community\/write$/)
+  await page.setViewportSize({ width: 320, height: 740 })
   const title = `Community topic from ${account.email}`
   await page.getByLabel(/제목|Title/, { exact: true }).fill(title)
   const editor = page.locator('.toastui-editor-md-container [contenteditable="true"]')
   await editor.fill(`**Which robot are you building?**\n\n![Board thumbnail](${imageUrl})`)
   await page.locator('.toastui-editor-toolbar-icons.image').click()
+  const imagePopup = page.locator('.toastui-editor-popup-add-image')
+  await expect(imagePopup).toBeVisible()
+  const bounds = (await imagePopup.boundingBox())!
+  expect(bounds.x).toBeGreaterThanOrEqual(0)
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(320)
   await page.locator('#toastuiImageFileInput').setInputFiles({
     name: 'robot-upload.png',
     mimeType: 'image/png',
@@ -510,6 +516,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
 
   await page.getByRole('button', { name: /게시글 올리기|Publish post/ }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 720 })
   await expect(page.locator('article strong')).toHaveText('Which robot are you building?')
   await expect(page.getByRole('img', { name: 'Board thumbnail' })).toHaveAttribute('src', imageUrl)
   const upload = page.getByRole('img', { name: 'robot-upload.png' })
