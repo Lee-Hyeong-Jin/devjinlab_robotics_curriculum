@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cx } from '@/lib/cx'
 
 export interface NavMenuProps {
-  /** The page links. In the bar from `md` up, in the menu below that. */
+  /** The page links. In the bar from `lg` up, in the menu below that. */
   tabs: ReactNode
   /** Account, language and theme. In the bar from `xl` up, in the menu below that. */
   utilities: ReactNode
@@ -18,8 +18,8 @@ export interface NavMenuProps {
  *
  * One DOM tree serves every width, so nothing is rendered twice and no id is duplicated:
  *
- * - below `md` (phones) the links and the utilities sit in one panel under the bar,
- * - from `md` (tablets) the links move into the bar and the panel holds the utilities only,
+ * - below `lg` (phones and portrait tablets) the links and the utilities sit in one panel under the bar,
+ * - from `lg` (landscape tablets) the links move into the bar and the panel holds the utilities only,
  * - from `xl` everything is in the bar and the menu button is gone.
  *
  * The panel is a disclosure (`aria-expanded` + `aria-controls`), not a modal dialog: the page
@@ -85,15 +85,15 @@ export function NavMenu({ tabs, utilities, labels }: NavMenuProps) {
         className={cx(
           open ? 'flex' : 'hidden',
           'bg-surface border-border-default absolute inset-x-0 top-full max-h-[calc(100dvh-var(--nav-height))] flex-col gap-3 overflow-y-auto border-b p-4 shadow-lg',
-          'md:contents',
+          'lg:contents',
         )}
       >
-        <div className="flex flex-col gap-1 md:min-w-0 md:flex-row md:items-center">{tabs}</div>
+        <div className="flex flex-col gap-1 lg:min-w-0 lg:flex-row lg:items-center">{tabs}</div>
         <div
           className={cx(
-            open ? 'md:flex' : 'md:hidden',
+            open ? 'lg:flex' : 'lg:hidden',
             'border-border-default flex flex-col items-start gap-3 border-t pt-3',
-            'md:bg-surface md:absolute md:top-full md:right-4 md:w-80 md:rounded-b-xl md:border md:border-t-0 md:p-4 md:shadow-lg',
+            'lg:bg-surface lg:absolute lg:top-full lg:right-4 lg:w-80 lg:rounded-b-xl lg:border lg:border-t-0 lg:p-4 lg:shadow-lg',
             'xl:static xl:ml-auto xl:flex xl:w-auto xl:flex-row xl:items-center xl:gap-2 xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none',
           )}
         >

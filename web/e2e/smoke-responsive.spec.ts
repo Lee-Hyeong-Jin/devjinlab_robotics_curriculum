@@ -71,8 +71,8 @@ for (const viewport of VIEWPORTS) {
       const roadmap = nav.getByRole('link', { name: /^(로드맵|Roadmap)$/ })
       const theme = nav.getByRole('group', { name: /테마|Theme/ })
 
-      // From the tablet width up the page links are in the bar; on a phone they are in the menu.
-      if (viewport.width >= 768) await expect(roadmap).toBeVisible()
+      // From landscape tablet width up the links are in the bar. Narrower screens use the menu.
+      if (viewport.width >= 1024) await expect(roadmap).toBeVisible()
       else await expect(roadmap).toBeHidden()
       await expect(theme).toBeHidden()
 
