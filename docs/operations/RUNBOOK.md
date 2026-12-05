@@ -178,6 +178,8 @@ curl -fsS localhost:8000/version                     # 4. 확인
 | `RC_PUBLIC_URL` | `http://localhost:3000` | 웹 주소(재설정 링크, OIDC 복귀) |
 | `RC_AUTH_COOKIE_SECURE` | `1` | 세션 쿠키 `Secure`. `0` 은 HTTP 개발 전용 |
 | `RC_SMTP_HOST` 외 `RC_SMTP_*` | 비어 있음 | 메일. 없으면 비밀번호 재설정·인증 메일 재전송 503, 이메일 인증 상태는 `unavailable` (§8.1) |
+| `RC_AUTH_ALLOW_SIGNUP` | `1` | `0` 이면 공개 가입 요청을 거부 |
+| `RC_AUTH_AUDIT_RETENTION_DAYS` | `90` | 감사 조회와 CSV에서 행위자 식별자를 숨기는 기준 일수 |
 | `RC_AUTH_REQUIRE_VERIFIED_EMAIL` | `0` | `1` 이면 미인증 계정은 로그인·조회는 되고 학습 데이터 쓰기·PAT 발급이 403. SMTP 없이 `1` 이면 기동을 거부 |
 | `RC_PUBLIC_CONTENT` | `0` | `1` 이면 커리큘럼(코스·모듈·레슨·자료·검색)의 GET 을 익명에 공개(ADR 0016). 진행도·노트·퀴즈·리포트·`/me`·`/admin`·`/roadmap`·모든 쓰기는 계속 세션 필요. 웹의 색인 허용도 이 값을 따른다 |
 | `RC_PUBLIC_URL` (web 에도) | `http://localhost:3000` | canonical·hreflang·`sitemap.xml`·`robots.txt`·OpenGraph 의 기준 주소. api 와 web 양쪽에 같은 값을 준다 |

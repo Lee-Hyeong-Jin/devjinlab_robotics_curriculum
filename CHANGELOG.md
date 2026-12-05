@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Admin: tighten metrics and tables, align filter toolbars, and streamline account detail navigation.
+- Admin: add breadcrumbs and a collapsible navigation menu on small screens.
 - Web: use the native Markdown composer for community posts, with a rendered preview and
   removable attachments.
 - Web: streamline the comment composer with a growing Markdown field, a compact toolbar,
@@ -25,6 +27,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SEO_REGRESSION_CHECKLIST.md`.
 
 ### Fixed
+- Server: erase PostgreSQL account, learning and monitoring data in the same transaction.
+- Compose: pass signup, email verification and audit retention policies to the API.
+- Admin: report reset-mail delivery failures, record credential revocations with current
+  authority, hide expired audit actor identifiers, and keep raw exception messages out of
+  monitoring responses.
+- Admin: neutralize more spreadsheet formula prefixes in audit downloads and avoid
+  redundant account queries in monitoring KPIs.
+- Admin: stop user, audit and monitoring pagination at the last matching row, report
+  invalid filters and cursors, and explain unavailable account recovery actions.
+- Admin: protect the last active administrator during concurrent account changes, preserve
+  deleted account status, and distinguish failed reads from empty results.
+- Admin: keep user-list filters when returning from details, show the audit target filter,
+  and let available monitoring sections remain visible during partial outages.
+- Admin: require valid audit actor and date filters before listing or exporting records.
+- Web: publish maximum-length community drafts with three attachments and keep attached
+  images visible when a draft ends with an unclosed Markdown code fence.
 - Web: keep community post editor tools and image dialogs inside narrow screens, and wrap
   long device names so account session actions stay in view. Keep Markdown table headings
   readable in narrow discussions.

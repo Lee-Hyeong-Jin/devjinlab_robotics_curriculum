@@ -19,6 +19,7 @@ from typing import Any
 import anyio
 import httpx
 from fastapi import FastAPI, Request
+from sqlalchemy import Connection
 
 from robotics_curriculum import __version__
 from robotics_curriculum.api.deps import AppState, ContentIndex, open_progress_store
@@ -117,7 +118,7 @@ def build_auth(
     *,
     config: AuthConfig | None = None,
     mailer: Mailer | None = _FROM_ENV,
-    on_erase: Callable[[int], None] | None = None,
+    on_erase: Callable[[int, Connection | None], None] | None = None,
 ) -> AuthService:
     """Server mode: the auth service over ``RC_DATABASE_URL`` (or SQLite ``auth.db``)."""
     url = settings.database_url or f"sqlite:///{settings.data_dir / 'auth.db'}"
@@ -127,17 +128,27 @@ def build_auth(
         smtp = SmtpConfig.from_env(os.environ)
         mailer = SmtpMailer(smtp) if smtp else None
 
+    auth_store = SqlAuthStore.from_url(url)
+
     def erase_learning_data(user_id: int) -> None:
-        store = open_progress_store(settings)
-        try:
-            store.delete_user(user_id)
-        finally:
-            store.close()
+        connection = auth_store.account_connection
+        if auth_store.engine.dialect.name == "postgresql":
+            from robotics_curriculum.progress.postgres import delete_user_rows
+
+            if connection is None:
+                raise RuntimeError("PostgreSQL account erasure requires an open transaction")
+            delete_user_rows(connection, user_id)
+        else:
+            store = open_progress_store(settings)
+            try:
+                store.delete_user(user_id)
+            finally:
+                store.close()
         if on_erase is not None:
-            on_erase(user_id)
+            on_erase(user_id, connection)
 
     return AuthService(
-        SqlAuthStore.from_url(url),
+        auth_store,
         config=config or AuthConfig.from_env(os.environ),
         mailer=mailer,
         clock=clock,
@@ -194,10 +205,10 @@ def create_app(
     load_content(state)
     if settings.server_mode:
 
-        def forget_in_monitoring(user_id: int) -> None:
+        def forget_in_monitoring(user_id: int, connection: Connection | None) -> None:
             # Account deletion also detaches the user from the failed-request log.
             if state.ops is not None:
-                state.ops.store.erase_user(user_id)
+                state.ops.store.erase_user(user_id, connection=connection)
 
         state.auth = build_auth(
             settings, clock, config=auth_config, mailer=mailer, on_erase=forget_in_monitoring

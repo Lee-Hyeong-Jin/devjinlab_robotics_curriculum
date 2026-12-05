@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 
+import { positiveInt } from '../admin-query'
 import { apiDelete, apiPatch, apiPost } from '../api/client'
 import type { Role, UserStatus } from '../api/types'
 import { toActionState } from './problem'
@@ -26,13 +27,20 @@ function text(form: FormData, field: string): string {
  */
 export async function updateUser(_previous: ActionState, form: FormData): Promise<ActionState> {
   const t = await getTranslations('admin')
-  const id = text(form, 'userId')
+  const id = positiveInt(text(form, 'userId'))
+  if (id === undefined) return { error: t('invalidUserId') }
   const role = text(form, 'role')
   const status = text(form, 'status')
 
   const body: { role?: Role; status?: UserStatus } = {}
-  if (ROLES.includes(role as Role)) body.role = role as Role
-  if (STATUSES.includes(status as UserStatus)) body.status = status as UserStatus
+  if (
+    (role && !ROLES.includes(role as Role)) ||
+    (status && !STATUSES.includes(status as UserStatus))
+  ) {
+    return { error: t('invalidUserChange') }
+  }
+  if (role) body.role = role as Role
+  if (status) body.status = status as UserStatus
   if (Object.keys(body).length === 0) return { error: t('nothingToChange') }
 
   try {
@@ -51,7 +59,8 @@ export async function revokeUserSessions(
   form: FormData,
 ): Promise<ActionState> {
   const t = await getTranslations('admin')
-  const id = text(form, 'userId')
+  const id = positiveInt(text(form, 'userId'))
+  if (id === undefined) return { error: t('invalidUserId') }
   try {
     await apiDelete(`/api/v1/admin/users/${encodeURIComponent(id)}/sessions`)
   } catch (error) {
@@ -63,7 +72,7 @@ export async function revokeUserSessions(
 }
 
 /** Path of one user's admin page; revalidated after an action so its lists are fresh. */
-function userPath(id: string): string {
+function userPath(id: number): string {
   return `${USERS_PATH}/${encodeURIComponent(id)}`
 }
 
@@ -73,17 +82,21 @@ export async function revokeUserTokens(
   form: FormData,
 ): Promise<ActionState> {
   const t = await getTranslations('admin')
-  const id = text(form, 'userId')
-  let revoked = 0
+  const id = positiveInt(text(form, 'userId'))
+  if (id === undefined) return { error: t('invalidUserId') }
+  let revoked: number | undefined
   try {
     const result = await apiDelete<{ revoked: number }>(
       `/api/v1/admin/users/${encodeURIComponent(id)}/tokens`,
     )
-    revoked = result?.revoked ?? 0
+    revoked = result?.revoked
   } catch (error) {
     return toActionState(error, t('revokeTokensFailed'))
   }
   revalidatePath(userPath(id))
+  if (typeof revoked !== 'number' || !Number.isSafeInteger(revoked) || revoked < 0) {
+    return { error: t('revokeTokensUnconfirmed') }
+  }
   return { message: t('tokensRevoked', { count: revoked }) }
 }
 
@@ -98,7 +111,8 @@ export async function sendPasswordReset(
   form: FormData,
 ): Promise<ActionState> {
   const t = await getTranslations('admin')
-  const id = text(form, 'userId')
+  const id = positiveInt(text(form, 'userId'))
+  if (id === undefined) return { error: t('invalidUserId') }
   try {
     await apiPost(`/api/v1/admin/users/${encodeURIComponent(id)}/password-reset`)
   } catch (error) {

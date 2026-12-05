@@ -171,7 +171,7 @@ def test_issue_35_a_page_the_web_failed_to_render_is_listed(tmp_path: Path) -> N
     # The query string is not stored, and the digest is the key to the web server's log.
     assert row["path"] == "/modules/m1-math-physics/m1-vectors-matrices"
     assert row["request_id"] == "2457749570"
-    assert (row["error_type"], row["error_message"]) == ("ApiError", "GET /api/v1/me → 401")
+    assert (row["error_type"], row["error_message"]) == ("ApiError", None)
 
 
 def test_issue_35_refused_page_views_are_counted_and_shown(tmp_path: Path) -> None:

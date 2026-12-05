@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useId } from 'react'
+import { startTransition, useActionState, useId, useState } from 'react'
 
 import { EMPTY_ACTION_STATE, type ActionState } from '@/lib/actions/result'
 
@@ -23,11 +23,30 @@ export interface SelectActionProps {
 
 /** A row form with one or more selects and an apply button (admin tables). */
 export function SelectAction({ action, hidden, selects, label, pendingLabel }: SelectActionProps) {
-  const [state, formAction] = useActionState(action, EMPTY_ACTION_STATE)
+  const [draft, setDraft] = useState<Record<string, string>>({})
+  const [state, formAction, pending] = useActionState(
+    async (previous: ActionState, form: FormData) => {
+      for (const select of selects) {
+        if (form.get(select.name) === select.value) form.delete(select.name)
+      }
+      const result = await action(previous, form)
+      if (!result.error) setDraft({})
+      return result
+    },
+    EMPTY_ACTION_STATE,
+  )
   const prefix = useId()
 
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-2">
+    <form
+      className="flex flex-wrap items-end gap-2"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (pending) return
+        const form = new FormData(event.currentTarget)
+        startTransition(() => formAction(form))
+      }}
+    >
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -39,7 +58,12 @@ export function SelectAction({ action, hidden, selects, label, pendingLabel }: S
           <select
             id={`${prefix}-${select.name}`}
             name={select.name}
-            defaultValue={select.value}
+            value={draft[select.name] ?? select.value}
+            onChange={(event) => {
+              const value = event.target.value
+              setDraft((fields) => ({ ...fields, [select.name]: value }))
+            }}
+            disabled={pending}
             className="bg-surface border-border-default text-primary min-h-11 rounded-lg border px-2 py-1.5 text-base sm:text-sm"
           >
             {select.options.map((option) => (
@@ -50,7 +74,7 @@ export function SelectAction({ action, hidden, selects, label, pendingLabel }: S
           </select>
         </div>
       ))}
-      <SubmitButton kind="secondary" pendingLabel={pendingLabel}>
+      <SubmitButton kind="secondary" pendingLabel={pendingLabel} pending={pending}>
         {label}
       </SubmitButton>
       {state.error ? (

@@ -51,6 +51,7 @@ from robotics_curriculum.api.ops_schemas import (
     Visits,
     VisitTotals,
 )
+from robotics_curriculum.api.pagination import parse_cursor
 from robotics_curriculum.api.problems import problem_responses
 from robotics_curriculum.learn.platform import LearningKpis, activated, learning_kpis
 from robotics_curriculum.ops import system
@@ -416,13 +417,9 @@ def failed_requests(
 ) -> FailedRequestPage:
     """Requests that failed on the server's side (5xx), newest first.
 
-    Each carries the request id: the full stack trace is in the server log under the same id.
+    Each carries an error type and a reference for the full stack trace in the server log.
     """
-    if cursor is not None and not cursor.isdigit():
-        raise HTTPException(422, "invalid cursor")
-    rows = ops.store.request_errors(
-        limit, int(cursor) if cursor else None, status=status, route=route
-    )
+    rows = ops.store.request_errors(limit + 1, parse_cursor(cursor), status=status, route=route)
     auth.record(ctx, "admin.monitoring.viewed", principal.user.id, detail={"view": "errors"})
     return FailedRequestPage(
         items=[
@@ -437,11 +434,11 @@ def failed_requests(
                 request_id=r.request_id,
                 user_id=r.user_id,
                 error_type=r.error_type,
-                error_message=r.error_message,
+                error_message=None,  # Older rows can contain raw exception text.
             )
-            for r in rows
+            for r in rows[:limit]
         ],
-        next_cursor=str(rows[-1].id) if len(rows) == limit else None,
+        next_cursor=str(rows[limit - 1].id) if len(rows) > limit else None,
         total_24h=ops.store.count_request_errors(state.clock() - timedelta(hours=24)),
     )
 
@@ -548,9 +545,12 @@ def kpis(principal: AdminPrincipal, auth: Auth, ctx: Ctx, state: State, ops: Ops
     """
     now = state.clock()
     today = state.local_now().date()
-    daily, weekly, monthly = (auth.active_users(1), auth.active_users(7), auth.active_users(30))
+    daily = auth.active_users(1)
+    weekly_ids = auth.active_user_ids(7)
+    weekly = len(weekly_ids)
+    monthly = auth.active_users(30)
 
-    accounts = auth.accounts_overview()
+    users_total, signups_7d, signups_30d = auth.account_growth(now)
     month = ops.store.daily_visits(today - timedelta(days=29), today)
     visitor_days = sum(day.visitors for day in month)
 
@@ -566,7 +566,7 @@ def kpis(principal: AdminPrincipal, auth: Auth, ctx: Ctx, state: State, ops: Ops
     new_accounts = auth.cohort(30, 0)
     started = activated(new_accounts, lessons)
     week_old = auth.cohort(14, 7)
-    came_back = week_old & auth.active_user_ids(7)
+    came_back = week_old & weekly_ids
 
     auth.record(ctx, "admin.monitoring.viewed", principal.user.id, detail={"view": "kpi"})
     return Kpis(
@@ -578,17 +578,15 @@ def kpis(principal: AdminPrincipal, auth: Auth, ctx: Ctx, state: State, ops: Ops
             stickiness=daily / monthly if monthly else None,
         ),
         growth=Growth(
-            users_total=accounts.total,
-            signups_7d=accounts.new_7d,
-            signups_30d=accounts.new_30d,
+            users_total=users_total,
+            signups_7d=signups_7d,
+            signups_30d=signups_30d,
             visitor_days_30d=visitor_days,
             # More sign-ups than counted visitors means the visits were not counted (page-view
             # intake off or refused, sign-ups through the API): a ratio above 100% is not a
             # conversion rate, so none is reported.
             visit_to_signup=(
-                accounts.new_30d / visitor_days
-                if visitor_days and accounts.new_30d <= visitor_days
-                else None
+                signups_30d / visitor_days if visitor_days and signups_30d <= visitor_days else None
             ),
         ),
         cohorts=Cohorts(

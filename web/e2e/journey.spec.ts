@@ -368,6 +368,12 @@ test('an operator works through the admin console (AC-ADM.5)', async ({ page }) 
   await expect(page.getByRole('heading', { name: /^(시스템|System)$/ })).toBeVisible()
   expect(await seriousViolations(page), 'axe on /admin').toEqual([])
 
+  await page.goto('/admin/users?role=unknown')
+  await expect(
+    page.getByRole('alert').filter({ hasText: /필터를 수정|Correct these filters/ }),
+  ).toBeVisible()
+  await expect(page.getByRole('table')).toHaveCount(0)
+
   // Find the learner by part of the address and open the account.
   await page.goto('/admin/users')
   await page.getByRole('searchbox').fill(learner.email.split('@')[0] ?? '')
@@ -376,14 +382,72 @@ test('an operator works through the admin console (AC-ADM.5)', async ({ page }) 
   await expect(page.getByRole('status').filter({ hasText: /1명|1 user/ })).toBeVisible()
   expect(await seriousViolations(page), 'axe on /admin/users').toEqual([])
   await page.getByRole('link', { name: learner.email }).click()
-  await page.waitForURL(/\/admin\/users\/\d+$/)
+  await page.waitForURL((url) => /^\/admin\/users\/\d+$/.test(url.pathname))
   await expect(page.getByRole('heading', { level: 1, name: learner.email })).toBeVisible()
-  expect(await seriousViolations(page), 'axe on the user page').toEqual([])
+
+  const sections = page.getByRole('navigation', { name: /사용자 상세 섹션|User detail sections/ })
+  await expect(sections.getByRole('link', { name: /API 토큰|API tokens/ })).toHaveAttribute(
+    'href',
+    '#tokens-heading',
+  )
+
+  // The detail page can return to the filtered results.
+  await page
+    .getByRole('navigation', { name: /현재 위치|Breadcrumb/i })
+    .getByRole('link', { name: /사용자|Users/i })
+    .click()
+  await expect(page.getByRole('searchbox')).toHaveValue(learner.email.split('@')[0] ?? '')
+  await page.getByRole('link', { name: learner.email }).click()
+  await expect(page.getByRole('heading', { level: 1, name: learner.email })).toBeVisible()
+
+  const detailForScan = await page.context().newPage()
+  try {
+    await detailForScan.goto(page.url())
+    await expect(
+      detailForScan.getByRole('heading', { level: 1, name: learner.email }),
+    ).toBeVisible()
+    expect(await seriousViolations(detailForScan), 'axe on the user page').toEqual([])
+  } finally {
+    await detailForScan.close()
+  }
+
+  const access = page.locator('section[aria-labelledby="access-heading"]')
+  await access.getByLabel(/역할|Role/).selectOption('author')
+  await access.getByRole('button', { name: /적용|Apply/ }).click()
+  await expect(access.getByRole('status')).toBeVisible()
+  await expect(access.getByLabel(/역할|Role/)).toHaveValue('author')
+  await access.getByLabel(/상태|Status/).selectOption('disabled')
+  await access.getByRole('button', { name: /적용|Apply/ }).click()
+  await expect(page.getByText(/활성 계정에만|available for active accounts/)).toBeVisible()
+  await access.getByLabel(/상태|Status/).selectOption('active')
+  await access.getByRole('button', { name: /적용|Apply/ }).click()
+  await expect(page.getByText(/활성 계정에만|available for active accounts/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /재설정 메일|password-reset email/ })).toHaveCount(
+    0,
+  )
+  await expect(page.getByText(/메일이 설정되지 않아|mail is not configured/).last()).toBeVisible()
+
+  page.once('dialog', (dialog) => void dialog.accept())
+  await page.getByRole('button', { name: /모든 기기|Sign out everywhere/ }).click()
+  await expect(page.locator('[data-flash]')).toBeVisible()
 
   // An action asks first, runs, and says what happened.
   page.once('dialog', (dialog) => void dialog.accept())
   await page.getByRole('button', { name: /API 토큰 모두 폐기|Revoke all API tokens/ }).click()
   await expect(page.getByText(/토큰 0개를 폐기했습니다|Revoked 0 tokens/)).toBeVisible()
+
+  // Invalid input must not offer an export for a wider range.
+  await page.goto('/admin/audit?actor_user_id=abc')
+  await expect(
+    page.getByRole('alert').filter({ hasText: /필터를 수정|Correct these filters/ }),
+  ).toBeVisible()
+  await expect(page.locator('input[name=actor_user_id]')).toHaveValue('abc')
+  await expect(page.locator('a[href^="/admin/audit/export"]')).toHaveCount(0)
+  await expect(page.getByRole('table')).toHaveCount(0)
+
+  await page.goto('/admin/audit?from=2026-12-05&to=2026-12-04')
+  await expect(page.getByRole('alert').filter({ hasText: /종료일|end date/ })).toBeVisible()
+  await expect(page.locator('a[href^="/admin/audit/export"]')).toHaveCount(0)
 
   // The audit log shows it, with the operator named, and exports as CSV.
   await page.goto('/admin/audit?action=auth.tokens.revoked_by_admin')
@@ -394,6 +458,17 @@ test('an operator works through the admin console (AC-ADM.5)', async ({ page }) 
   expect(exported.ok()).toBe(true)
   expect(exported.headers()['content-type']).toContain('text/csv')
   expect((await exported.text()).split('\r\n')[0]).toContain('actor_email')
+
+  await page.goto('/admin/monitoring?cursor=invalid')
+  await expect(page.locator('section[aria-labelledby="system"]')).toBeVisible()
+  await page.getByRole('link', { name: /최신 실패 요청|Show latest failed requests/ }).click()
+  await expect(page).toHaveURL((url) => !url.searchParams.has('cursor'))
+  const refresh = page.getByRole('button', { name: /^(새로고침|Refresh)$/ })
+  const auto = page.getByRole('checkbox', { name: /30초|every 30 seconds/i })
+  await refresh.click()
+  await auto.check()
+  await expect(auto).toBeChecked()
+  await auto.uncheck()
 
   // Monitoring: the five areas are there, with real numbers behind them (AC-MON.6).
   await page.goto('/admin/monitoring')
@@ -420,6 +495,15 @@ test('an operator works through the admin console (AC-ADM.5)', async ({ page }) 
 
   // None of it scrolls sideways on a phone.
   await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/admin')
+  const adminNav = page.getByRole('navigation', { name: /^(관리자 메뉴|Admin menu)$/i })
+  const menu = adminNav.getByRole('button')
+  await menu.click()
+  const firstAdminLink = adminNav.getByRole('link').first()
+  await firstAdminLink.focus()
+  await firstAdminLink.press('Escape')
+  await expect(menu).toBeFocused()
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
   for (const path of ['/admin', '/admin/monitoring', '/admin/users', '/admin/audit']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

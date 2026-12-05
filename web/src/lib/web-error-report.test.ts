@@ -9,7 +9,7 @@ afterEach(() => {
 })
 
 describe('webErrorReport (#35)', () => {
-  it('sends the path, the error and its digest to the API', () => {
+  it('sends the path, error type and digest to the API', () => {
     process.env.RC_API_BASE_URL = 'http://api:8000/'
     const error = Object.assign(new TypeError('cannot read x'), { digest: '2457749570' })
     const report = webErrorReport(error, '/modules/m1/l1')
@@ -19,7 +19,6 @@ describe('webErrorReport (#35)', () => {
       path: '/modules/m1/l1',
       digest: '2457749570',
       error_type: 'TypeError',
-      message: 'cannot read x',
     })
   })
 
@@ -36,11 +35,10 @@ describe('webErrorReport (#35)', () => {
       path: '/',
       digest: null,
       error_type: null,
-      message: null,
     })
     const long = webErrorReport(new Error('m'.repeat(5000)), `/${'p'.repeat(900)}`)
     const body = JSON.parse(String(long.init.body))
-    expect(body.message.length).toBe(1000)
+    expect(body).not.toHaveProperty('message')
     expect(body.path.length).toBe(500)
   })
 })

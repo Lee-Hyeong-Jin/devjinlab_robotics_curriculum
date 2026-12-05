@@ -2,12 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 
-import { Card } from '@/components/Card'
 import { Chip } from '@/components/Chip'
 import { DataTable, type Column } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
 import { RowAction } from '@/components/form/RowAction'
 import { SelectAction } from '@/components/form/SelectAction'
+import { Forbidden } from '@/components/Forbidden'
 import { PageHeader } from '@/components/PageHeader'
 import {
   revokeUserSessions,
@@ -15,11 +15,16 @@ import {
   sendPasswordReset,
   updateUser,
 } from '@/lib/actions/admin'
-import { positiveInt } from '@/lib/admin-query'
-import { apiGetOrNull } from '@/lib/api/client'
+import { param, positiveInt, usersListPath } from '@/lib/admin-query'
+import { getAdminViewer } from '@/lib/admin-viewer'
+import { apiGet } from '@/lib/api/client'
+import { isNotFound } from '@/lib/api/errors'
 import type { AdminUserOverview, AuditEntry, Role, UserStatus } from '@/lib/api/types'
-import { getMe } from '@/lib/auth'
 import { formatDate, formatDateTime, formatMinutes } from '@/lib/format'
+
+import { SectionLinks } from '../../SectionLinks'
+
+import styles from '@/app/admin/admin.module.css'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin')
@@ -35,6 +40,7 @@ type Identity = AdminUserOverview['identities'][number]
 
 interface Params {
   params: Promise<{ userId: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 /**
@@ -43,23 +49,31 @@ interface Params {
  * Everything needed to answer "what is going on with this account" is on one page, next to
  * the actions that fix it. Each action is checked by the API, is audited, and asks first.
  */
-export default async function AdminUserPage({ params }: Params) {
-  const [t, tRole, tStatus, locale, { userId }, me] = await Promise.all([
+export default async function AdminUserPage({ params, searchParams }: Params) {
+  const [t, tRole, tStatus, locale, { userId }, query] = await Promise.all([
     getTranslations('admin'),
     getTranslations('role'),
     getTranslations('userStatus'),
     getLocale(),
     params,
-    getMe(),
+    searchParams,
   ])
+  const me = await getAdminViewer()
+  if (!me) return <Forbidden />
   const id = positiveInt(userId)
   const data = id
-    ? await apiGetOrNull(
+    ? await apiGet(
         `/api/v1/admin/users/${id}/overview` as '/api/v1/admin/users/{user_id}/overview',
-      )
+      ).catch((error: unknown) => {
+        if (isNotFound(error)) return null
+        throw error
+      })
     : null
   const back = (
-    <Link href="/admin/users" className="text-accent underline underline-offset-2">
+    <Link
+      href={usersListPath(param(query.list))}
+      className="text-accent underline underline-offset-2"
+    >
       {t('backToUsers')}
     </Link>
   )
@@ -67,7 +81,7 @@ export default async function AdminUserPage({ params }: Params) {
   if (!data) {
     return (
       <>
-        <PageHeader title={t('userTitle')} eyebrow={back} />
+        <PageHeader compact title={t('userTitle')} eyebrow={back} />
         <EmptyState title={t('userNotFound')} />
       </>
     )
@@ -172,8 +186,8 @@ export default async function AdminUserPage({ params }: Params) {
   return (
     <>
       <PageHeader
+        compact
         title={user.display_name || user.email}
-        eyebrow={back}
         actions={
           <>
             <Chip tone={user.role === 'learner' ? 'neutral' : 'accent'}>{tRole(user.role)}</Chip>
@@ -184,92 +198,128 @@ export default async function AdminUserPage({ params }: Params) {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card as="section" aria-labelledby="profile-heading">
-          <h2 id="profile-heading" className="text-primary mb-2 font-semibold">
+      <SectionLinks
+        label={t('userSections')}
+        sections={[
+          ['profile-heading', t('secProfile')],
+          ['access-heading', t('secAccess')],
+          ['sessions-heading', t('secSessions')],
+          ['tokens-heading', t('secTokens')],
+          ['identities-heading', t('secIdentities')],
+          ['user-audit-heading', t('secUserAudit')],
+        ]}
+      />
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <section aria-labelledby="profile-heading" className={`${styles.panel} ${styles.inset}`}>
+          <h2 id="profile-heading" className={`${styles.sectionHeading} scroll-mt-24`}>
             {t('secProfile')}
           </h2>
           <dl className="flex flex-col">
             {profile.map(([label, value]) => (
               <div
                 key={label}
-                className="border-border-default flex justify-between gap-4 border-b py-2 text-sm last:border-b-0"
+                className="border-border-default grid grid-cols-[minmax(6rem,2fr)_minmax(0,3fr)] gap-3 border-b py-2 text-sm last:border-b-0"
               >
                 <dt className="text-muted shrink-0">{label}</dt>
-                <dd className="text-primary text-right font-medium wrap-anywhere">{value}</dd>
+                <dd className="text-primary font-medium wrap-anywhere tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
-        </Card>
+        </section>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card as="section" aria-labelledby="access-heading">
-            <h2 id="access-heading" className="text-primary mb-3 font-semibold">
-              {t('secAccess')}
-            </h2>
-            {/* An admin cannot demote or disable themselves; the API refuses it. Offering
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className={styles.panel}>
+            <section aria-labelledby="access-heading" className={styles.inset}>
+              <h2 id="access-heading" className={`${styles.sectionHeading} scroll-mt-24`}>
+                {t('secAccess')}
+              </h2>
+              {/* An admin cannot demote or disable themselves; the API refuses it. Offering
                 the controls and refusing afterwards only invites the attempt (QA B-32). */}
-            {isSelf ? (
-              <p className="text-muted text-xs">{t('actionsSelfNote')}</p>
-            ) : (
-              <SelectAction
-                action={updateUser}
-                hidden={hidden}
-                label={t('save')}
-                pendingLabel={t('saving')}
-                selects={[
-                  {
-                    name: 'role',
-                    label: t('colRole'),
-                    value: user.role,
-                    options: ROLES.map((role) => ({ value: role, label: tRole(role) })),
-                  },
-                  {
-                    name: 'status',
-                    label: t('colStatus'),
-                    value: ASSIGNABLE_STATUS.includes(user.status) ? user.status : 'active',
-                    options: ASSIGNABLE_STATUS.map((status) => ({
-                      value: status,
-                      label: tStatus(status),
-                    })),
-                  },
-                ]}
-              />
-            )}
-          </Card>
+              {isSelf ? (
+                <p className="text-muted text-xs">{t('actionsSelfNote')}</p>
+              ) : (
+                <SelectAction
+                  action={updateUser}
+                  hidden={hidden}
+                  label={t('save')}
+                  pendingLabel={t('saving')}
+                  selects={[
+                    {
+                      name: 'role',
+                      label: t('colRole'),
+                      value: user.role,
+                      options: ROLES.map((role) => ({ value: role, label: tRole(role) })),
+                    },
+                    ...(user.status === 'deleted'
+                      ? []
+                      : [
+                          {
+                            name: 'status',
+                            label: t('colStatus'),
+                            value: ASSIGNABLE_STATUS.includes(user.status) ? user.status : '',
+                            options: [
+                              ...(ASSIGNABLE_STATUS.includes(user.status)
+                                ? []
+                                : [{ value: '', label: tStatus(user.status) }]),
+                              ...ASSIGNABLE_STATUS.map((status) => ({
+                                value: status,
+                                label: tStatus(status),
+                              })),
+                            ],
+                          },
+                        ]),
+                  ]}
+                />
+              )}
+            </section>
 
-          <Card as="section" aria-labelledby="actions-heading">
-            <h2 id="actions-heading" className="text-primary mb-3 font-semibold">
-              {t('secActions')}
-            </h2>
-            <div className="flex flex-wrap items-start gap-3">
-              <RowAction
-                action={revokeUserSessions}
-                hidden={hidden}
-                label={t('revokeSessions')}
-                pendingLabel={t('revoking')}
-                confirm={t('revokeConfirm')}
-              />
-              <RowAction
-                action={revokeUserTokens}
-                hidden={hidden}
-                label={t('revokeTokens')}
-                pendingLabel={t('revokingTokens')}
-                confirm={t('revokeTokensConfirm')}
-              />
-              <RowAction
-                action={sendPasswordReset}
-                hidden={hidden}
-                label={t('sendReset')}
-                pendingLabel={t('sendingReset')}
-                confirm={t('sendResetConfirm')}
-              />
-            </div>
-            <p className="text-muted mt-3 text-xs">{t('sendResetHint')}</p>
-          </Card>
+            <section
+              aria-labelledby="actions-heading"
+              className={`border-border-default border-t ${styles.inset}`}
+            >
+              <h2 id="actions-heading" className={styles.sectionHeading}>
+                {t('secActions')}
+              </h2>
+              <div className="flex flex-wrap items-start gap-3">
+                <RowAction
+                  action={revokeUserSessions}
+                  hidden={hidden}
+                  label={t('revokeSessions')}
+                  pendingLabel={t('revoking')}
+                  confirm={t('revokeConfirm')}
+                />
+                <RowAction
+                  action={revokeUserTokens}
+                  hidden={hidden}
+                  label={t('revokeTokens')}
+                  pendingLabel={t('revokingTokens')}
+                  confirm={t('revokeTokensConfirm')}
+                />
+                {user.status === 'active' && user.email_verification !== 'unavailable' ? (
+                  <RowAction
+                    action={sendPasswordReset}
+                    hidden={hidden}
+                    label={t('sendReset')}
+                    pendingLabel={t('sendingReset')}
+                    confirm={t('sendResetConfirm')}
+                  />
+                ) : null}
+              </div>
+              <p className="text-muted mt-3 text-xs">
+                {user.status !== 'active'
+                  ? t('sendResetInactive')
+                  : user.email_verification === 'unavailable'
+                    ? t('sendResetUnavailable')
+                    : t('sendResetHint')}
+              </p>
+            </section>
+          </div>
 
-          <Card as="section" aria-labelledby="user-learning-heading">
-            <h2 id="user-learning-heading" className="text-primary mb-2 font-semibold">
+          <section
+            aria-labelledby="user-learning-heading"
+            className={`${styles.panel} ${styles.inset}`}
+          >
+            <h2 id="user-learning-heading" className={styles.sectionHeading}>
               {t('secUserLearning')}
             </h2>
             <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -288,63 +338,84 @@ export default async function AdminUserPage({ params }: Params) {
               ).map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-muted text-xs">{label}</dt>
-                  <dd className="text-primary font-semibold">{value}</dd>
+                  <dd className="text-primary font-semibold tabular-nums">{value}</dd>
                 </div>
               ))}
             </dl>
-          </Card>
+          </section>
         </div>
       </div>
 
-      <section aria-labelledby="sessions-heading" className="mt-6">
-        <h2 id="sessions-heading" className="text-primary mb-3 font-semibold">
+      <section
+        aria-labelledby="sessions-heading"
+        className="border-border-default mt-6 border-t pt-4"
+      >
+        <h2 id="sessions-heading" className={`${styles.sectionHeading} scroll-mt-24`}>
           {t('secSessions')}
         </h2>
         <DataTable
+          compact
           caption={t('secSessions')}
           columns={sessionColumns}
           rows={data.sessions}
           rowKey={(row) => String(row.id)}
-          empty={<p className="text-muted text-sm">{t('noSessions')}</p>}
+          empty={
+            <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>
+              {t('noSessions')}
+            </p>
+          }
         />
       </section>
 
       <section aria-labelledby="tokens-heading" className="mt-6">
-        <h2 id="tokens-heading" className="text-primary mb-3 font-semibold">
+        <h2 id="tokens-heading" className={`${styles.sectionHeading} scroll-mt-24`}>
           {t('secTokens')}
         </h2>
         <DataTable
+          compact
           caption={t('secTokens')}
           columns={tokenColumns}
           rows={data.tokens}
           rowKey={(row) => String(row.id)}
-          empty={<p className="text-muted text-sm">{t('noTokens')}</p>}
+          empty={
+            <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>{t('noTokens')}</p>
+          }
         />
       </section>
 
       <section aria-labelledby="identities-heading" className="mt-6">
-        <h2 id="identities-heading" className="text-primary mb-3 font-semibold">
+        <h2 id="identities-heading" className={`${styles.sectionHeading} scroll-mt-24`}>
           {t('secIdentities')}
         </h2>
         <DataTable
+          compact
           caption={t('secIdentities')}
           columns={identityColumns}
           rows={data.identities}
           rowKey={(row) => String(row.id)}
-          empty={<p className="text-muted text-sm">{t('noIdentities')}</p>}
+          empty={
+            <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>
+              {t('noIdentities')}
+            </p>
+          }
         />
       </section>
 
       <section aria-labelledby="user-audit-heading" className="mt-6">
-        <h2 id="user-audit-heading" className="text-primary mb-3 font-semibold">
+        <h2 id="user-audit-heading" className={`${styles.sectionHeading} scroll-mt-24`}>
           {t('secUserAudit')}
         </h2>
         <DataTable
+          compact
           caption={t('secUserAudit')}
           columns={auditColumns}
           rows={data.recent_audit}
           rowKey={(row) => String(row.id)}
-          empty={<p className="text-muted text-sm">{t('noUserAudit')}</p>}
+          empty={
+            <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>
+              {t('noUserAudit')}
+            </p>
+          }
         />
         <p className="mt-3">
           <Link

@@ -19,9 +19,16 @@ export function oneOf<T extends string>(
 
 /** A positive integer id from the URL, or `undefined`. */
 export function positiveInt(value: string | undefined): number | undefined {
-  if (!value || !/^[0-9]{1,9}$/.test(value)) return undefined
+  if (!value || !/^[0-9]+$/.test(value)) return undefined
   const parsed = Number(value)
-  return parsed > 0 ? parsed : undefined
+  return Number.isSafeInteger(parsed) && parsed > 0 && parsed <= 2147483647 ? parsed : undefined
+}
+
+/** Match the API's non-negative, signed 64-bit database cursor. */
+export function validCursor(value: string | undefined): boolean {
+  if (value === undefined) return true
+  const digits = value.replace(/^0+/, '') || '0'
+  return /^[0-9]+$/.test(value) && digits.length <= 19 && BigInt(digits) <= 9223372036854775807n
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -40,14 +47,12 @@ export function dayToInstant(
   timeZone: string = serviceTimeZone(),
 ): string | undefined {
   if (!value || !DAY.test(value)) return undefined
-  let day = value
-  if (endOfDay) {
-    const next = new Date(`${value}T00:00:00Z`)
-    if (Number.isNaN(next.getTime())) return undefined
-    next.setUTCDate(next.getUTCDate() + 1)
-    day = next.toISOString().slice(0, 10)
+  const date = new Date(`${value}T00:00:00Z`)
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    return undefined
   }
-  return zonedDayStart(day, timeZone)?.toISOString()
+  if (endOfDay) date.setUTCDate(date.getUTCDate() + 1)
+  return zonedDayStart(date.toISOString().slice(0, 10), timeZone)?.toISOString()
 }
 
 /** `path?a=1&b=2` from the defined entries of `query`, in the order given. */
@@ -58,4 +63,22 @@ export function withQuery(path: string, query: Record<string, string | undefined
   }
   const text = search.toString()
   return text ? `${path}?${text}` : path
+}
+
+/** Only these query parameters can be carried from an account list to its detail page. */
+const USER_LIST_PARAMS = ['q', 'role', 'status', 'verified', 'cursor'] as const
+
+export function usersListQuery(query: Record<string, string | undefined>): string {
+  return withQuery(
+    '',
+    Object.fromEntries(USER_LIST_PARAMS.map((name) => [name, query[name]])),
+  ).slice(1)
+}
+
+export function usersListPath(query: string | undefined): string {
+  const params = new URLSearchParams(query)
+  return withQuery(
+    '/admin/users',
+    Object.fromEntries(USER_LIST_PARAMS.map((name) => [name, params.get(name) ?? undefined])),
+  )
 }

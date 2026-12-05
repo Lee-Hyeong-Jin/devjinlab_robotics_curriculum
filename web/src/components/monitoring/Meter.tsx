@@ -4,7 +4,6 @@ import type { MonitoringLevel } from '@/lib/api/types'
 import { cx } from '@/lib/cx'
 import { percentValue } from '@/lib/format'
 
-import { Card } from '../Card'
 import { Chip } from '../Chip'
 
 const BAR: Record<MonitoringLevel, string> = {
@@ -30,14 +29,14 @@ export interface MeterProps {
 export function Meter({ label, value, ratio, level, levelLabel, hint }: MeterProps) {
   const percent = ratio === null || ratio === undefined ? null : percentValue(ratio)
   return (
-    <Card className="flex flex-col gap-2">
+    <div className="bg-surface flex min-w-0 flex-col gap-1.5 px-4 py-3">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-muted text-xs font-medium tracking-wide uppercase">{label}</span>
+        <span className="text-muted text-xs font-medium">{label}</span>
         <Chip tone={TONE[level]}>{levelLabel}</Chip>
       </div>
       <span
         className={cx(
-          'text-2xl font-semibold tabular-nums',
+          'text-xl leading-tight font-semibold wrap-anywhere tabular-nums',
           level === 'critical' ? 'text-danger' : 'text-primary',
         )}
       >
@@ -50,12 +49,12 @@ export function Meter({ label, value, ratio, level, levelLabel, hint }: MeterPro
           aria-valuenow={percent}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="bg-track h-2 w-full overflow-hidden rounded-full"
+          className="bg-track h-1.5 w-full overflow-hidden rounded-full"
         >
           <div className={cx('h-full rounded-full', BAR[level])} style={{ width: `${percent}%` }} />
         </div>
       ) : null}
       {hint ? <span className="text-muted text-xs wrap-anywhere">{hint}</span> : null}
-    </Card>
+    </div>
   )
 }

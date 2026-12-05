@@ -371,10 +371,13 @@ class AuthService:
         )
         try:
             self.mailer.send(Mail(to=user.email, subject=subject, body=body))
-        except Exception:  # SMTP down, DNS, TLS, timeout: never surfaced to the caller
-            # The link cannot arrive, so drop the token instead of leaving it valid.
-            self.store.expire_one_time(user.id, kind, now)
-            logger.exception("mail delivery failed", extra={"kind": kind.value})
+        except Exception as error:  # SMTP down, DNS, TLS, timeout
+            # Revoke only this undelivered link. Another request may have issued a newer one.
+            self.store.consume_one_time(token_hash(token), kind, now)
+            logger.warning(
+                "mail delivery failed",
+                extra={"kind": kind.value, "error_type": type(error).__name__},
+            )
             self._audit(
                 ctx,
                 "auth.mail.failed",
@@ -703,13 +706,19 @@ class AuthService:
     # -- account deletion / export (FR-10.7) ------------------------------------------
 
     def delete_account(self, principal: Principal, password: str | None, ctx: Context) -> None:
-        user = principal.user
+        with self.store.account_access_guard(sqlite_transaction=False):
+            self._delete_account(principal.user.id, password, ctx)
+
+    def _delete_account(self, user_id: int, password: str | None, ctx: Context) -> None:
+        user = self.get_user(user_id)
+        if not user.is_active:
+            raise InvalidCredentials("authentication required")
         stored = self.store.password_hash(user.id)
         if stored is not None and not self.passwords.verify(stored, password or ""):
             raise InvalidCredentials(
                 "password is required to delete the account", code="password_required"
             )
-        if user.role is Role.ADMIN and self._is_last_admin(user.id):
+        if user.role is Role.ADMIN and self._is_last_admin():
             raise Conflict("the last admin cannot delete their account", code="last_admin")
         if self.erase_learning_data is not None:
             self.erase_learning_data(user.id)
@@ -732,7 +741,7 @@ class AuthService:
 
     # -- admin ------------------------------------------------------------------------
 
-    def _is_last_admin(self, user_id: int) -> bool:
+    def _is_last_admin(self) -> bool:
         return self.store.count_users(role=Role.ADMIN, status=UserStatus.ACTIVE) <= 1
 
     def list_users(
@@ -760,6 +769,15 @@ class AuthService:
         """How many users the same filters match in total (not just one page)."""
         return self.store.count_users(q=q, role=role, status=status, verified=verified)
 
+    def account_growth(self, now: datetime) -> tuple[int, int, int]:
+        """Total accounts and sign-ups over the last 7 and 30 days."""
+        count = self.store.count_users
+        return (
+            count(),
+            count(created_since=now - timedelta(days=7)),
+            count(created_since=now - timedelta(days=30)),
+        )
+
     def accounts_overview(self) -> AccountsOverview:
         """Totals for the admin overview, read in one go from the auth tables."""
         now = self.clock()
@@ -775,8 +793,9 @@ class AuthService:
             day = created.astimezone(tz).date()
             if day in per_day:
                 per_day[day] += 1
+        total, new_7d, new_30d = self.account_growth(now)
         return AccountsOverview(
-            total=count(),
+            total=total,
             by_role={role: count(role=role) for role in Role},
             by_status={status: count(status=status) for status in UserStatus},
             unverified=count(verified=False, status=UserStatus.ACTIVE),
@@ -785,8 +804,8 @@ class AuthService:
                 status=UserStatus.ACTIVE,
                 created_before=now - STALE_UNVERIFIED_AFTER,
             ),
-            new_7d=count(created_since=now - timedelta(days=7)),
-            new_30d=count(created_since=now - timedelta(days=30)),
+            new_7d=new_7d,
+            new_30d=new_30d,
             signups_daily=sorted(per_day.items()),
             active_sessions=self.store.count_active_sessions(now),
             logins_24h=self.store.login_counts(now - timedelta(hours=24)),
@@ -806,7 +825,7 @@ class AuthService:
             tokens=self.store.list_tokens(user.id),
             identities=self.store.list_identities(user.id),
             failed_logins_24h=failed,
-            recent_audit=self.store.list_audit(audit_limit, involving_user_id=user.id),
+            recent_audit=self.list_audit(audit_limit, involving_user_id=user.id),
         )
 
     def active_user_ids(self, days: float) -> set[int]:
@@ -833,6 +852,12 @@ class AuthService:
             raise NotFound(f"unknown user {user_id}")
         return user
 
+    def _require_active_admin(self, actor_id: int) -> User:
+        actor = self.get_user(actor_id)
+        if not actor.is_active or actor.role is not Role.ADMIN:
+            raise Forbidden("admin role required")
+        return actor
+
     def admin_update_user(
         self,
         actor: User,
@@ -842,15 +867,32 @@ class AuthService:
         role: Role | None = None,
         status: UserStatus | None = None,
     ) -> User:
+        with self.store.account_access_guard():
+            current_actor = self._require_active_admin(actor.id)
+            return self._admin_update_user(current_actor, user_id, ctx, role=role, status=status)
+
+    def _admin_update_user(
+        self,
+        actor: User,
+        user_id: int,
+        ctx: Context,
+        *,
+        role: Role | None,
+        status: UserStatus | None,
+    ) -> User:
         target = self.get_user(user_id)
         if status is not None and status not in (UserStatus.ACTIVE, UserStatus.DISABLED):
             raise Invalid("status can only be set to active or disabled", code="invalid_status")
-        losing_admin = target.role is Role.ADMIN and (
-            (role is not None and role is not Role.ADMIN) or (status is UserStatus.DISABLED)
+        if status is not None and target.status is UserStatus.DELETED:
+            raise Conflict("a deleted account cannot change status", code="deleted_account_status")
+        losing_admin = (
+            target.is_active
+            and target.role is Role.ADMIN
+            and ((role is not None and role is not Role.ADMIN) or (status is UserStatus.DISABLED))
         )
         if losing_admin and target.id == actor.id:
             raise Conflict("admins cannot remove their own admin access", code="self_demote")
-        if losing_admin and self._is_last_admin(target.id):
+        if losing_admin and self._is_last_admin():
             raise Conflict("the last admin cannot be demoted or disabled", code="last_admin")
         changes: dict[str, Any] = {}
         if role is not None and role is not target.role:
@@ -883,31 +925,41 @@ class AuthService:
         return updated
 
     def admin_revoke_sessions(self, actor: User, user_id: int, ctx: Context) -> int:
-        self.get_user(user_id)
-        count = self.store.revoke_user_sessions(user_id, self.clock())
-        self._audit(
-            ctx,
-            "auth.sessions.revoked_by_admin",
+        return self._admin_revoke(
             actor.id,
-            target_type="user",
-            target_id=str(user_id),
-            detail={"count": count},
+            user_id,
+            ctx,
+            self.store.revoke_user_sessions,
+            "auth.sessions.revoked_by_admin",
         )
-        return count
 
     def admin_revoke_tokens(self, actor: User, user_id: int, ctx: Context) -> int:
         """Revoke every personal access token of a user (a leaked token, an offboarding)."""
-        self.get_user(user_id)
-        count = self.store.revoke_user_tokens(user_id, self.clock())
-        self._audit(
-            ctx,
-            "auth.tokens.revoked_by_admin",
-            actor.id,
-            target_type="user",
-            target_id=str(user_id),
-            detail={"count": count},
+        return self._admin_revoke(
+            actor.id, user_id, ctx, self.store.revoke_user_tokens, "auth.tokens.revoked_by_admin"
         )
-        return count
+
+    def _admin_revoke(
+        self,
+        actor_id: int,
+        user_id: int,
+        ctx: Context,
+        revoke: Callable[[int, datetime], int],
+        action: str,
+    ) -> int:
+        with self.store.account_access_guard():
+            self._require_active_admin(actor_id)
+            self.get_user(user_id)
+            count = revoke(user_id, self.clock())
+            self._audit(
+                ctx,
+                action,
+                actor_id,
+                target_type="user",
+                target_id=str(user_id),
+                detail={"count": count},
+            )
+            return count
 
     def admin_send_password_reset(self, actor: User, user_id: int, ctx: Context) -> None:
         """Mail the user a password-reset link on an operator's request.
@@ -920,6 +972,7 @@ class AuthService:
             Conflict: The account is not active.
             NotFound: No such user.
         """
+        self._require_active_admin(actor.id)
         if self.mailer is None:
             raise Unavailable(
                 "password reset is disabled: mail is not configured on this server",
@@ -932,14 +985,18 @@ class AuthService:
             )
         # Only the newest reset link is valid (SRV-04).
         self.store.expire_one_time(target.id, TokenKind.RESET_PASSWORD, self.clock())
-        self._send_token(target, TokenKind.RESET_PASSWORD, self.config.reset_ttl, ctx)
+        sent = self._send_token(target, TokenKind.RESET_PASSWORD, self.config.reset_ttl, ctx)
         self._audit(
             ctx,
-            "auth.password.reset_sent_by_admin",
+            "auth.password.reset_sent_by_admin" if sent else "auth.password.reset_failed_by_admin",
             actor.id,
             target_type="user",
             target_id=str(target.id),
         )
+        if not sent:
+            raise Unavailable(
+                "password reset mail could not be delivered", code="reset_mail_failed"
+            )
 
     def list_audit(
         self,
@@ -952,6 +1009,7 @@ class AuthService:
         target_id: str | None = None,
         since: datetime | None = None,
         until: datetime | None = None,
+        involving_user_id: int | None = None,
     ) -> list[AuditEntry]:
         return self.store.list_audit(
             limit,
@@ -962,6 +1020,8 @@ class AuthService:
             target_id=target_id,
             since=since,
             until=until,
+            involving_user_id=involving_user_id,
+            actor_visible_since=self.clock() - self.config.audit_retention,
         )
 
     def purge_audit(self) -> int:
@@ -1042,17 +1102,27 @@ class AuthService:
             )
             user = self._maybe_bootstrap_admin(user, ctx)  # the IdP verified the email
         if mapped_role is not None and not user.role.includes(Role(mapped_role)):
-            # IdP group mapping only raises a role; demotion stays an admin decision.
-            before = user.role
-            user = self.store.update_user(user.id, now, role=Role(mapped_role))
-            self._audit(
-                ctx,
-                "user.role.changed",
-                None,
-                target_type="user",
-                target_id=str(user.id),
-                detail={"from": before.value, "to": mapped_role, "reason": f"idp:{provider}"},
-            )
+            # Re-read under the same guard as administrator writes so group mapping
+            # cannot overwrite a promotion that happened after the identity lookup.
+            with self.store.account_access_guard():
+                user = self.get_user(user.id)
+                if not user.is_active:
+                    raise InvalidCredentials("this account is disabled", code="account_disabled")
+                if not user.role.includes(Role(mapped_role)):
+                    before = user.role
+                    user = self.store.update_user(user.id, now, role=Role(mapped_role))
+                    self._audit(
+                        ctx,
+                        "user.role.changed",
+                        None,
+                        target_type="user",
+                        target_id=str(user.id),
+                        detail={
+                            "from": before.value,
+                            "to": mapped_role,
+                            "reason": f"idp:{provider}",
+                        },
+                    )
         result = self._new_session(user, ctx)
         self._audit(
             ctx,

@@ -10,6 +10,7 @@ export interface Column<Row> {
   /** Hide below the `sm` breakpoint. */
   hideOnMobile?: boolean
   className?: string
+  align?: 'numeric'
 }
 
 export interface DataTableProps<Row> {
@@ -17,6 +18,8 @@ export interface DataTableProps<Row> {
   caption: string
   /** Render the caption visually, not only for assistive tech. */
   captionVisible?: boolean
+  compact?: boolean
+  tableClassName?: string
   columns: ReadonlyArray<Column<Row>>
   rows: readonly Row[]
   rowKey: (row: Row, index: number) => string
@@ -35,6 +38,8 @@ export interface DataTableProps<Row> {
 export function DataTable<Row>({
   caption,
   captionVisible = false,
+  compact = false,
+  tableClassName,
   columns,
   rows,
   rowKey,
@@ -50,9 +55,15 @@ export function DataTable<Row>({
       // The one case where a non-interactive element takes focus: it scrolls.
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      className="border-border-default bg-surface focus-visible:outline-accent overflow-x-auto rounded-[var(--radius-card)] border focus-visible:outline-2"
+      className={cx(
+        'border-border-default bg-surface focus-visible:outline-accent overflow-x-auto border focus-visible:outline-2',
+        compact ? 'rounded-lg' : 'rounded-[var(--radius-card)]',
+      )}
     >
-      <table role="table" className="block w-full border-collapse text-sm md:table">
+      <table
+        role="table"
+        className={cx('block w-full border-collapse text-sm md:table', tableClassName)}
+      >
         <caption
           className={cx(
             captionVisible
@@ -70,7 +81,9 @@ export function DataTable<Row>({
                 role="columnheader"
                 scope="col"
                 className={cx(
-                  'text-muted px-4 py-2.5 text-left text-xs font-semibold tracking-wide uppercase',
+                  'text-muted text-xs font-semibold',
+                  compact ? 'px-3 py-2' : 'px-4 py-2.5 tracking-wide uppercase',
+                  column.align === 'numeric' ? 'text-right tabular-nums' : 'text-left',
                   column.hideOnMobile && 'hidden sm:table-cell',
                   column.className,
                 )}
@@ -85,14 +98,19 @@ export function DataTable<Row>({
             <tr
               key={rowKey(row, index)}
               role="row"
-              className="border-border-default flex flex-col gap-2 border-b px-4 py-3 last:border-b-0 md:table-row md:p-0"
+              className={cx(
+                'border-border-default flex flex-col border-b last:border-b-0 md:table-row md:p-0',
+                compact ? 'gap-1.5 px-3 py-2.5' : 'gap-2 px-4 py-3',
+              )}
             >
               {columns.map((column, columnIndex) => (
                 <td
                   key={column.key}
                   className={cx(
                     // Below `md`: the first column is the row's title; the others read "name  value".
-                    'text-primary min-w-0 align-top wrap-anywhere md:table-cell md:px-4 md:py-3',
+                    'text-primary min-w-0 align-top wrap-anywhere md:table-cell',
+                    compact ? 'md:px-3 md:py-2' : 'md:px-4 md:py-3',
+                    column.align === 'numeric' && 'tabular-nums md:text-right',
                     columnIndex > 0
                       ? 'grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline justify-items-start gap-x-3'
                       : 'block font-medium md:font-normal',

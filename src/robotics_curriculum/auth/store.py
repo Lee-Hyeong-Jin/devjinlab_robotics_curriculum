@@ -9,14 +9,17 @@ from __future__ import annotations
 
 import json
 from collections.abc import Collection, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
+from contextvars import ContextVar
 from datetime import UTC, datetime
+from threading import RLock
 from typing import Any, Protocol
 
 from sqlalchemy import (
     Connection,
     Engine,
     and_,
+    case,
     create_engine,
     delete,
     event,
@@ -24,6 +27,7 @@ from sqlalchemy import (
     insert,
     or_,
     select,
+    true,
     update,
 )
 from sqlalchemy.engine import RowMapping
@@ -55,6 +59,9 @@ from robotics_curriculum.auth.schema import (
     users,
 )
 
+# SQLite is the single-process server mode. Share the guard across store instances.
+_sqlite_account_lock = RLock()
+
 
 def _aware(value: datetime | None) -> datetime | None:
     """SQLite returns naive datetimes; everything here is UTC."""
@@ -71,6 +78,10 @@ def _req(value: datetime | None) -> datetime:
 
 class AuthStore(Protocol):
     """Everything the auth service needs from storage."""
+
+    def account_access_guard(
+        self, *, sqlite_transaction: bool = True
+    ) -> AbstractContextManager[None]: ...
 
     # users
     def create_user(
@@ -185,6 +196,7 @@ class AuthStore(Protocol):
         since: datetime | None = None,
         until: datetime | None = None,
         involving_user_id: int | None = None,
+        actor_visible_since: datetime | None = None,
     ) -> list[AuditEntry]: ...
     def anonymize_audit(self, before: datetime) -> int: ...
     def anonymize_actor(self, user_id: int) -> int: ...
@@ -212,6 +224,9 @@ class SqlAuthStore:
 
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
+        self._account_connection: ContextVar[Connection | None] = ContextVar(
+            "account_connection", default=None
+        )
 
     @classmethod
     def from_url(cls, url: str) -> SqlAuthStore:
@@ -234,8 +249,38 @@ class SqlAuthStore:
 
     @contextmanager
     def _tx(self) -> Iterator[Connection]:
+        current = self._account_connection.get()
+        if current is not None:
+            yield current
+            return
         with self.engine.begin() as conn:
             yield conn
+
+    @property
+    def account_connection(self) -> Connection | None:
+        """The current account operation's transaction, when one is open."""
+        return self._account_connection.get()
+
+    @contextmanager
+    def account_access_guard(self, *, sqlite_transaction: bool = True) -> Iterator[None]:
+        """Serialize account writes and share one transaction for their audit entries."""
+        postgres = self.engine.dialect.name == "postgresql"
+        with nullcontext() if postgres else _sqlite_account_lock:
+            if not postgres and not sqlite_transaction:
+                # Erasure may open the same SQLite database through the progress store.
+                yield
+                return
+            with self._tx() as conn:
+                if postgres:
+                    # Serialize account access changes across API workers.
+                    conn.exec_driver_sql("SELECT pg_advisory_xact_lock(72627501)")
+                else:
+                    conn.exec_driver_sql("BEGIN IMMEDIATE")
+                token = self._account_connection.set(conn)
+                try:
+                    yield
+                finally:
+                    self._account_connection.reset(token)
 
     def schema_ready(self) -> bool:
         """``True`` when every auth table exists (PostgreSQL needs an up-to-date migration)."""
@@ -847,6 +892,7 @@ class SqlAuthStore:
         since: datetime | None = None,
         until: datetime | None = None,
         involving_user_id: int | None = None,
+        actor_visible_since: datetime | None = None,
     ) -> list[AuditEntry]:
         """Audit entries, newest first.
 
@@ -854,11 +900,28 @@ class SqlAuthStore:
         change). ``involving_user_id`` finds entries the user made *or* was the target of,
         which is what an operator looking at one account needs.
         """
-        query = select(audit_log).order_by(audit_log.c.id.desc()).limit(limit)
+        actor_visible = (
+            true() if actor_visible_since is None else audit_log.c.at >= actor_visible_since
+        )
+        query = (
+            select(
+                audit_log.c.id,
+                audit_log.c.at,
+                case((actor_visible, audit_log.c.actor_user_id)).label("actor_user_id"),
+                case((actor_visible, audit_log.c.actor_ip)).label("actor_ip"),
+                audit_log.c.action,
+                audit_log.c.target_type,
+                audit_log.c.target_id,
+                audit_log.c.detail_json,
+                audit_log.c.request_id,
+            )
+            .order_by(audit_log.c.id.desc())
+            .limit(limit)
+        )
         if before_id is not None:
             query = query.where(audit_log.c.id < before_id)
         if actor_user_id is not None:
-            query = query.where(audit_log.c.actor_user_id == actor_user_id)
+            query = query.where(audit_log.c.actor_user_id == actor_user_id, actor_visible)
         if action_prefix:
             query = query.where(
                 func.substr(audit_log.c.action, 1, len(action_prefix)) == action_prefix
@@ -874,7 +937,7 @@ class SqlAuthStore:
         if involving_user_id is not None:
             query = query.where(
                 or_(
-                    audit_log.c.actor_user_id == involving_user_id,
+                    and_(audit_log.c.actor_user_id == involving_user_id, actor_visible),
                     and_(
                         audit_log.c.target_type == "user",
                         audit_log.c.target_id == str(involving_user_id),

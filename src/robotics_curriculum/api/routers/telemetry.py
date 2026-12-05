@@ -76,9 +76,9 @@ def page_view(body: PageViewIn, request: Request, state: State) -> Response:
 def web_error(body: WebErrorIn, request: Request, state: State) -> Response:
     """Record a page the web tier failed to render, so it shows among the failed requests.
 
-    Stored: the time, the page's path without its query, the error's type and message as the
-    web server saw them, and its digest (the reference shown on the error screen and written
-    in the web server's log). Nothing about the reader.
+    Stores the time, page path without its query, error type and digest. The digest
+    identifies the stack trace in the web server log. Raw messages may contain
+    credentials or personal data and are discarded.
 
     403 unless the caller is the web tier; 404 when monitoring is off.
     """
@@ -86,7 +86,5 @@ def web_error(body: WebErrorIn, request: Request, state: State) -> Response:
         raise HTTPException(404, "monitoring is not enabled on this server")
     if not _from_trusted_proxy(request, state):
         raise HTTPException(403, "render failures are accepted from the web tier only")
-    state.ops.record_web_error(
-        path=body.path, digest=body.digest, error_type=body.error_type, message=body.message
-    )
+    state.ops.record_web_error(path=body.path, digest=body.digest, error_type=body.error_type)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
