@@ -13,12 +13,10 @@ type InsertImage = (image: Blob, insert: (url: string, alt?: string) => void) =>
 export function ToastDiscussionEditor({
   editorRef,
   onImage,
-  post,
   hintId,
 }: {
   editorRef: RefObject<Editor | null>
   onImage: InsertImage
-  post: boolean
   hintId: string
 }) {
   const t = useTranslations('discussion')
@@ -26,7 +24,7 @@ export function ToastDiscussionEditor({
   const labelId = useId()
   const host = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
-  const label = post ? t('postBody') : t('commentBody')
+  const label = t('postBody')
 
   useEffect(() => {
     const container = host.current
@@ -71,8 +69,8 @@ export function ToastDiscussionEditor({
           theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches)
         editorRef.current = new ToastEditor({
           el: host.current,
-          height: post ? '420px' : '220px',
-          initialEditType: post ? 'markdown' : 'wysiwyg',
+          height: '420px',
+          initialEditType: 'markdown',
           previewStyle: 'tab',
           language: locale === 'ko' ? 'ko-KR' : 'en-US',
           usageStatistics: false,
@@ -83,17 +81,11 @@ export function ToastDiscussionEditor({
               USE_PROFILES: { html: true },
               ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i,
             }),
-          toolbarItems: post
-            ? [
-                ['heading', 'bold', 'italic', 'strike'],
-                ['quote', 'ul', 'ol'],
-                ['link', 'image', 'code', 'codeblock'],
-              ]
-            : [
-                ['bold', 'italic'],
-                ['ul', 'ol'],
-                ['link', 'image', 'code'],
-              ],
+          toolbarItems: [
+            ['heading', 'bold', 'italic', 'strike'],
+            ['quote', 'ul', 'ol'],
+            ['link', 'image', 'code', 'codeblock'],
+          ],
           hooks: { addImageBlobHook: onImage },
         })
         for (const element of host.current.querySelectorAll('[contenteditable="true"]')) {
@@ -113,7 +105,7 @@ export function ToastDiscussionEditor({
       editorRef.current?.destroy()
       editorRef.current = null
     }
-  }, [editorRef, hintId, labelId, locale, onImage, post])
+  }, [editorRef, hintId, labelId, locale, onImage])
 
   return (
     <div className="w-full min-w-0 space-y-1">
@@ -126,7 +118,7 @@ export function ToastDiscussionEditor({
           name="body"
           className="bg-surface border-border-default w-full rounded-lg border p-3"
           aria-describedby={hintId}
-          rows={post ? 8 : 4}
+          rows={8}
         />
       ) : (
         <div ref={host} className="w-full min-w-0 overflow-x-auto" />

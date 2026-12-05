@@ -447,9 +447,8 @@ test('a learner posts a lesson comment and starts a separate community discussio
       ),
     }),
   )
-  const markdownTab = page.getByText('Markdown', { exact: true })
   const commentInput = page.getByRole('textbox', { name: /댓글 작성|Write a comment/ })
-  await markdownTab.click()
+  await expect(page.locator('.toastui-editor-defaultUI')).toHaveCount(0)
   await commentInput.fill(`**${comment}**\n\n![Robot diagram](${imageUrl})`)
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
@@ -460,7 +459,7 @@ test('a learner posts a lesson comment and starts a separate community discussio
     'no-referrer',
   )
   await expect(page.locator('[data-flash]')).toHaveText(/댓글을 올렸습니다|Comment published/)
-  await expect(commentInput).toHaveText('')
+  await expect(commentInput).toHaveValue('')
   const attachment = {
     name: 'lesson-attachment.png',
     mimeType: 'image/png',
@@ -469,13 +468,9 @@ test('a learner posts a lesson comment and starts a separate community discussio
       'base64',
     ),
   }
-  await page.locator('.toastui-editor-toolbar-icons.image').click()
-  await page.locator('#toastuiImageFileInput').setInputFiles(attachment)
-  await page.locator('.toastui-editor-ok-button').filter({ visible: true }).click()
-  await expect(commentInput.getByRole('img', { name: attachment.name })).toHaveAttribute(
-    'src',
-    /^blob:/,
-  )
+  const commentUpload = page.getByLabel(/이미지 삽입|Insert image/)
+  await commentUpload.setInputFiles(attachment)
+  await expect(page.getByRole('img', { name: attachment.name })).toHaveAttribute('src', /^blob:/)
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   const lessonAttachment = page
     .locator('li[id^=discussion-entry-]')
@@ -543,12 +538,8 @@ test('a learner posts a lesson comment and starts a separate community discussio
     'false',
   )
   await commentInput.fill('A differential-drive robot.')
-  await page.locator('.toastui-editor-toolbar-icons.image').click()
-  await page.locator('#toastuiImageFileInput').setInputFiles({
-    ...attachment,
-    name: 'reply-attachment.png',
-  })
-  await page.locator('.toastui-editor-ok-button').filter({ visible: true }).click()
+  await expect(page.locator('.toastui-editor-defaultUI')).toHaveCount(0)
+  await commentUpload.setInputFiles({ ...attachment, name: 'reply-attachment.png' })
   await page.getByRole('button', { name: /댓글 올리기|Post comment/ }).click()
   await expect(
     page
@@ -637,14 +628,36 @@ test('community members can follow each other and use the following list', async
   await page.getByRole('button', { name: /^(팔로우|Follow)$/ }).click()
   await expect(page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ })).toBeVisible()
   await page.goto('/profile')
-  await page.getByRole('link', { name: /^(팔로워|Followers) 0$/ }).click()
-  await expect(page).toHaveURL((url) => url.searchParams.get('tab') === 'followers')
-  await expect(page.getByRole('heading', { name: /^(팔로워|Followers)$/ })).toBeVisible()
+  const followersLink = page.getByRole('link', { name: /^(팔로워|Followers) 0$/ })
+  await followersLink.click()
+  await expect(page).toHaveURL((url) => url.searchParams.get('connections') === 'followers')
+  const modal = page.getByRole('dialog')
+  await expect(modal).toHaveAccessibleName(/^(팔로워|Followers)$/)
+  const centered = await modal.evaluate((element) => {
+    const bounds = element.getBoundingClientRect()
+    return Math.abs(bounds.top + bounds.height / 2 - innerHeight / 2) <= 2
+  })
+  expect(centered).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+  await expect(followersLink).toBeFocused()
+
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('link', { name: /^(팔로잉|Following) 1$/ }).click()
-  await expect(page).toHaveURL((url) => url.searchParams.get('tab') === 'following')
-  await expect(page.getByRole('link', { name: 'Followable learner' })).toBeVisible()
-  await page.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ }).click()
-  await expect(page.getByRole('link', { name: 'Followable learner' })).toHaveCount(0)
+  await expect(modal).toHaveAccessibleName(/^(팔로잉|Following)$/)
+  const bottomSheet = await modal.evaluate((element) => {
+    const bounds = element.getBoundingClientRect()
+    return bounds.width === innerWidth && Math.abs(bounds.bottom - innerHeight) <= 2
+  })
+  expect(bottomSheet).toBe(true)
+  await expect(modal.getByRole('link', { name: 'Followable learner' })).toBeVisible()
+  await modal.getByRole('link', { name: /^(팔로워|Followers)$/ }).click()
+  await expect(modal).toHaveAccessibleName(/^(팔로워|Followers)$/)
+  await modal.getByRole('link', { name: /^(팔로잉|Following)$/ }).click()
+  await modal.getByRole('button', { name: /^(팔로우 취소|Unfollow)$/ }).click()
+  await expect(modal.getByRole('link', { name: 'Followable learner' })).toHaveCount(0)
+  await modal.getByRole('button', { name: /목록 닫기|Close list/ }).click()
+  await expect(modal).toHaveCount(0)
 })
 
 test('community pagination keeps the selected sort order', async ({ page }) => {

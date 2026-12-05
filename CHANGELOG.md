@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Web: use a compact Markdown comment form with images, show an avatar in the navigation,
+  and open profile connections in a dialog on desktop or a bottom sheet on mobile.
 - Web: make follower and following counts clickable, add a community sort dropdown and a
   dedicated profile link in the top navigation, and refresh the comment form and list.
 - The retired address of an English page (`?lang=en`) now redirects permanently to the plain

@@ -43,6 +43,7 @@ export interface ButtonLinkProps {
   className?: string
   /** External links open in a new tab with the usual rel guard. */
   external?: boolean
+  scroll?: boolean
   'aria-label'?: string
 }
 
@@ -52,6 +53,7 @@ export function ButtonLink({
   children,
   className,
   external = false,
+  scroll,
   ...rest
 }: ButtonLinkProps) {
   const classes = cx(BASE, KIND_CLASS[kind], className)
@@ -63,7 +65,7 @@ export function ButtonLink({
     )
   }
   return (
-    <Link href={href} className={classes} {...rest}>
+    <Link href={href} scroll={scroll} className={classes} {...rest}>
       {children}
     </Link>
   )

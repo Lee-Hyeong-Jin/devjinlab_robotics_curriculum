@@ -51,6 +51,10 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
   const t = useTranslations('discussion')
   const hintId = useId()
   const editorRef = useRef<Editor | null>(null)
+  const textarea = useRef<HTMLTextAreaElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [comment, setComment] = useState('')
+  const [previews, setPreviews] = useState<Array<{ url: string; alt: string }>>([])
   const uploads = useRef(new Map<string, File>())
   const [imageError, setImageError] = useState(false)
   const [title, setTitle] = useState('')
@@ -64,7 +68,7 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
   }, [])
 
   const insertImage = useCallback((blob: Blob, insert: (url: string, alt?: string) => void) => {
-    const markdown = editorRef.current?.getMarkdown() ?? ''
+    const markdown = editorRef.current?.getMarkdown() ?? textarea.current?.value ?? ''
     for (const url of uploads.current.keys()) {
       if (markdown.includes(url)) continue
       URL.revokeObjectURL(url)
@@ -87,22 +91,40 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
 
   const prepare = useCallback(
     async (previous: DiscussionActionState, form: FormData) => {
-      if (editorRef.current) {
-        let markdown = editorRef.current.getMarkdown()
-        for (const [url, file] of uploads.current) {
-          if (!markdown.includes(url)) continue
-          const id = crypto.randomUUID()
-          markdown = markdown.replaceAll(url, `/discussion-media/${id}`)
-          form.append('images', file)
-          form.append('imageIds', id)
-        }
-        form.set('body', markdown)
+      let markdown = editorRef.current?.getMarkdown() ?? String(form.get('body') ?? '')
+      for (const [url, file] of uploads.current) {
+        if (!markdown.includes(url)) continue
+        const id = crypto.randomUUID()
+        markdown = markdown.replaceAll(url, `/discussion-media/${id}`)
+        form.append('images', file)
+        form.append('imageIds', id)
       }
+      form.set('body', markdown)
       return action(previous, form)
     },
     [action],
   )
   const [result, submit, pending] = useDiscussionForm(prepare)
+
+  function insertCommentImage(file: File) {
+    const field = textarea.current
+    if (!field) return
+    const { value, selectionStart, selectionEnd } = field
+    insertImage(file, (url, alt = '') => {
+      const image = `\n\n![${alt}](${url})\n\n`
+      const next = value.slice(0, selectionStart) + image + value.slice(selectionEnd)
+      setComment(next)
+      setPreviews((existing) => [
+        ...existing.filter((preview) => next.includes(preview.url)),
+        { url, alt },
+      ])
+      requestAnimationFrame(() => {
+        field.focus()
+        const cursor = selectionStart + image.length
+        field.setSelectionRange(cursor, cursor)
+      })
+    })
+  }
 
   return (
     <form
@@ -127,12 +149,38 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
           </label>
         </>
       ) : null}
-      <ToastDiscussionEditor
-        editorRef={editorRef}
-        onImage={insertImage}
-        post={post}
-        hintId={hintId}
-      />
+      {post ? (
+        <ToastDiscussionEditor editorRef={editorRef} onImage={insertImage} hintId={hintId} />
+      ) : (
+        <div className="w-full space-y-2">
+          <label className="text-primary grid gap-1 text-sm font-medium">
+            {t('commentBody')}
+            <textarea
+              ref={textarea}
+              name="body"
+              className={cx(FIELD, 'min-h-24 resize-y text-base')}
+              value={comment}
+              maxLength={4000}
+              onChange={(event) => setComment(event.target.value)}
+              aria-describedby={hintId}
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {previews
+              .filter(({ url }) => comment.includes(url))
+              .map(({ url, alt }) => (
+                // Object URLs are local to this draft and cannot go through the image optimizer.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={url}
+                  src={url}
+                  alt={alt}
+                  className="border-border-default max-h-28 max-w-full rounded-lg border object-contain"
+                />
+              ))}
+          </div>
+        </div>
+      )}
       <p id={hintId} className="text-muted text-xs">
         {t('markdownHint')} {t('imageLimit')}
       </p>
@@ -144,6 +192,25 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
           !post && 'border-border-default border-t pt-3',
         )}
       >
+        {!post ? (
+          <>
+            <input
+              ref={fileInput}
+              type="file"
+              aria-label={t('insertCommentImage')}
+              accept={DISCUSSION_IMAGE_TYPES.join(',')}
+              hidden
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0]
+                event.currentTarget.value = ''
+                if (file) insertCommentImage(file)
+              }}
+            />
+            <Button kind="secondary" onClick={() => fileInput.current?.click()} disabled={pending}>
+              {t('insertCommentImage')}
+            </Button>
+          </>
+        ) : null}
         <Button type="submit" disabled={pending} className={post ? undefined : 'ml-auto'}>
           {pending ? t('saving') : post ? t('publishPost') : t('publishComment')}
         </Button>
