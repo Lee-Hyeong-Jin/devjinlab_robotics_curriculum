@@ -858,10 +858,10 @@ def test_discussion_separates_lessons_from_community_and_enforces_ownership(app:
     comments = f"/api/v1/lessons/{VECTORS}/comments"
     posts = "/api/v1/community/posts"
     assert client_for(app).get(posts).status_code == 401
-    assert writer.post(comments, json={"body": "  "}).status_code == 422
-    assert (
-        writer.post("/api/v1/lessons/missing/comments", json={"body": "Hello"}).status_code == 404
-    )
+    response = writer.post(comments, json={"body": "  "})
+    assert response.status_code == 422
+    response = writer.post("/api/v1/lessons/missing/comments", json={"body": "Hello"})
+    assert response.status_code == 404
 
     created = writer.post(comments, json={"body": "  Lesson question  "})
     assert created.status_code == 201
@@ -879,24 +879,27 @@ def test_discussion_separates_lessons_from_community_and_enforces_ownership(app:
     post_path = f"{posts}/{post['id']}"
     assert writer.get(post_path).json() == post
     assert len(reader.get(comments).json()["items"]) == 1
-    assert (
-        reader.post(f"{posts}/{comment['id']}/replies", json={"body": "Wrong target"}).status_code
-        == 404
-    )
+    response = reader.post(f"{posts}/{comment['id']}/replies", json={"body": "Wrong target"})
+    assert response.status_code == 404
 
     reply = reader.post(f"{post_path}/replies", json={"body": "Community reply"})
     assert reply.status_code == 201
     assert reader.get(f"{post_path}/replies").json()["items"] == [reply.json()]
     delete_post = f"/api/v1/discussion/{post['id']}"
-    assert reader.delete(delete_post).status_code == 404
-    assert writer.delete(delete_post).status_code == 204
+    response = reader.delete(delete_post)
+    assert response.status_code == 404
+    response = writer.delete(delete_post)
+    assert response.status_code == 204
     assert reader.get(post_path).status_code == 404
     assert reader.get(f"{post_path}/replies").status_code == 404
-    assert reader.delete(f"/api/v1/discussion/{reply.json()['id']}").status_code == 404
-    assert admin.delete(f"/api/v1/discussion/{comment['id']}").status_code == 204
+    response = reader.delete(f"/api/v1/discussion/{reply.json()['id']}")
+    assert response.status_code == 404
+    response = admin.delete(f"/api/v1/discussion/{comment['id']}")
+    assert response.status_code == 204
 
     writer.headers.pop("X-CSRF-Token")
-    assert writer.post(posts, json={"title": "Title", "body": "Body"}).status_code == 403
+    response = writer.post(posts, json={"title": "Title", "body": "Body"})
+    assert response.status_code == 403
 
 
 def test_discussion_public_reads_and_pagination(tmp_path: Path) -> None:
@@ -909,7 +912,8 @@ def test_discussion_public_reads_and_pagination(tmp_path: Path) -> None:
     writer = user(app, "discussion-public@example.org")
     anon = client_for(app)
     posts = "/api/v1/community/posts"
-    assert anon.post(posts, json={"title": "Title", "body": "Body"}).status_code == 401
+    response = anon.post(posts, json={"title": "Title", "body": "Body"})
+    assert response.status_code == 401
     published_ids = []
     for index in range(31):
         response = writer.post(posts, json={"title": f"Topic {index}", "body": "Hello"})
@@ -950,15 +954,17 @@ def test_community_counts_sorting_and_pages(
     posts = "/api/v1/community/posts"
     first = writer.post(posts, json={"title": "First", "body": "Hello"}).json()
     for index in range(30):
-        assert (
-            writer.post(posts, json={"title": f"Post {index}", "body": "Body"}).status_code == 201
-        )
+        response = writer.post(posts, json={"title": f"Post {index}", "body": "Body"})
+        assert response.status_code == 201
     path = f"{posts}/{first['id']}"
-    assert reader.post(f"{path}/views").json() == {"view_count": 1}
-    assert reader.post(f"{path}/views").json() == {"view_count": 2}
+    response = reader.post(f"{path}/views")
+    assert response.json() == {"view_count": 1}
+    response = reader.post(f"{path}/views")
+    assert response.json() == {"view_count": 2}
     assert reader.get(path).json()["view_count"] == 2
     for _ in range(2):
-        assert reader.put(f"{path}/like").status_code == 204
+        response = reader.put(f"{path}/like")
+        assert response.status_code == 204
     reply = reader.post(f"{path}/replies", json={"body": "A reply"}).json()
     for sort in ("views", "popular", "likes", "comments"):
         page = reader.get(posts, params={"sort": sort}).json()
@@ -972,22 +978,29 @@ def test_community_counts_sorting_and_pages(
     assert [item["id"] for item in page["items"]] == [first["id"]]
     assert page["items"][0]["liked"] is False
     for _ in range(2):
-        assert reader.put(f"{path}/dislike").status_code == 204
+        response = reader.put(f"{path}/dislike")
+        assert response.status_code == 204
     disliked = reader.get(path).json()
     assert disliked["disliked"] and disliked["dislike_count"] == 1
     assert not disliked["liked"] and disliked["like_count"] == 0
     assert not writer.get(path).json()["disliked"]
-    assert reader.put(f"{path}/like").status_code == 204
+    response = reader.put(f"{path}/like")
+    assert response.status_code == 204
     assert reader.get(path).json()["dislike_count"] == 0
-    assert reader.put(f"{path}/dislike").status_code == 204
-    assert reader.delete(f"{path}/dislike").status_code == 204
+    response = reader.put(f"{path}/dislike")
+    assert response.status_code == 204
+    response = reader.delete(f"{path}/dislike")
+    assert response.status_code == 204
     assert reader.get(path).json()["dislike_count"] == 0
-    assert reader.delete(f"{path}/like").status_code == 204
-    assert reader.delete(f"/api/v1/discussion/{reply['id']}").status_code == 204
+    response = reader.delete(f"{path}/like")
+    assert response.status_code == 204
+    response = reader.delete(f"/api/v1/discussion/{reply['id']}")
+    assert response.status_code == 204
     updated = writer.get(path).json()
     assert updated["like_count"] == updated["comment_count"] == 0
     assert updated["view_count"] == 2
-    assert client_for(app).post(f"{path}/views").status_code == 401
+    response = client_for(app).post(f"{path}/views")
+    assert response.status_code == 401
 
 
 def test_community_following_and_account_deletion(app: FastAPI) -> None:
@@ -997,11 +1010,16 @@ def test_community_following_and_account_deletion(app: FastAPI) -> None:
     first_id = first.get("/api/v1/me").json()["id"]
     second_id = second.get("/api/v1/me").json()["id"]
     assert client_for(app).get(members).status_code == 401
-    assert first.put(f"{members}/{first_id}/follow").status_code == 422
-    assert first.put(f"{members}/999/follow").status_code == 404
-    assert first.put(f"{members}/{second_id}/follow").status_code == 204
-    assert first.put(f"{members}/{second_id}/follow").status_code == 204
-    assert second.put(f"{members}/{first_id}/follow").status_code == 204
+    response = first.put(f"{members}/{first_id}/follow")
+    assert response.status_code == 422
+    response = first.put(f"{members}/999/follow")
+    assert response.status_code == 404
+    response = first.put(f"{members}/{second_id}/follow")
+    assert response.status_code == 204
+    response = first.put(f"{members}/{second_id}/follow")
+    assert response.status_code == 204
+    response = second.put(f"{members}/{first_id}/follow")
+    assert response.status_code == 204
     first_following = first.get(members, params={"scope": "following"}).json()["items"]
     assert [member["id"] for member in first_following] == [second_id]
     assert first_following[0]["following"] is True
@@ -1011,9 +1029,11 @@ def test_community_following_and_account_deletion(app: FastAPI) -> None:
         member["id"]
         for member in second.get(members, params={"scope": "followers"}).json()["items"]
     ] == [first_id]
-    assert first.delete(f"{members}/{second_id}/follow").status_code == 204
+    response = first.delete(f"{members}/{second_id}/follow")
+    assert response.status_code == 204
     assert second.get(f"{members}/{second_id}").json()["follower_count"] == 0
-    assert first.request("DELETE", "/api/v1/me", json={"password": PASSWORD}).status_code == 204
+    response = first.request("DELETE", "/api/v1/me", json={"password": PASSWORD})
+    assert response.status_code == 204
     assert second.get(f"{members}/{first_id}").status_code == 404
     assert second.get(f"{members}/{second_id}").json()["following_count"] == 0
 
@@ -1021,11 +1041,14 @@ def test_community_following_and_account_deletion(app: FastAPI) -> None:
 def test_study_calendar_and_streak_follow_profile_timezone(app: FastAPI, clock: Clock) -> None:
     clock.now = datetime(2026, 11, 11, 1, tzinfo=UTC)
     learner = user(app, "calendar@example.org")
-    assert learner.patch("/api/v1/me", json={"timezone": "America/Los_Angeles"}).status_code == 200
+    response = learner.patch("/api/v1/me", json={"timezone": "America/Los_Angeles"})
+    assert response.status_code == 200
     path = "/api/v1/progress/log"
-    assert learner.post(path, json={"lesson_id": VECTORS, "minutes": 10}).status_code == 201
+    response = learner.post(path, json={"lesson_id": VECTORS, "minutes": 10})
+    assert response.status_code == 201
     clock.advance(days=1)
-    assert learner.post(path, json={"lesson_id": VECTORS, "minutes": 15}).status_code == 201
+    response = learner.post(path, json={"lesson_id": VECTORS, "minutes": 15})
+    assert response.status_code == 201
     status = learner.get("/api/v1/progress/status").json()
     assert status["streak_days"] == 2
     assert status["study_calendar"][-2:] == [
