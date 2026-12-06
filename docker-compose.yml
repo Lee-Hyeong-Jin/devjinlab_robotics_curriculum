@@ -22,7 +22,10 @@ services:
       - ./curriculum:/app/curriculum:ro
 
   db:
-    image: postgres:16.13
+    build:
+      context: .
+      target: postgres
+    image: robotics-curriculum-postgres:local
     environment:
       POSTGRES_DB: rc
       POSTGRES_USER: rc
@@ -147,7 +150,10 @@ services:
   # Interactive use goes through scripts/ops/backup.sh, which also prunes old dumps.
   backup:
     profiles: ["ops"]
-    image: postgres:16.13
+    build:
+      context: .
+      target: postgres
+    image: robotics-curriculum-postgres:local
     entrypoint: ["/bin/sh", "-c"]
     command:
       - 'exec pg_dump -Fc -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" > "/backups/rc-$$(date +%Y%m%dT%H%M%S%z).dump"'

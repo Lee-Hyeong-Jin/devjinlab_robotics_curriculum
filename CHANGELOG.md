@@ -342,6 +342,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   problems.
 
 ### Security
+- Refresh the PostgreSQL 16 image and apply available Debian runtime security updates on container rebuilds.
 - Bind OIDC callbacks to their starting browser session and prevent caching of metrics responses.
 - Upgrade Vitest, Vite and related development dependencies to clear the remaining npm audit findings.
 - Disable caching on personal learning API responses and limit API request bodies before parsing.
