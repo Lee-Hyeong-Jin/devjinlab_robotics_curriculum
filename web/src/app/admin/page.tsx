@@ -6,6 +6,7 @@ import { DataTable, type Column } from '@/components/DataTable'
 import { Forbidden } from '@/components/Forbidden'
 import { PageHeader } from '@/components/PageHeader'
 import { StatTile } from '@/components/StatTile'
+import { cx } from '@/lib/cx'
 import { readAdminSection } from '@/lib/admin-read'
 import { getAdminViewer } from '@/lib/admin-viewer'
 import { apiGet } from '@/lib/api/client'
@@ -163,7 +164,7 @@ export default async function AdminOverviewPage() {
 
       <section
         aria-labelledby="attention-heading"
-        className="border-border-default mb-5 border-b pb-4"
+        className={cx(styles.panel, styles.inset, 'mb-5', attention.length > 0 && styles.attention)}
       >
         <h2 id="attention-heading" className={styles.sectionHeading}>
           {t('secAttention')}

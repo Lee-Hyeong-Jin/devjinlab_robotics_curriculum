@@ -13,6 +13,7 @@ const config = [
       'test-results/**',
       'next-env.d.ts',
       'src/lib/api/schema.d.ts',
+      'src/lib/api/response-validators.generated.cjs',
     ],
   },
   // eslint-config-next ships native flat configs from v16; they must not be

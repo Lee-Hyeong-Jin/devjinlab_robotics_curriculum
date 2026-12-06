@@ -8,6 +8,8 @@ Next.js 15 (App Router) + React 19 + TypeScript strict. 설계 근거는
 
 ## 실행
 
+Node.js 22 계열은 22.12 이상을 사용한다. Node.js 24와 26도 지원한다.
+
 ```bash
 # 1. API 서버 (레포 루트에서)
 uv run rc api serve

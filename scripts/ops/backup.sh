@@ -12,6 +12,7 @@
 # RPO 24h / RTO 4h. Ship the dumps off the host (object storage, server-side encryption) —
 # a dump sitting next to the database is not a backup.
 set -euo pipefail
+umask 077
 
 root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$root"
@@ -33,22 +34,19 @@ if ! docker compose ps --status running --services 2>/dev/null | grep -qx db; th
 fi
 
 echo "--- pg_dump -> $target"
-# -Fc: custom format (compressed, selective restore). Write to a temp name so a failed dump
-# never looks like a usable backup.
-if ! docker compose exec -T db pg_dump -Fc -U "$db_user" -d "$db_name" >"$target.part" 2>"$target.err"; then
-  echo "error: pg_dump failed:" >&2
-  sed 's/^/  /' "$target.err" >&2
-  rm -f "$target.part" "$target.err"
+# Publish only a completed, nonempty dump. Use a unique file for each invocation.
+partial="$(mktemp "$target.part.XXXXXXXX")"
+trap 'rm -f -- "$partial"' EXIT
+if ! docker compose exec -T db pg_dump -Fc -U "$db_user" -d "$db_name" >"$partial"; then
+  echo "error: pg_dump failed" >&2
   exit 1
 fi
-rm -f "$target.err"
-mv "$target.part" "$target"
-
-size="$(wc -c <"$target" | tr -d ' ')"
-[ "$size" -gt 0 ] || {
+if [ ! -s "$partial" ]; then
   echo "error: dump is empty" >&2
   exit 1
-}
+fi
+mv -T -- "$partial" "$target"
+size="$(wc -c <"$target" | tr -d ' ')"
 echo "  OK   $(basename "$target") ($size bytes)"
 
 if [ "$retention" -gt 0 ]; then

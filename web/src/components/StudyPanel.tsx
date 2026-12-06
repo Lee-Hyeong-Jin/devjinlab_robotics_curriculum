@@ -14,7 +14,7 @@ import { RowAction } from './form/RowAction'
 export interface StudyPanelProps {
   moduleId: string
   lessonId: string
-  progress: LessonProgress | null
+  progress: Pick<LessonProgress, 'status' | 'understanding' | 'note' | 'total_seconds'> | null
   /** The running timer, if any — it may belong to another lesson. */
   openSession: StudySession | null
 }
@@ -31,7 +31,9 @@ export async function StudyPanel({ moduleId, lessonId, progress, openSession }: 
   const runningHere = openSession?.lesson_id === lessonId
   // The timer may be running on another lesson: name it by its title, not its id.
   const otherTitle =
-    openSession && !runningHere ? (await getLessonNames())[openSession.lesson_id]?.title : undefined
+    openSession && !runningHere
+      ? (await getLessonNames([openSession.lesson_id]))[openSession.lesson_id]?.title
+      : undefined
   const done = progress?.status === 'done'
 
   return (

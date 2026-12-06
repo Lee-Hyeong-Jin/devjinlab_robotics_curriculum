@@ -110,7 +110,7 @@ export async function markDone(_previous: ActionState, form: FormData): Promise<
   // recommended next, so that is what the message says, with their titles rather than ids.
   const unlocked = result.unlocked_lesson_ids
   if (unlocked.length === 0) return { message: t('done') }
-  const names = await getLessonNames()
+  const names = await getLessonNames(unlocked)
   return {
     message: t('doneWithNext', {
       count: unlocked.length,

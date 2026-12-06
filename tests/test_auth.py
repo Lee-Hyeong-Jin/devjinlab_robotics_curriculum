@@ -769,6 +769,14 @@ def test_audit_retention_anonymizes(app: FastAPI, clock: Clock) -> None:
 # -- headers / readiness ---
 
 
+def test_personal_learning_responses_are_not_cacheable(app: FastAPI) -> None:
+    client = user(app, "private-learning@example.org")
+    for path in ("progress/status", "review/due", "reports/weekly", "roadmap"):
+        response = client.get(f"/api/v1/{path}")
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-store"
+
+
 def test_security_headers(anon: TestClient) -> None:
     r = anon.get("/healthz")
     assert r.headers["content-security-policy"].startswith("default-src 'none'")
@@ -914,6 +922,22 @@ def test_discussion_separates_lessons_from_community_and_enforces_ownership(app:
     assert response.status_code == 403
 
 
+@pytest.mark.parametrize("public_content", [False, True])
+def test_lesson_names_follow_content_access_policy(tmp_path: Path, public_content: bool) -> None:
+    app = create_app(
+        Settings(
+            curriculum_dir=CURRICULUM,
+            data_dir=tmp_path,
+            auth_mode="server",
+            public_content=public_content,
+        ),
+        mailer=None,
+    )
+    url = "/api/v1/content/lesson-names"
+    assert client_for(app).get(url).status_code == (200 if public_content else 401)
+    assert user(app, "catalog-reader@example.org").get(url).status_code == 200
+
+
 def test_public_curriculum_keeps_community_private(tmp_path: Path) -> None:
     app = create_app(
         Settings(
@@ -993,6 +1017,9 @@ def test_community_counts_sorting_and_pages(
         assert first_item["id"] == first["id"]
         assert first_item["liked"] is True
         assert first_item["like_count"] == first_item["comment_count"] == 1
+        second_page = reader.get(posts, params={"sort": sort, "page": 2}).json()
+        assert [item["title"] for item in second_page["items"]] == ["Post 0"]
+        assert second_page["next_before"] is None
     page = writer.get(posts, params={"sort": "latest", "page": 2}).json()
     assert [item["id"] for item in page["items"]] == [first["id"]]
     assert page["items"][0]["liked"] is False

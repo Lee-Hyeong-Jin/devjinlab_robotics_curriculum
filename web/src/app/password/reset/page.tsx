@@ -20,9 +20,9 @@ interface Props {
 export default async function ResetPasswordPage({ searchParams }: Props) {
   const [t, params] = await Promise.all([getTranslations('password'), searchParams])
   return (
-    <div className="mx-auto max-w-md">
+    <div className="auth-shell">
       <PageHeader title={t('resetTitle')} subtitle={t('resetSubtitle')} />
-      <Card>
+      <Card className="p-5 sm:p-7">
         <ActionForm
           action={resetPassword}
           submitLabel={t('resetSubmit')}

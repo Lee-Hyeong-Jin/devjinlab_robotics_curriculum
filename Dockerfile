@@ -19,8 +19,16 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
+# ---- shared Python runtime: apply the distribution fixes available at build time ----
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS python-runtime
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
+# ---- PostgreSQL runtime: keep the official entrypoint and data directory ----
+FROM postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a AS postgres
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
 # ---- runtime: slim Python with only the virtualenv and the content ----
-FROM python:3.12-slim-bookworm AS runtime
+FROM python-runtime AS runtime
 
 RUN groupadd --system --gid 10001 rc \
     && useradd --system --uid 10001 --gid rc --home-dir /app --shell /usr/sbin/nologin rc
@@ -52,7 +60,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # ---- api: server mode (P2-5, docs/architecture/operations.md) ----
 # Build with: docker build --target api -t robotics-curriculum-api:local .
-FROM python:3.12-slim-bookworm AS api
+FROM python-runtime AS api
 
 RUN groupadd --system --gid 10001 rc \
     && useradd --system --uid 10001 --gid rc --home-dir /app --shell /usr/sbin/nologin rc
@@ -93,7 +101,7 @@ CMD ["api", "serve"]
 # web/next.config.ts turns on `output: 'standalone'` when NEXT_OUTPUT=standalone, which puts the
 # server, its package.json and only the node_modules it imports into .next/standalone;
 # .next/static ships beside it.
-FROM node:22-bookworm-slim AS web-build
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS web-build
 
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_OUTPUT=standalone
@@ -109,7 +117,8 @@ RUN npm run build
 
 # ---- web: server mode frontend (P2-5, docs/architecture/operations.md) ----
 # Build with: docker build --target web -t robotics-curriculum-web:local .
-FROM node:22-bookworm-slim AS web
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS web
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

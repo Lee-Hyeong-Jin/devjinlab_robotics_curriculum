@@ -76,8 +76,7 @@ export default async function GuidePage() {
           faqSchema(faq),
         ]}
       />
-      <PageHeader title={t('title')} />
-      <p className="text-muted -mt-3 mb-8 max-w-3xl text-base">{t('lead')}</p>
+      <PageHeader title={t('title')} subtitle={t('lead')} />
 
       <div className="flex flex-col gap-8">
         <section aria-labelledby="guide-before">

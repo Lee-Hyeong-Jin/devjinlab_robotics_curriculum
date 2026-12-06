@@ -118,7 +118,9 @@ Figma 컬렉션 `Tokens`(22개, Light/Dark 모드)를 CSS 변수로 내보낸다
 ```
 
 - 글꼴: 본문 Noto Sans KR(또는 Pretendard), 레슨 ID·CLI 명령은 JetBrains Mono.
-- 간격 8px 그리드, 카드 반경 12px, 내비 높이 64px, 데스크톱 폭 1440 기준.
+- 간격 8px 그리드, 카드 반경 10px, 공통 버튼 반경 8px, 내비 높이 64px, 최대 폭 1440px.
+- 내비·본문·푸터는 공통 가변 여백을 사용한다. 페이지 제목은 화면 크기에 맞춰 조정하고 관리자 제목은 조밀한 크기를 사용한다.
+- 레슨 본문은 최대 76ch를 기준으로 하며 수식과 코드의 내부 스크롤을 유지한다. 모바일에서는 레슨 상단에서 학습 도구로 이동할 수 있다.
 - 테마 전환은 `<html data-theme>` 속성 + `localStorage`(기본값은 시스템 설정).
 
 ## 4. 컴포넌트 ↔ Figma 노드 매핑
@@ -409,3 +411,17 @@ API 가 자기 응답에 붙이는 헤더(`api/middleware.py`)는 브라우저�
 테스트: Vitest 단위·컴포넌트와 Playwright 두 스펙. `e2e/smoke.spec.ts` 는 **local**
 모드 API 로(비로그인 화면 + axe), `e2e/journey.spec.ts` 는 **server** 모드 API 로
 (AC-WEB.1 전체 흐름) 돌려야 한다. 자세한 것은 `web/README.md`.
+
+
+### 레슨 이름과 API 응답 검증
+
+복습, 학습 타이머, 완료 안내, 자료 목록은 `GET /api/v1/content/lesson-names`에서
+필요한 레슨 이름을 고른다. 응답은 언어별로 캐시하며 기존 교육과정 공개 읽기 설정을
+따른다. API와 웹을 따로 갱신하면 API를 먼저 배포한다. 구버전 API에서는 호출자가
+기존의 이름 누락 표시를 사용한다.
+
+웹 JSON 클라이언트는 OpenAPI에서 생성한 `responses.generated.json`으로 성공 응답을
+검증한다. 실행 코드는 빌드 전에 생성하고 Edge에서는 컴파일 없이 실행한다.
+런타임 계약은 `tests/test_api.py::test_openapi_snapshot`에서 확인하며,
+계약 변경을 승인한 경우 기존 `RC_UPDATE_SNAPSHOTS=1` 절차로 함께 갱신한다.
+CSV·이미지 같은 스트림은 별도 경로에서 처리한다.

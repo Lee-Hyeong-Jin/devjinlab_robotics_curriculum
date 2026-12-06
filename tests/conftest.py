@@ -14,7 +14,7 @@ from collections.abc import Iterator
 
 import pytest
 
-PG_IMAGE = os.environ.get("RC_TEST_POSTGRES_IMAGE", "postgres:16.13")
+PG_IMAGE = os.environ.get("RC_TEST_POSTGRES_IMAGE", "postgres:16.16")
 
 
 def _docker_available() -> str | None:

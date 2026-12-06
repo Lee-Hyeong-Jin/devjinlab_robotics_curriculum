@@ -10,7 +10,7 @@
 
 | 서비스 | 프로파일 | 역할 |
 |---|---|---|
-| `db` | (기본) | PostgreSQL 16.13. 볼륨 `dbdata`, 포트는 `127.0.0.1:5432` 에만 바인딩 |
+| `db` | (기본) | PostgreSQL 16.16. 볼륨 `dbdata`, 포트는 `127.0.0.1:5432` 에만 바인딩 |
 | `migrate` | (기본) | 일회성 `alembic upgrade head`. `api` 는 이 서비스가 성공 종료한 뒤에 뜬다 |
 | `api` | (기본) | `rc api serve`(uvicorn). `127.0.0.1:8000`, 헬스체크는 `/readyz` |
 | `cli` | `cli` | `rc` 일회성 실행용. `up` 에는 포함되지 않는다 |
@@ -65,12 +65,13 @@ docker compose run --rm cli validate   # 콘텐츠 검증 같은 일회성 작�
 | 요청 처리 준비 | `curl -fsS localhost:8000/readyz` | `{"status":"ready", ...}`, DB·콘텐츠 색인 각각 `ok: true` |
 | 버전 | `curl -fsS localhost:8000/version` | 배포한 버전 |
 | 메트릭 | `curl -fsS localhost:8000/metrics` | Prometheus 텍스트. `RC_API_METRICS=0` 이면 404 |
+| DB | `docker compose exec db pg_isready -U rc -d rc` | `accepting connections` |
 
 `/metrics` 는 기본적으로 인증이 없다(내부망 전용). 셋 중 하나로 보호한다: ① 리버스 프록시에서
 `/metrics` 를 외부에 노출하지 않는다(권장, compose 는 8000 을 `127.0.0.1` 에만 공개), ②
 `RC_API_METRICS_TOKEN` 을 설정해 `Authorization: Bearer <토큰>` 을 요구한다(Prometheus
-`authorization` 설정과 맞춘다), ③ `RC_API_METRICS=0` 으로 끈다.
-| DB | `docker compose exec db pg_isready -U rc -d rc` | `accepting connections` |
+`authorization` 설정과 맞춘다), ③ `RC_API_METRICS=0` 으로 끈다. Compose는 두 값을 API 컨테이너에 전달한다.
+이 설정은 Prometheus 엔드포인트에 적용되며, 관리자 모니터링 수집은 `RC_OPS_METRICS`로 제어한다.
 
 `/readyz` 가 503 이면 본문의 `checks` 를 본다: `database` 실패는 DB 가 내려갔거나
 `RC_DATABASE_URL` 이 틀린 것, `content` 실패는 `curriculum/` 로드 실패다(`rc validate` 로 확인).
@@ -94,6 +95,13 @@ docker compose --profile ops run --rm backup     # 저장소 없이 cron 에서 
 
 - 형식은 `pg_dump -Fc`(압축 custom). 덤프는 실행 중인 `db` 서비스 안에서 뜨므로 클라이언트와
   서버 버전이 항상 일치한다.
+- 두 백업 경로 모두 덤프를 `0600`으로 생성하며, 덤프가 성공하고 내용이 있을 때 최종
+  파일명으로 옮긴다. 호스트 스크립트는 새 백업 디렉터리를 `0700`으로 생성한다.
+  Compose 백업이 root로 실행될 때에는 바인드 마운트 디렉터리의 소유권을 덤프에 적용한다.
+- 기존 백업을 정비하기 전에 정기 백업·외부 전송·복원에 사용하는 계정과 소유권을 확인한다.
+  운영 변경 승인 후 전용 디렉터리는 `0700`, 기존 덤프는 `0600`으로 맞추고, 같은 계정으로
+  `pg_restore --list`와 외부 전송이 가능한지 확인한다. Compose 작업의 바인드 마운트는
+  작업 실행 계정이 쓸 수 있도록 미리 준비한다.
 - 일정: 매일 02:00, 30일 보존 + 월 1회 1년(`RETENTION_DAYS` 로 호스트에서 조정).
 - **덤프를 호스트 밖으로 보내야 백업이다.** 객체 저장소(S3 호환)에 서버 측 암호화로 올린다.
   `backups/` 는 `.gitignore` 에 있어 커밋되지 않는다.
@@ -154,7 +162,7 @@ curl -fsS localhost:8000/version                     # 4. 확인
 호스트가 바깥으로만 요청하므로 포트를 열거나 GitHub 에 비밀을 둘 필요가 없다.
 
 ```cron
-*/5 * * * * /path/to/rc-deploy/scripts/ops/deploy_pull.sh >> /path/to/rc-deploy/deploy.log 2>&1
+*/5 * * * * umask 077 && /path/to/rc-deploy/scripts/ops/deploy_pull.sh >> /path/to/rc-deploy/deploy.log 2>&1
 ```
 
 동작: `origin/main` 에 새 커밋이 있고 그 커밋의 GitHub Actions `CI` 가 `success` 일 때만 배포한다.
@@ -162,6 +170,13 @@ curl -fsS localhost:8000/version                     # 4. 확인
 과 헬스 체크(`/readyz`, 웹 `/login`)를 통과해야 완료로 본다. 실패하면 이전 커밋으로 되돌려 다시 올린다.
 설정은 스크립트 머리말의 `DEPLOY_*` 환경 변수를 본다(비공개 저장소는 `DEPLOY_GITHUB_TOKEN` 필요).
 배포 체크아웃에는 `.env` 가 있어야 하고, 호스트별 덮어쓰기는 `docker-compose.override.yml` 에 둔다.
+
+홈서버 운영 API는 호스트별 Compose 설정에서 `rc_app` 계정을 사용한다.
+`RC_APP_DB_PASSWORD`는 권한이 `0600`인 운영 `.env`에 둔다. API 계정은
+애플리케이션 테이블의 조회·추가·수정·삭제 및 시퀀스 사용 권한을 갖는다.
+기동 검증에 필요한 `alembic_version`에는 조회 권한만 부여한다.
+마이그레이션과 백업은 기존 운영 계정으로 실행한다. 운영 데이터베이스를 복구한
+뒤에는 API를 재기동하기 전에 `rc_app`과 권한이 준비되었는지 확인한다.
 
 ## 8. 설정
 
@@ -197,6 +212,29 @@ curl -fsS localhost:8000/version                     # 4. 확인
 
 비밀은 환경 변수 또는 Docker secret 으로 주입하고 저장소에 커밋하지 않는다. `.env` 는 읽지도
 커밋하지도 않는다(`.env.example` 만 둔다).
+
+### 감사 로그 원본 익명화
+
+조회와 CSV는 설정한 기간이 지난 행위자 정보를 숨긴다. 원본의 행위자 ID와 IP도
+지워야 하는 환경에서는 실행 전에 기존 일정과 보존 정책을 확인한다. 다음 명령은
+API 컨테이너의 DB와 `RC_AUTH_AUDIT_RETENTION_DAYS` 설정을 사용한다.
+
+```bash
+docker compose exec -T api rc api anonymize-audit
+docker compose exec -T api rc api anonymize-audit --apply
+```
+
+첫 명령은 대상 수를 출력한다. 적용 시 기준 시각보다 오래된 행의 행위자 ID와 IP만
+지운다. 작업 시간·유형·대상 및 감사 행은 유지한다. 이미 처리된 행은 재실행해도
+변경되지 않는다. 원본 식별자는 코드 롤백으로 되돌릴 수 없으므로 백업 보존 정책도
+함께 확인한다.
+
+정책에 따라 실행이 승인됐다면 기존 호스트 cron 또는 systemd 타이머에 등록하고
+실패 종료를 모니터링한다. 다음은 매일 03:00에 실행하는 cron 예시다.
+
+```cron
+0 3 * * * cd /srv/robotics-curriculum && docker compose exec -T api rc api anonymize-audit --apply >> /var/log/rc-audit-retention.log 2>&1
+```
 
 ### 시간대 (`RC_TIMEZONE`)
 
@@ -454,3 +492,22 @@ API·`/metrics`·DB 는 이 플래그와 무관하게 계속 비공개다. 브�
 | `backup.sh` 가 "db 서비스가 실행 중이 아님" | 스택 미기동 | `docker compose up -d --wait db` |
 | 포트 5432/8000 충돌 | 호스트에 다른 서비스 | compose 의 포트 매핑 변경 |
 | 디스크 부족 | 덤프·로그 누적 | `RETENTION_DAYS` 조정, 덤프를 외부 저장소로 이전 |
+
+
+### 런타임 이미지 보안 갱신
+
+API·CLI·웹·PostgreSQL 이미지는 확인한 베이스에서 빌드하며 Debian 저장소가
+제공하는 패키지 업데이트를 런타임 빌드에 적용한다. 패치 적용 여부를 다시 확인할
+때는 빌드 캐시 없이 이미지를 만들고 후보 이미지 디제스트를 기준으로 검사한다.
+PostgreSQL은 16 계열과 기존 데이터 볼륨 경로를 유지한다. DB 이미지 전환 전에
+백업과 롤백에 사용할 이전 이미지 식별자를 확인하고, 복구 리허설은 격리 환경에서 실행한다.
+
+2026-12-06 후보의 Critical 스캔 결과를 Debian 권고 및 이미지 패키지와 대조했다.
+API·웹의 Bookworm `zlib1g` 탐지는 MiniZip 관련 CVE다. Debian Bookworm의
+해당 소스 패키지는 MiniZip을 빌드하지 않으며, 후보 API·웹 이미지의 패키지와
+라이브러리 경로에도 MiniZip이 없었다. API의 Bookworm SQLite 및 DB의 libxml2
+항목은 해당 배포판에서 공급업체 수정판이 확인되지 않았다. 릴리스 전 잔여 위험의
+적용 범위와 수용 여부를 릴리스 기록에 남기고 새 이미지에서 스캔을 다시 실행한다.
+[MiniZip](https://security-tracker.debian.org/tracker/CVE-2023-45853) ·
+[SQLite](https://security-tracker.debian.org/tracker/CVE-2025-7458) ·
+[libxml2](https://security-tracker.debian.org/tracker/CVE-2026-6653)

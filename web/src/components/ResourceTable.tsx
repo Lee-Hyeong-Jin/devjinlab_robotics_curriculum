@@ -68,7 +68,7 @@ export async function ResourceTable({ resources, lessonTitles = {} }: ResourceTa
             <Link
               key={id}
               href={`/lessons/${encodeURIComponent(id)}`}
-              className={`hover:text-accent underline underline-offset-2 ${lessonTitles[id] ? '' : 'font-mono'}`}
+              className={`hover:text-accent flex min-h-6 items-center underline underline-offset-2 ${lessonTitles[id] ? '' : 'font-mono'}`}
             >
               {lessonTitles[id] ?? id}
             </Link>

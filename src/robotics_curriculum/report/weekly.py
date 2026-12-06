@@ -8,12 +8,13 @@ output is testable from fixed input. Weeks are ISO weeks (Monday-Sunday) in loca
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, tzinfo
 
 from robotics_curriculum.i18n import DEFAULT_LANG, Translator, normalize_lang, translator
-from robotics_curriculum.progress import LessonStatus, ProgressService
+from robotics_curriculum.progress import LessonStatus, ProgressService, Review
 
 STUCK_DAYS = 7
 STUCK_AGAIN = 2
@@ -196,8 +197,14 @@ def build_weekly_report(
             )
 
     report.module_time = sorted(per_module.values(), key=lambda m: -m.seconds)
-    report.quiz = _quiz_stats(service, in_week)
-    for card_id, again in _again_counts(service, in_week).items():
+    reviews = [
+        review
+        for review in service.store.list_reviews(service.user_id)
+        if in_week(review.reviewed_at)
+    ]
+    report.quiz = _quiz_stats(service, in_week, reviews)
+    again_counts = Counter(review.card_id for review in reviews if review.rating == "again")
+    for card_id, again in again_counts.items():
         if again >= STUCK_AGAIN:
             card = service.store.get_card(card_id, service.user_id)
             title = card.front.splitlines()[0] if card else card_id
@@ -217,31 +224,21 @@ def build_weekly_report(
     return report
 
 
-def _quiz_stats(service: ProgressService, in_week: Callable[[datetime | None], bool]) -> QuizStats:
+def _quiz_stats(
+    service: ProgressService, in_week: Callable[[datetime | None], bool], reviews: Sequence[Review]
+) -> QuizStats:
     attempts = [
         a for a in service.store.list_quiz_attempts(service.user_id) if in_week(a.answered_at)
     ]
     runs = [r for r in service.store.list_quiz_runs(service.user_id) if in_week(r.finished_at)]
-    reviews = [r for r in service.store.list_reviews(service.user_id) if in_week(r.reviewed_at)]
-    order = ("again", "hard", "good", "easy")
-    counts = tuple(sum(1 for r in reviews if r.rating == name) for name in order)
+    ratings = Counter(review.rating for review in reviews)
     return QuizStats(
         attempts=len(attempts),
         correct=sum(1 for a in attempts if a.correct),
         runs=len(runs),
         reviews=len(reviews),
-        rating_counts=(counts[0], counts[1], counts[2], counts[3]),
+        rating_counts=(ratings["again"], ratings["hard"], ratings["good"], ratings["easy"]),
     )
-
-
-def _again_counts(
-    service: ProgressService, in_week: Callable[[datetime | None], bool]
-) -> dict[str, int]:
-    counts: dict[str, int] = {}
-    for review in service.store.list_reviews(service.user_id):
-        if review.rating == "again" and in_week(review.reviewed_at):
-            counts[review.card_id] = counts.get(review.card_id, 0) + 1
-    return counts
 
 
 def format_duration(seconds: int) -> str:

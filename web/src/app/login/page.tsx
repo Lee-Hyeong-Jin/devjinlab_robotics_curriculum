@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 interface Props {
   searchParams: Promise<{
-    next?: string
+    next?: string | string[]
     registered?: string
     reset?: string
     expired?: string
@@ -51,9 +51,9 @@ export default async function LoginPage({ searchParams }: Props) {
               : undefined
 
   return (
-    <div className="mx-auto max-w-md">
+    <div className="auth-shell">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <Card>
+      <Card className="p-5 sm:p-7">
         <ActionForm
           action={login}
           hidden={{ next }}

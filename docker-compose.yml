@@ -22,7 +22,10 @@ services:
       - ./curriculum:/app/curriculum:ro
 
   db:
-    image: postgres:16.13
+    build:
+      context: .
+      target: postgres
+    image: robotics-curriculum-postgres:local
     environment:
       POSTGRES_DB: rc
       POSTGRES_USER: rc
@@ -104,7 +107,10 @@ services:
       # Request statistics, failed requests and visits for /admin/monitoring (ADR 0017).
       # 0 turns the recording off.
       RC_OPS_METRICS: ${RC_OPS_METRICS:-1}
+      RC_API_METRICS: ${RC_API_METRICS:-1}
+      RC_API_METRICS_TOKEN: ${RC_API_METRICS_TOKEN:-}
       RC_PUBLIC_CONTENT: ${RC_PUBLIC_CONTENT:-0}
+      RC_API_BASE_URL: ${RC_API_BASE_URL:-}
       RC_OIDC_PROVIDERS: ${RC_OIDC_PROVIDERS:-}
       RC_SMTP_HOST: ${RC_SMTP_HOST:-}
       RC_SMTP_PORT: ${RC_SMTP_PORT:-587}
@@ -144,10 +150,27 @@ services:
   # Interactive use goes through scripts/ops/backup.sh, which also prunes old dumps.
   backup:
     profiles: ["ops"]
-    image: postgres:16.13
+    build:
+      context: .
+      target: postgres
+    image: robotics-curriculum-postgres:local
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - 'exec pg_dump -Fc -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" > "/backups/rc-$$(date +%Y%m%dT%H%M%S%z).dump"'
+      - |
+        set -eu
+        umask 077
+        target="/backups/rc-$$(date +%Y%m%dT%H%M%S%z).dump"
+        partial="$$(mktemp "$${target}.part.XXXXXXXX")"
+        trap 'rm -f -- "$$partial"' EXIT
+        pg_dump -Fc -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" > "$$partial"
+        if [ ! -s "$$partial" ]; then
+          echo "error: dump is empty" >&2
+          exit 1
+        fi
+        if [ "$$(id -u)" -eq 0 ]; then
+          chown --reference="$${target%/*}" -- "$$partial"
+        fi
+        mv -T -- "$$partial" "$$target"
     environment:
       # The stamp in the file name is local time with its offset (…T020000+0900).
       TZ: ${RC_TIMEZONE:-Asia/Seoul}

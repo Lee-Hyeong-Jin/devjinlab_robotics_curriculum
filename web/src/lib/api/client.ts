@@ -18,18 +18,16 @@ import { DEFAULT_LOCALE } from '@/i18n/locales'
 import { apiBaseUrl, apiTimeoutMs } from './config'
 import { ApiError, ApiUnreachableError } from './errors'
 import { browserIdentity } from './forward'
+import { matchesResponse } from './response-contract'
 import { loginUrl, sessionExpiredUrl } from '../next-path'
+import { CURRENT_PATH_HEADER, SESSION_COOKIE_NAME } from '../request-context'
 import type { GetPath, GetResponse, Problem } from './types'
 
-/** Header set by `src/middleware.ts` so a 401 can redirect back to the current page. */
-export const CURRENT_PATH_HEADER = 'x-current-path'
 /**
  * Cookie holding the double-submit CSRF token. The name is the API's
  * (`deps.CSRF_COOKIE`); it is readable by JS on purpose, unlike `sid`.
  */
 export const CSRF_COOKIE = 'csrf_token'
-/** The API's session cookie (ADR 0009); named here so this module stays self-contained. */
-export const SESSION_COOKIE_NAME = 'sid'
 /** Header carrying the double-submit CSRF token on mutations. */
 export const CSRF_HEADER = 'X-CSRF-Token'
 
@@ -121,17 +119,26 @@ async function parseProblem(response: Response): Promise<Problem | undefined> {
   }
 }
 
-/**
- * The JSON body of a successful response, or `undefined` when there is none.
- *
- * Not only 204 is empty: an accepted request (202) and some deletes answer with no body, and
- * parsing nothing as JSON throws — which turned a success into "the request failed" on screen.
- */
-async function readBody<T>(response: Response): Promise<T> {
-  if (response.status === 204 || response.status === 205) return undefined as T
+/** Decode and validate the body before any caller can use it. */
+async function readBody(
+  response: Response,
+  method: string,
+  path: string,
+  requestId: string | undefined,
+): Promise<unknown> {
+  const invalid = () =>
+    new ApiError(502, 'The API returned an invalid response', undefined, requestId)
   const text = await response.text()
-  if (text.trim() === '') return undefined as T
-  return JSON.parse(text) as T
+  let data: unknown
+  if (text.trim() !== '') {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw invalid()
+    }
+  }
+  if (!matchesResponse(method, path, response.status, data)) throw invalid()
+  return data
 }
 
 interface RawRequest extends RequestOptions {
@@ -201,7 +208,8 @@ async function send<T>({
 
   const setCookie =
     typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : []
-  return { data: await readBody<T>(response), setCookie, status: response.status }
+  const data = await readBody(response, method, path, requestId)
+  return { data: data as T, setCookie, status: response.status }
 }
 
 async function request<T>(options: RawRequest): Promise<T> {

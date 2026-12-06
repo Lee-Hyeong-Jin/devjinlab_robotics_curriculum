@@ -24,9 +24,9 @@ export default async function VerifyEmailPage({ searchParams }: Props) {
   // Resending needs a session, and a server with no SMTP can never deliver the link.
   const canResend = me?.email_verification === 'pending'
   return (
-    <div className="mx-auto max-w-md">
+    <div className="auth-shell">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <Card>
+      <Card className="p-5 sm:p-7">
         <ActionForm
           action={verifyEmail}
           submitLabel={t('submit')}

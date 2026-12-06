@@ -128,6 +128,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/content/lesson-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lesson Names
+         * @description Localized lesson titles and links for screens that only receive lesson IDs.
+         */
+        get: operations["get_lesson_names_api_v1_content_lesson_names_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/content/lastmod": {
         parameters: {
             query?: never;
@@ -2685,6 +2705,13 @@ export interface components {
              */
             source_path?: string | null;
         };
+        /** LessonName */
+        LessonName: {
+            /** Title */
+            title: string;
+            /** Module Id */
+            module_id: string;
+        };
         /**
          * LessonProblem
          * @description One problem of a lesson's problem set (ADR 0014's sibling, lesson-standard.md §11-3).
@@ -4556,6 +4583,37 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_lesson_names_api_v1_content_lesson_names_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["LessonName"];
+                    };
                 };
             };
             /** @description Service Unavailable */

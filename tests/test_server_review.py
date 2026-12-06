@@ -9,6 +9,7 @@ review table.
 
 from __future__ import annotations
 
+import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -259,3 +260,61 @@ def test_ops_scripts_stamp_time_in_the_service_zone() -> None:
         assert "%z" in text, script
     backup = _compose_service("backup")["command"][0]
     assert "date -u" not in backup and "%z" in backup
+
+
+@pytest.mark.parametrize("scheduled", [False, True])
+@pytest.mark.parametrize("dump", ["ok", "failed", "empty"])
+def test_backup_publishes_only_private_complete_dumps(
+    tmp_path: Path, scheduled: bool, dump: str
+) -> None:
+    backup_dir = tmp_path / "backups"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    dump_command = {
+        "ok": "printf 'complete dump'",
+        "failed": "printf 'partial dump'; exit 1",
+        "empty": "exit 0",
+    }[dump]
+    for name, body in (
+        ("pg_dump", dump_command),
+        ("docker", f'if [ "$2" = ps ]; then echo db; exit 0; fi\n{dump_command}'),
+    ):
+        executable = bin_dir / name
+        executable.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+        executable.chmod(0o700)
+
+    if scheduled:
+        backup_dir.mkdir()
+        command = _compose_service("backup")["command"][0]
+        command = command.replace("$$", "$").replace("/backups/", f"{backup_dir}/")
+        args = ["/bin/sh", "-c", command]
+    else:
+        args = ["bash", str(ROOT / "scripts/ops/backup.sh")]
+
+    result = subprocess.run(
+        args,
+        cwd=ROOT,
+        env={
+            "PATH": f"{bin_dir}:/usr/bin:/bin",
+            "BACKUP_DIR": str(backup_dir),
+            "RETENTION_DAYS": "0",
+            "POSTGRES_USER": "rc",
+            "POSTGRES_DB": "rc",
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    files = list(backup_dir.iterdir())
+    if dump == "ok":
+        assert result.returncode == 0, result.stderr
+        (archive,) = files
+        assert archive.suffix == ".dump"
+        assert archive.read_text() == "complete dump"
+        assert archive.stat().st_mode & 0o777 == 0o600
+    else:
+        assert result.returncode != 0
+        assert not files
+
+    if not scheduled:
+        assert backup_dir.stat().st_mode & 0o777 == 0o700

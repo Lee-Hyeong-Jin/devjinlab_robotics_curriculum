@@ -12,6 +12,7 @@ import { ProgressBar } from '@/components/ProgressBar'
 import { StageProgress } from '@/components/StageProgress'
 import { StatTile } from '@/components/StatTile'
 import { publicContentEnabled } from '@/lib/api/config'
+import { ApiError } from '@/lib/api/errors'
 import { getCourses, getNextLessons, getRoadmap, getStatus } from '@/lib/api/queries'
 import { getMe } from '@/lib/auth'
 import { formatDateTime, formatMinutes, formatPercent } from '@/lib/format'
@@ -62,7 +63,10 @@ export default async function DashboardPage() {
     getLocale(),
   ])
   const [status, stages, next, courses] = await Promise.all([
-    getStatus(),
+    getStatus().catch((error: unknown) => {
+      if (error instanceof ApiError && error.status >= 500) return null
+      throw error
+    }),
     getRoadmap(),
     getNextLessons(),
     getCourses(),
@@ -82,7 +86,7 @@ export default async function DashboardPage() {
   // With more than one course the single course-progress tile would mix the tracks, so each
   // course gets its own row. `GET /progress/status` covers every course at once.
   const perCourse =
-    courses.length > 1
+    status && courses.length > 1
       ? courses.map((course) => {
           const own = lessons.filter((row) => row.lesson.course_id === course.id)
           return { course, progress: courseProgress(own), lessonsTotal: own.length }
@@ -103,38 +107,49 @@ export default async function DashboardPage() {
     <>
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile
-          // With several courses this figure covers all of them, and says so: "course
-          // progress 1%" above "expert course 4%" read as a contradiction (QA B-17).
-          label={overallLabel}
-          value={formatPercent(progress, locale)}
-          hint={
-            <ProgressBar
-              className="mt-2"
-              value={progress}
-              label={`${overallLabel} ${formatPercent(progress, locale)}`}
-            />
-          }
-        />
-        <StatTile
-          label={t('weeklyMinutes')}
-          value={formatMinutes(week?.minutes, locale)}
-          hint={week ? t('weeklySessions', { count: week.sessions }) : undefined}
-          pending={!week}
-          pendingLabel={t('pending')}
-        />
-        <StatTile label={t('streak')} value={t('streakDays', { days: status?.streak_days ?? 0 })} />
-        <StatTile
-          label={t('dueCards')}
-          value={t('dueCardsValue', { count: status?.due_cards ?? 0 })}
-          hint={
-            <Link href="/review" className="text-accent underline underline-offset-2">
-              {t('dueCardsLink')}
-            </Link>
-          }
-        />
-      </div>
+      {status ? (
+        <div className="bg-border-default border-border-default grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border lg:grid-cols-4">
+          <StatTile
+            compact
+            // With several courses this figure covers all of them, and says so: "course
+            // progress 1%" above "expert course 4%" read as a contradiction (QA B-17).
+            label={overallLabel}
+            value={formatPercent(progress, locale)}
+            hint={
+              <ProgressBar
+                className="mt-2"
+                value={progress}
+                label={`${overallLabel} ${formatPercent(progress, locale)}`}
+              />
+            }
+          />
+          <StatTile
+            compact
+            label={t('weeklyMinutes')}
+            value={formatMinutes(week?.minutes, locale)}
+            hint={week ? t('weeklySessions', { count: week.sessions }) : undefined}
+            pending={!week}
+            pendingLabel={t('pending')}
+          />
+          <StatTile
+            compact
+            label={t('streak')}
+            value={t('streakDays', { days: status.streak_days ?? 0 })}
+          />
+          <StatTile
+            compact
+            label={t('dueCards')}
+            value={t('dueCardsValue', { count: status.due_cards ?? 0 })}
+            hint={
+              <Link href="/review" className="text-accent underline underline-offset-2">
+                {t('dueCardsLink')}
+              </Link>
+            }
+          />
+        </div>
+      ) : (
+        <EmptyState title={t('unavailable')} />
+      )}
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
         <div className="flex flex-col gap-6">
@@ -160,7 +175,7 @@ export default async function DashboardPage() {
             )}
 
             {recommended ? (
-              <div className="border-border-default mt-4 flex flex-wrap items-center gap-3 border-t pt-4">
+              <div className="bg-accent-light mt-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-muted text-xs">{t('nextLesson')}</p>
                   <p className="text-primary text-sm font-medium">{recommended.lesson.title}</p>
@@ -237,37 +252,39 @@ export default async function DashboardPage() {
             </Card>
           ) : null}
 
-          <Card as="section" aria-labelledby="recent-heading">
-            <h2 id="recent-heading" className="text-primary mb-3 font-semibold">
-              {t('recent')}
-            </h2>
-            {(() => {
-              const recent = lessons
-                .filter((lesson) => lesson.completed_at || lesson.started_at)
-                .sort((a, b) =>
-                  (b.completed_at ?? b.started_at ?? '').localeCompare(
-                    a.completed_at ?? a.started_at ?? '',
-                  ),
+          {status ? (
+            <Card as="section" aria-labelledby="recent-heading">
+              <h2 id="recent-heading" className="text-primary mb-3 font-semibold">
+                {t('recent')}
+              </h2>
+              {(() => {
+                const recent = lessons
+                  .filter((lesson) => lesson.completed_at || lesson.started_at)
+                  .sort((a, b) =>
+                    (b.completed_at ?? b.started_at ?? '').localeCompare(
+                      a.completed_at ?? a.started_at ?? '',
+                    ),
+                  )
+                  .slice(0, 5)
+                if (recent.length === 0) {
+                  return <p className="text-muted text-sm">{t('noRecent')}</p>
+                }
+                return (
+                  <ul className="flex flex-col gap-3">
+                    {recent.map((entry) => (
+                      <li key={entry.lesson.id} className="flex flex-col">
+                        <span className="text-primary text-sm">{entry.lesson.title}</span>
+                        <span className="text-muted text-xs">
+                          {tState(lessonLockState(entry))} ·{' '}
+                          {formatDateTime(entry.completed_at ?? entry.started_at, locale)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )
-                .slice(0, 5)
-              if (recent.length === 0) {
-                return <p className="text-muted text-sm">{t('noRecent')}</p>
-              }
-              return (
-                <ul className="flex flex-col gap-3">
-                  {recent.map((entry) => (
-                    <li key={entry.lesson.id} className="flex flex-col">
-                      <span className="text-primary text-sm">{entry.lesson.title}</span>
-                      <span className="text-muted text-xs">
-                        {tState(lessonLockState(entry))} ·{' '}
-                        {formatDateTime(entry.completed_at ?? entry.started_at, locale)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )
-            })()}
-          </Card>
+              })()}
+            </Card>
+          ) : null}
         </div>
       </div>
     </>

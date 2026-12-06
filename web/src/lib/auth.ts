@@ -11,7 +11,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { apiGet, apiGetOrNull } from './api/client'
-import { isUnauthorized } from './api/errors'
+import { ApiError, isUnauthorized } from './api/errors'
 import { loginUrl, sessionExpiredUrl } from './next-path'
 import type { Role, User } from './api/types'
 
@@ -29,7 +29,7 @@ export async function getMe(): Promise<User | null> {
     // operator, the account was disabled, or the cookie is simply stale. That is "nobody is
     // signed in", not a failure — every page, the login screen included, asks this question
     // from the layout, so throwing here took the whole site down for that browser (QA B-01).
-    if (isUnauthorized(error)) return null
+    if (isUnauthorized(error) || (error instanceof ApiError && error.status >= 500)) return null
     throw error
   }
 }
@@ -44,15 +44,18 @@ export async function hasStaleSession(): Promise<boolean> {
  * The signed-in user, or a redirect to the login screen and back.
  *
  * A stale cookie is dropped on the way (`/session/expired`), so the reader is told the session
- * ended instead of meeting the same refusal on every page.
+ * ended instead of meeting the same refusal on every page. Transport and server failures
+ * go to the page error boundary so the existing session can be retried.
  */
 export async function requireUser(nextPath: string): Promise<User> {
-  const user = await getMe()
-  if (!user) {
-    const jar = await cookies()
-    redirect(jar.has(SESSION_COOKIE) ? sessionExpiredUrl(nextPath) : loginUrl(nextPath))
+  const jar = await cookies()
+  if (!jar.has(SESSION_COOKIE)) redirect(loginUrl(nextPath))
+  try {
+    return await apiGet('/api/v1/me', { redirectOnUnauthorized: false })
+  } catch (error) {
+    if (isUnauthorized(error)) redirect(sessionExpiredUrl(nextPath))
+    throw error
   }
-  return user
 }
 
 /** Role ranking: an admin may do anything an author may, and so on. */

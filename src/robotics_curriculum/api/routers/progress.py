@@ -39,8 +39,7 @@ from robotics_curriculum.api.schemas import (
     WeekStat,
 )
 from robotics_curriculum.content.paths import PathError, resolve_path
-from robotics_curriculum.learn import dashboard_stats
-from robotics_curriculum.learn.stats import activity_counts, streak
+from robotics_curriculum.learn.stats import activity_counts, dashboard, streak
 from robotics_curriculum.progress import LessonProgress
 
 router = APIRouter(
@@ -71,12 +70,18 @@ def get_status(
         index.course(course_id)
     lang = lang_var.get()
     with progress.open() as service:
-        summaries = service.status(course_id)
+        summaries = service.status()
         running = service.current_session()
         zone = ZoneInfo(viewer.user.timezone) if viewer.user.timezone else state.settings.timezone
         now = state.local_now()
         calendar_now = now.astimezone(zone)
-        stats = dashboard_stats(service, now=now, calendar_now=calendar_now)
+        stats = dashboard(
+            service,
+            now=now,
+            calendar_now=calendar_now,
+            summaries=summaries,
+            include_details=False,
+        )
     today = calendar_now.date()
     first_day = today - timedelta(days=today.weekday() + 11 * 7)
     calendar = [
@@ -84,7 +89,11 @@ def get_status(
     ]
     return Status(
         open_session=StudySession.of(running) if running else None,
-        lessons=[LessonState.of(s, lang) for s in summaries],
+        lessons=[
+            LessonState.of(s, lang)
+            for s in summaries
+            if course_id is None or s.course.id == course_id
+        ],
         stages=[StageStat.of(s, lang) for s in stats.stages],
         week=WeekStat.of(stats.week),
         streak_days=stats.streak_days,
@@ -158,7 +167,7 @@ def get_lesson_progress(lesson_id: str, index: Index, progress: Progress) -> Les
     """Progress of one lesson."""
     index.lesson(lesson_id)
     with progress.open() as service:
-        return next(s.progress for s in service.status() if s.lesson.id == lesson_id)
+        return service.lesson_progress(lesson_id)
 
 
 @router.post("/start", response_model=StudySession, status_code=status.HTTP_201_CREATED)

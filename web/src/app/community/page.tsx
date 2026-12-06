@@ -23,7 +23,7 @@ export default async function CommunityPage({ searchParams }: Props) {
     params.sort || params.page ? `/community?sort=${sort}&page=${page}` : '/community',
   )
   return (
-    <>
+    <div className="mx-auto max-w-5xl">
       <PageHeader
         title={t('title')}
         actions={<ButtonLink href="/community/write">{t('writePost')}</ButtonLink>}
@@ -34,6 +34,6 @@ export default async function CommunityPage({ searchParams }: Props) {
         postPage={page}
         sort={sort}
       />
-    </>
+    </div>
   )
 }

@@ -32,3 +32,5 @@ scripts
 tests
 Dockerfile
 docker-compose.yml
+
+web/src/lib/api/response-validators.generated.cjs

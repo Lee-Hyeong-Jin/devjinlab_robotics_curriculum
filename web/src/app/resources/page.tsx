@@ -7,7 +7,9 @@ import { EmptyState } from '@/components/EmptyState'
 import { JsonLd } from '@/components/JsonLd'
 import { PageHeader } from '@/components/PageHeader'
 import { ResourceTable } from '@/components/ResourceTable'
+import { publicContentEnabled } from '@/lib/api/config'
 import { getLessonNames, getResources } from '@/lib/api/queries'
+import { signInIfRequired } from '@/lib/auth'
 import type { ResourceKind } from '@/lib/api/types'
 import { cx } from '@/lib/cx'
 import {
@@ -52,6 +54,15 @@ export default async function ResourcesPage({ searchParams }: Props) {
   const resources = await getResources()
 
   if (!resources) {
+    if (!publicContentEnabled()) {
+      const query = new URLSearchParams()
+      for (const [name, value] of Object.entries(params)) {
+        for (const item of typeof value === 'string' ? [value] : (value ?? [])) {
+          query.append(name, item)
+        }
+      }
+      await signInIfRequired(query.size ? `/resources?${query}` : '/resources')
+    }
     return (
       <>
         <PageHeader title={t('title')} subtitle={t('subtitle')} />
@@ -68,7 +79,7 @@ export default async function ResourcesPage({ searchParams }: Props) {
   const matching = filterResources(resources, filter)
   const page = paginate(matching, filter.page)
   // Titles are looked up for the lessons on this page only.
-  const names = await getLessonNames()
+  const names = await getLessonNames(page.rows.flatMap((row) => row.lesson_ids ?? []))
   const lessonTitles = Object.fromEntries(
     page.rows
       .flatMap((row) => row.lesson_ids ?? [])

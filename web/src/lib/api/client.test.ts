@@ -18,9 +18,10 @@ vi.mock('next/headers', () => ({
   headers: async () => ({ get: (name: string) => requestHeaders.get(name) ?? null }),
 }))
 
+import { CURRENT_PATH_HEADER } from '../request-context'
 import type { ApiError as ApiErrorClass } from './errors'
 
-const { CSRF_HEADER, CURRENT_PATH_HEADER, apiGet, apiGetOrNull, apiPost } = await import('./client')
+const { CSRF_HEADER, apiGet, apiGetOrNull, apiPost } = await import('./client')
 const { ApiError, ApiUnreachableError } = await import('./errors')
 
 function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
@@ -29,6 +30,17 @@ function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
     headers: { 'content-type': 'application/json', 'x-request-id': 'req-1' },
     ...init,
   })
+}
+
+const progressStatus = { lessons: [], open_session: null }
+const newSession = {
+  id: 1,
+  lesson_id: 'l1',
+  started_at: '2026-11-11T09:00:00Z',
+  ended_at: null,
+  note: null,
+  source: 'timer',
+  seconds: 0,
 }
 
 let fetchMock: ReturnType<typeof vi.fn>
@@ -50,14 +62,14 @@ afterEach(() => {
 
 describe('apiGet', () => {
   it('calls the configured base URL and returns the parsed body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ lessons: [] }))
-    await expect(apiGet('/api/v1/progress/status')).resolves.toEqual({ lessons: [] })
+    fetchMock.mockResolvedValue(jsonResponse(progressStatus))
+    await expect(apiGet('/api/v1/progress/status')).resolves.toEqual(progressStatus)
     expect(fetchMock.mock.calls[0]?.[0]).toBe('http://api.test/api/v1/progress/status?lang=ko')
   })
 
   it('forwards the request cookies so the API sees the session', async () => {
     cookieJar.push({ name: 'sid', value: 'abc' }, { name: 'csrf_token', value: 'tok' })
-    fetchMock.mockResolvedValue(jsonResponse({}))
+    fetchMock.mockResolvedValue(jsonResponse(progressStatus))
     await apiGet('/api/v1/progress/status')
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit
     expect((init.headers as Headers).get('Cookie')).toBe('sid=abc; csrf_token=tok')
@@ -65,7 +77,7 @@ describe('apiGet', () => {
 
   it("asks the API for the reader's language in the URL and the header (FR-9)", async () => {
     locale = 'en'
-    fetchMock.mockResolvedValue(jsonResponse({ lessons: [] }))
+    fetchMock.mockResolvedValue(jsonResponse(progressStatus))
     await apiGet('/api/v1/progress/status')
 
     // In the URL as well as the header: Next caches content responses by URL, so a
@@ -84,7 +96,7 @@ describe('apiGet', () => {
   })
 
   it('does not cache progress data and revalidates content', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({}))
+    fetchMock.mockResolvedValue(jsonResponse(progressStatus))
     await apiGet('/api/v1/progress/status')
     expect((fetchMock.mock.calls[0]?.[1] as RequestInit).cache).toBe('no-store')
 
@@ -153,7 +165,7 @@ describe('apiGetOrNull', () => {
 describe('apiPost', () => {
   it('double-submits the CSRF cookie and sends JSON', async () => {
     cookieJar.push({ name: 'csrf_token', value: 'tok-123' })
-    fetchMock.mockResolvedValue(jsonResponse({ ok: true }))
+    fetchMock.mockResolvedValue(jsonResponse(newSession, { status: 201 }))
     await apiPost('/api/v1/progress/start', { lesson_id: 'l1' })
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit
     const headers = init.headers as Headers
@@ -164,7 +176,7 @@ describe('apiPost', () => {
   })
 
   it('omits the CSRF header when there is no cookie yet', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({}))
+    fetchMock.mockResolvedValue(jsonResponse(newSession, { status: 201 }))
     await apiPost('/api/v1/progress/start', {})
     expect((fetchMock.mock.calls[0]?.[1] as RequestInit).headers).toBeDefined()
     expect(
@@ -175,5 +187,24 @@ describe('apiPost', () => {
   it('returns undefined for a 204', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
     await expect(apiPost('/api/v1/auth/logout')).resolves.toBeUndefined()
+  })
+})
+
+describe('successful response validation', () => {
+  it.each(['broken json', '{"rotation":{"title":123}}', ''])(
+    'surfaces an invalid success as 502 even through the optional reader (%j)',
+    async (body) => {
+      fetchMock.mockResolvedValue(new Response(body, { headers: { 'x-request-id': 'test-id' } }))
+      await expect(apiGetOrNull('/api/v1/content/lesson-names')).rejects.toMatchObject({
+        status: 502,
+        requestId: 'test-id',
+        message: 'The API returned an invalid response',
+      })
+    },
+  )
+
+  it('preserves successful empty 202 actions', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 202 }))
+    await expect(apiPost('/api/v1/auth/password/forgot')).resolves.toBeUndefined()
   })
 })

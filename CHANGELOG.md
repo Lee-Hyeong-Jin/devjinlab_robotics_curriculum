@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Restore reliable permission and retry screens, honor reduced motion while loading, and compact phone-width admin filters.
+- Reuse lesson status on the lesson page, trim dashboard queries, and reduce the Edge middleware bundle.
+- Fetch localized lesson labels in one cached request and validate web API responses against OpenAPI.
+- Separate account operator reports and audit persistence from core authentication.
+- Consolidate web export handling and split visit metrics from monitoring page orchestration.
+- Reuse a single review history read per weekly report and decouple local path defaults from progress services.
+- Web: align the site frame and page typography, simplify the public course index,
+  and improve mobile lesson navigation and the admin workspace.
+- Server: add scheduled audit anonymization with a read-only preview.
+- Web: fetch sitemap module data in bounded batches.
+- Server: load community post details after filtering, ranking, and paging.
 - Admin: tighten metrics and tables, align filter toolbars, and streamline account detail navigation.
 - Admin: add breadcrumbs and a collapsible navigation menu on small screens.
 - Web: use the native Markdown composer for community posts, with a rendered preview and
@@ -27,8 +38,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SEO_REGRESSION_CHECKLIST.md`.
 
 ### Fixed
+- Web: keep search fields in sync with the URL, handle repeated query parameters,
+  and send readers to sign in for private search and resource pages.
+- Web: distinguish unavailable progress data and session lookups from zero progress
+  and expired sessions.
 - Server: erase PostgreSQL account, learning and monitoring data in the same transaction.
 - Compose: pass signup, email verification and audit retention policies to the API.
+- Compose: honor the Prometheus endpoint toggle and bearer-token settings.
+- Server: return a readiness failure when the account schema check cannot reach the database.
+- Web: enlarge lesson link targets in the desktop resources table.
 - Admin: report reset-mail delivery failures, record credential revocations with current
   authority, hide expired audit actor identifiers, and keep raw exception messages out of
   monitoring responses.
@@ -324,6 +342,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   problems.
 
 ### Security
+- Refresh the PostgreSQL 16 image and apply available Debian runtime security updates on container rebuilds.
+- Bind OIDC callbacks to their starting browser session and prevent caching of metrics responses.
+- Upgrade Vitest, Vite and related development dependencies to clear the remaining npm audit findings.
+- Disable caching on personal learning API responses and limit API request bodies before parsing.
+- Honor OIDC token activation timestamps, stop retaining raw claims on new identity links, and
+  forward the configured public callback base URL to the API container.
+- Refresh vulnerable transitive development dependencies within compatible lockfile ranges.
 - Tightened validation of the page a reader returns to after signing in.
 - Sessions, audit entries and the per-address sign-in limit now use the browser's address and
   user agent instead of the web server's. The web forwards them and the API accepts

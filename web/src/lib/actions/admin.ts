@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 
-import { positiveInt } from '../admin-query'
+import { oneOf, positiveInt } from '../admin-query'
 import { apiDelete, apiPatch, apiPost } from '../api/client'
 import type { Role, UserStatus } from '../api/types'
 import { toActionState } from './problem'
@@ -11,8 +11,8 @@ import type { ActionState } from './result'
 
 const USERS_PATH = '/admin/users'
 
-const ROLES: Role[] = ['learner', 'author', 'admin']
-const STATUSES: UserStatus[] = ['active', 'disabled']
+const ROLES = ['learner', 'author', 'admin'] as const satisfies readonly Role[]
+const STATUSES = ['active', 'disabled'] as const satisfies readonly UserStatus[]
 
 function text(form: FormData, field: string): string {
   const value = form.get(field)
@@ -29,18 +29,15 @@ export async function updateUser(_previous: ActionState, form: FormData): Promis
   const t = await getTranslations('admin')
   const id = positiveInt(text(form, 'userId'))
   if (id === undefined) return { error: t('invalidUserId') }
-  const role = text(form, 'role')
-  const status = text(form, 'status')
-
-  const body: { role?: Role; status?: UserStatus } = {}
-  if (
-    (role && !ROLES.includes(role as Role)) ||
-    (status && !STATUSES.includes(status as UserStatus))
-  ) {
+  const requestedRole = text(form, 'role')
+  const requestedStatus = text(form, 'status')
+  const role = oneOf(requestedRole, ROLES)
+  const status = oneOf(requestedStatus, STATUSES)
+  if ((requestedRole && !role) || (requestedStatus && !status)) {
     return { error: t('invalidUserChange') }
   }
-  if (role) body.role = role as Role
-  if (status) body.status = status as UserStatus
+
+  const body = { ...(role && { role }), ...(status && { status }) }
   if (Object.keys(body).length === 0) return { error: t('nothingToChange') }
 
   try {

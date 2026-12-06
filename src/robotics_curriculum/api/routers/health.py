@@ -39,11 +39,11 @@ def readyz(state: State) -> Readiness | JSONResponse:
     try:
         open_progress_store(state.settings).close()
         database = Check(ok=True)
-    except Exception:  # any failure to open the store means "not ready"
-        logger.exception("readiness: progress store unavailable")
+        if state.auth is not None and not state.auth.store.schema_ready():
+            database = Check(ok=False, detail="auth tables missing (run alembic upgrade head)")
+    except Exception:  # a failed database check means "not ready"
+        logger.exception("readiness: database check failed")
         database = Check(ok=False, detail="progress store unavailable (see server log)")
-    if database.ok and state.auth is not None and not state.auth.store.schema_ready():
-        database = Check(ok=False, detail="auth tables missing (run alembic upgrade head)")
     ok = content.ok and database.ok
     body = Readiness(
         status="ready" if ok else "not_ready", checks={"content": content, "database": database}
@@ -77,7 +77,9 @@ def metrics(request: Request, state: State) -> Response:
     if expected:
         header = request.headers.get("authorization", "")
         scheme, _, given = header.partition(" ")
-        if scheme.lower() != "bearer" or not compare_digest(given.strip(), expected):
+        if scheme.lower() != "bearer" or not compare_digest(
+            given.strip().encode(), expected.encode()
+        ):
             raise HTTPException(
                 401, "metrics token required", headers={"WWW-Authenticate": 'Bearer realm="rc"'}
             )

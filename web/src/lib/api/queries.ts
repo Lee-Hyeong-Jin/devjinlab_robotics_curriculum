@@ -174,33 +174,25 @@ export interface LessonName {
   moduleId: string
 }
 
-/**
- * Every lesson's title and module, by id.
- *
- * Several answers carry lesson ids only (a review card, the running timer, the lessons a
- * completion opened up, a resource's lessons). Showing `m1-rotation-representations` to a
- * reader is showing them a file name (QA B-22), so those screens look the title up here.
- * Built from the cached course and module answers, once per request; empty when the content
- * cannot be read (an anonymous reader on a deployment that publishes nothing), in which case
- * the callers fall back to the id.
- */
-export const getLessonNames = cache(async (): Promise<Record<string, LessonName>> => {
-  const names: Record<string, LessonName> = {}
-  try {
-    const summaries = await getCourses()
-    const courses = await Promise.all(summaries.map((summary) => getCourse(summary.id)))
-    const moduleIds = courses
-      .flatMap((course) => course?.stages ?? [])
-      .flatMap((stage) => stage.modules ?? [])
-      .map((entry) => entry.id)
-    const modules = await Promise.all(moduleIds.map((id) => getModuleOrNull(id)))
-    for (const found of modules) {
-      for (const lesson of found?.lessons ?? []) {
-        names[lesson.id] = { title: lesson.title, moduleId: found?.id ?? lesson.module_id }
-      }
-    }
-  } catch {
-    // A lookup for display only: any failure means "show the id".
-  }
-  return names
-})
+const getLessonCatalog = cache(() =>
+  apiGet('/api/v1/content/lesson-names', {
+    cache: 'content',
+    tags: ['content'],
+    redirectOnUnauthorized: false,
+  }),
+)
+
+/** Display labels for the requested lessons. Missing labels fall back to IDs at the caller. */
+export async function getLessonNames(
+  lessonIds: readonly string[],
+): Promise<Record<string, LessonName>> {
+  if (!lessonIds.length) return {}
+  const catalog = await getLessonCatalog().catch(() => null)
+  if (!catalog) return {}
+  return Object.fromEntries(
+    [...new Set(lessonIds)].flatMap((id) => {
+      const name = Object.hasOwn(catalog, id) ? catalog[id] : undefined
+      return name ? [[id, { title: name.title, moduleId: name.module_id }]] : []
+    }),
+  )
+}

@@ -148,6 +148,11 @@ class LessonReview(Schema):
     note: str | None = None
 
 
+class LessonName(Schema):
+    title: str
+    module_id: str
+
+
 class Lesson(LessonSummary):
     objectives: list[str]
     activities: list[Activity]

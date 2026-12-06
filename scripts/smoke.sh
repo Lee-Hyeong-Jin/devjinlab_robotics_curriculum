@@ -100,20 +100,35 @@ printf '%s' "$courses" | grep -q 'robotics-expert' || fail "/api/v1/courses body
 echo "  OK   signup 201, login 200, /api/v1/courses with session 200"
 
 echo "--- metrics"
-# RC_API_METRICS=0 turns /metrics off (404).
-mcode="$(curl -fsS -o /tmp/rc-smoke-metrics -w '%{http_code}' --max-time 10 "$base/metrics" 2>/dev/null || true)"
-case "$mcode" in
-  200)
-    grep -q 'http_requests_total' /tmp/rc-smoke-metrics ||
-      fail "/metrics lacks http_requests_total: $(head -c 200 /tmp/rc-smoke-metrics)"
-    echo "  OK   /metrics -> 200 with http_requests_total"
-    ;;
-  404 | "")
-    echo "  SKIP /metrics not served (RC_API_METRICS=0)"
-    ;;
-  *) fail "/metrics returned $mcode" ;;
-esac
-rm -f /tmp/rc-smoke-metrics
+# Resolve the same input Compose uses, including project .env values.
+metrics_env="$(compose config --environment | sed -n '/^RC_API_METRICS\(_TOKEN\)\?=/p')"
+metrics_enabled="$(printf '%s\n' "$metrics_env" | sed -n 's/^RC_API_METRICS=//p')"
+metrics_token="$(printf '%s\n' "$metrics_env" |
+  sed -n 's/^RC_API_METRICS_TOKEN=//p' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+unset metrics_env
+if [ "$metrics_enabled" = 0 ]; then
+  expected=404
+elif [ -n "$metrics_token" ]; then
+  expected=401
+else
+  expected=200
+fi
+mcode="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$base/metrics")" ||
+  fail "/metrics did not respond"
+[ "$mcode" = "$expected" ] || fail "/metrics without a token returned $mcode, expected $expected"
+echo "  OK   /metrics without a token -> $mcode"
+if [ "$expected" = 401 ]; then
+  metrics="$(printf 'Authorization: Bearer %s\n' "$metrics_token" |
+    curl -fsS --max-time 10 --header @- "$base/metrics")" ||
+    fail "/metrics refused the configured token"
+elif [ "$expected" = 200 ]; then
+  metrics="$(curl -fsS --max-time 10 "$base/metrics")" || fail "/metrics did not return data"
+fi
+if [ "$expected" != 404 ]; then
+  [[ "$metrics" == *http_requests_total* ]] || fail "/metrics lacks http_requests_total"
+  echo "  OK   /metrics returned http_requests_total"
+fi
+unset metrics_token
 
 echo "--- request id correlation"
 rid="smoke-$$"

@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import sys
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -23,12 +24,13 @@ from robotics_curriculum.api.settings import Settings, SettingsError
 from robotics_curriculum.cli import app as cli_app
 from robotics_curriculum.content import load_courses
 from robotics_curriculum.i18n import translator
-from robotics_curriculum.progress import ProgressError
+from robotics_curriculum.progress import ProgressError, ProgressService
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRICULUM = ROOT / "tests" / "fixtures" / "curriculum"
 SNAPSHOT = ROOT / "tests" / "snapshots" / "openapi.json"
 DESIGN_DOC = ROOT / "docs" / "api" / "openapi.yaml"
+WEB_RESPONSES = ROOT / "web" / "src" / "lib" / "api" / "responses.generated.json"
 COURSE = "sample-course"
 VECTORS = "m1-vectors-matrices"
 ROTATION = "m1-rotation-representations"
@@ -104,6 +106,24 @@ def test_not_ready_when_store_cannot_open(tmp_path: Path) -> None:
     assert ready.json()["checks"]["database"]["ok"] is False
 
 
+def test_not_ready_when_auth_schema_check_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = Settings(curriculum_dir=CURRICULUM, data_dir=tmp_path, auth_mode="server")
+    app = create_app(settings, mailer=None, oidc_providers={})
+    auth = app.state.rc.auth
+    assert auth is not None
+
+    def fail_schema_check() -> bool:
+        raise RuntimeError("private database connection details")
+
+    monkeypatch.setattr(auth.store, "schema_ready", fail_schema_check)
+    ready = TestClient(app).get("/readyz")
+    assert ready.status_code == 503
+    assert ready.json()["checks"]["database"]["ok"] is False
+    assert "private database connection details" not in ready.text
+
+
 def test_duplicate_lesson_ids_are_rejected() -> None:
     course = load_courses(CURRICULUM)[0]
     twin = course.model_copy(update={"id": "twin"})
@@ -145,6 +165,19 @@ def test_module_detail(client: TestClient) -> None:
     body = assert_problem(client.get("/api/v1/modules/nope"), 404)
     assert body["detail"] == "unknown module 'nope'"
     assert body["instance"] == "/api/v1/modules/nope"
+
+
+def test_lesson_names_match_localized_module_summaries(client: TestClient) -> None:
+    for lang in ("ko", "en"):
+        response = client.get("/api/v1/content/lesson-names", params={"lang": lang})
+        assert response.status_code == 200
+        module = client.get("/api/v1/modules/m1-math-physics", params={"lang": lang}).json()
+        names = response.json()
+        for lesson in module["lessons"]:
+            assert names[lesson["id"]] == {
+                "title": lesson["title"],
+                "module_id": module["id"],
+            }
 
 
 def test_lesson_detail_and_neighbours(client: TestClient) -> None:
@@ -268,6 +301,27 @@ def test_log_done_and_next(client: TestClient) -> None:
     assert [r["lesson_id"] for r in rows] == [VECTORS, ROTATION, DH]
 
 
+def test_single_lesson_progress_does_not_load_the_dashboard(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unexpected_status(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("single-lesson progress must not load every lesson")
+
+    monkeypatch.setattr(ProgressService, "status", unexpected_status)
+    endpoint = f"/api/v1/progress/lessons/{VECTORS}"
+    empty = client.get(endpoint)
+    assert empty.status_code == 200
+    assert empty.json()["status"] == "not_started"
+    assert (
+        client.post("/api/v1/progress/log", json={"lesson_id": VECTORS, "minutes": 5}).status_code
+        == 201
+    )
+    saved = client.get(endpoint)
+    assert saved.status_code == 200
+    assert saved.json()["total_seconds"] == 300
+    assert_problem(client.get("/api/v1/progress/lessons/unknown"), 404)
+
+
 def test_progress_validation_errors(client: TestClient) -> None:
     body = assert_problem(
         client.post("/api/v1/progress/log", json={"lesson_id": VECTORS, "minutes": 0}), 422
@@ -286,6 +340,25 @@ def test_progress_validation_errors(client: TestClient) -> None:
     assert_problem(client.get("/api/v1/progress/status", params={"course": "nope"}), 404)
     assert_problem(client.get("/api/v1/progress/next", params={"course": "nope"}), 404)
     assert_problem(client.get("/api/v1/progress/next", params={"n": 0}), 422)
+
+
+def test_api_rejects_over_budget_body_before_parsing(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("robotics_curriculum.api.middleware.API_BODY_LIMIT", 64)
+
+    def chunks() -> Iterator[bytes]:
+        yield b" " * 32
+        yield b" " * 33
+
+    response = client.post(
+        "/api/v1/progress/start",
+        content=chunks(),
+        headers={"Content-Type": "application/json"},
+    )
+    assert_problem(response, 413)
+    assert response.headers["cache-control"] == "no-store"
+    assert client.post("/api/v1/progress/start", json={"lesson_id": VECTORS}).status_code == 201
 
 
 def test_unknown_route_and_method_are_problems(client: TestClient) -> None:
@@ -453,14 +526,77 @@ def _spec(client: TestClient) -> dict[str, Any]:
 def test_openapi_snapshot(client: TestClient) -> None:
     """Fails on any API change. Regenerate with RC_UPDATE_SNAPSHOTS=1 after review."""
     spec = _spec(client)
+    web_responses = _web_response_contract(spec)
     if os.environ.get("RC_UPDATE_SNAPSHOTS") == "1":
         SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
         SNAPSHOT.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", "utf-8")
         DESIGN_DOC.write_text(_design_doc(spec, yaml.safe_load(DESIGN_DOC.read_text("utf-8"))))
+        WEB_RESPONSES.write_text(web_responses, "utf-8")
     assert SNAPSHOT.is_file(), "missing snapshot: run RC_UPDATE_SNAPSHOTS=1 uv run pytest"
     assert spec == json.loads(SNAPSHOT.read_text("utf-8")), (
         "OpenAPI changed. If intended, run RC_UPDATE_SNAPSHOTS=1 uv run pytest tests/test_api.py "
         "(regenerates the snapshot and docs/api/openapi.yaml) and review the diff."
+    )
+
+    assert WEB_RESPONSES.read_text("utf-8") == web_responses, (
+        "Regenerate the web response validators with RC_UPDATE_SNAPSHOTS=1."
+    )
+
+
+def _web_response_contract(spec: dict[str, Any]) -> str:
+    """Project JSON responses and their transitive models into a runtime schema."""
+    schemas: dict[str, Any] = {}
+    source = spec["components"]["schemas"]
+
+    def trim(value: dict[str, Any]) -> dict[str, Any]:
+        result = {}
+        for key, item in value.items():
+            if key in {"title", "description", "default", "examples", "example"}:
+                continue
+            # Readers on the previous version must accept newly added response fields.
+            if key == "additionalProperties" and item is False and "properties" in value:
+                continue
+            if key == "$ref":
+                name = item.removeprefix("#/components/schemas/")
+                item = f"#/$defs/{name}"
+                if name not in schemas:
+                    schemas[name] = {}
+                    schemas[name] = trim(source[name])
+            elif key == "properties":
+                item = {name: trim(child) for name, child in item.items()}
+            elif key in {"items", "additionalProperties", "propertyNames"} and isinstance(
+                item, dict
+            ):
+                item = trim(item)
+            elif key in {"allOf", "anyOf", "oneOf", "prefixItems"}:
+                item = [trim(child) for child in item]
+            result[key] = item
+        return result
+
+    responses = {}
+    for path, methods in spec["paths"].items():
+        for method, operation in methods.items():
+            if not isinstance(operation, dict) or "responses" not in operation:
+                continue
+            for status, response in operation["responses"].items():
+                if not status.startswith("2"):
+                    continue
+                content = response.get("content", {})
+                if "application/json" in content:
+                    schema = trim(content["application/json"]["schema"])
+                elif not content:
+                    schema = None
+                else:
+                    continue  # CSV, images and other streams use their own fetchers.
+                responses[f"{method.upper()} {path} {status}"] = schema
+    return (
+        json.dumps(
+            {"components": {"schemas": schemas}, "responses": responses},
+            indent=2,
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+        + "\n"
     )
 
 

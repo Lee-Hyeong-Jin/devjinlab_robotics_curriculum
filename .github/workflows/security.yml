@@ -52,7 +52,7 @@ jobs:
 
       - name: Export locked runtime dependencies
         run: |
-          uv export --locked --format requirements-txt --no-dev --no-emit-project --no-hashes -o runtime.txt
+          uv export --locked --format requirements-txt --no-dev --extra api --extra postgres --no-emit-project --no-hashes -o runtime.txt
           uv export --locked --format requirements-txt --only-dev --no-emit-project --no-hashes -o dev.txt
 
       # Blocking. pip-audit has no severity filter, so any known vulnerability in a runtime

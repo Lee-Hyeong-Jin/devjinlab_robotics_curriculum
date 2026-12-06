@@ -44,7 +44,7 @@
   border-radius: 0.375rem;
 }
 
-@media (min-width: 24rem) {
+@media (min-width: 22.5rem) {
   .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -70,6 +70,10 @@
   border: 1px solid var(--border-default);
   border-radius: 0.5rem;
   background: var(--bg-surface);
+}
+
+.attention {
+  border-inline-start: 3px solid var(--text-warning);
 }
 
 .sectionHeading {

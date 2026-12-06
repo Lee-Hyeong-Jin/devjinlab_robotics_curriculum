@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 
 import { DEFAULT_LOCALE, isLocale, LOCALE_PARAM, type Locale } from '@/i18n/locales'
 
-import { CURRENT_PATH_HEADER } from './api/client'
+import { CURRENT_PATH_HEADER } from './request-context'
 import { pageSeo, type PageSeoOptions } from './seo'
 
 /** The language `?lang=` pins on this request's URL, if it is a real one. */

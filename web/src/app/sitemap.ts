@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 
 import { defaultCourseId, publicContentEnabled } from '@/lib/api/config'
-import { getContentDates, getCourse, getCourses } from '@/lib/api/queries'
+import { getContentDates, getCourse, getCourses, getModuleOrNull } from '@/lib/api/queries'
 import { LOCALES } from '@/i18n/locales'
 import { languageAlternates, xmlEscape } from '@/lib/seo'
 
@@ -53,6 +53,8 @@ function versions(path: string, lastModified?: string | null): MetadataRoute.Sit
   }))
 }
 
+const MODULE_BATCH_SIZE = 6
+
 /** Pages built from the whole curriculum change whenever any of it does. */
 const CURRICULUM_WIDE: ReadonlySet<string> = new Set(['/', '/roadmap', '/tutorials', '/resources'])
 
@@ -74,11 +76,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     const course = await getCourse(summary.id)
-    for (const stage of course?.stages ?? []) {
-      for (const mod of stage.modules ?? []) {
+    const modules = (course?.stages ?? []).flatMap((stage) => stage.modules ?? [])
+    for (let offset = 0; offset < modules.length; offset += MODULE_BATCH_SIZE) {
+      const batch = modules.slice(offset, offset + MODULE_BATCH_SIZE)
+      const results = await Promise.all(
+        batch.map(async (mod) => ({ mod, lessonIds: await getModuleLessons(mod.id) })),
+      )
+      for (const { mod, lessonIds } of results) {
         const modulePath = `/modules/${encodeURIComponent(mod.id)}`
         entries.push(...versions(modulePath, dates.modules[mod.id]))
-        for (const lessonId of await getModuleLessons(mod.id)) {
+        for (const lessonId of lessonIds) {
           entries.push(
             ...versions(`${modulePath}/${encodeURIComponent(lessonId)}`, dates.lessons[lessonId]),
           )
@@ -91,7 +98,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
 /** Lesson ids of a module, or `[]` when it cannot be read. */
 async function getModuleLessons(moduleId: string): Promise<string[]> {
-  const { getModuleOrNull } = await import('@/lib/api/queries')
   const found = await getModuleOrNull(moduleId)
   return (found?.lessons ?? []).map((lesson) => lesson.id).filter((id): id is string => !!id)
 }

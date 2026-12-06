@@ -11,7 +11,7 @@ import json
 from collections.abc import Collection, Iterator
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from contextvars import ContextVar
-from datetime import UTC, datetime
+from datetime import datetime
 from threading import RLock
 from typing import Any, Protocol
 
@@ -19,7 +19,6 @@ from sqlalchemy import (
     Connection,
     Engine,
     and_,
-    case,
     create_engine,
     delete,
     event,
@@ -27,12 +26,12 @@ from sqlalchemy import (
     insert,
     or_,
     select,
-    true,
     update,
 )
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.sql.elements import ColumnElement
 
+from robotics_curriculum.auth.audit_store import SqlAuditStore
 from robotics_curriculum.auth.models import (
     ApiToken,
     AuditEntry,
@@ -46,7 +45,6 @@ from robotics_curriculum.auth.models import (
 )
 from robotics_curriculum.auth.schema import (
     api_tokens,
-    audit_log,
     auth_metadata,
     community_follows,
     discussion_dislikes,
@@ -58,22 +56,10 @@ from robotics_curriculum.auth.schema import (
     sessions_auth,
     users,
 )
+from robotics_curriculum.auth.timestamps import as_utc, required_utc
 
 # SQLite is the single-process server mode. Share the guard across store instances.
 _sqlite_account_lock = RLock()
-
-
-def _aware(value: datetime | None) -> datetime | None:
-    """SQLite returns naive datetimes; everything here is UTC."""
-    if value is None or value.tzinfo is not None:
-        return value
-    return value.replace(tzinfo=UTC)
-
-
-def _req(value: datetime | None) -> datetime:
-    aware = _aware(value)
-    assert aware is not None
-    return aware
 
 
 class AuthStore(Protocol):
@@ -198,7 +184,7 @@ class AuthStore(Protocol):
         involving_user_id: int | None = None,
         actor_visible_since: datetime | None = None,
     ) -> list[AuditEntry]: ...
-    def anonymize_audit(self, before: datetime) -> int: ...
+    def anonymize_audit(self, before: datetime, *, dry_run: bool = False) -> int: ...
     def anonymize_actor(self, user_id: int) -> int: ...
 
     # external identities (OIDC)
@@ -219,7 +205,7 @@ class AuthStore(Protocol):
     def close(self) -> None: ...
 
 
-class SqlAuthStore:
+class SqlAuthStore(SqlAuditStore):
     """:class:`AuthStore` over a SQLAlchemy engine (SQLite or PostgreSQL)."""
 
     def __init__(self, engine: Engine) -> None:
@@ -296,15 +282,15 @@ class SqlAuthStore:
         return User(
             id=row["id"],
             email=row["email"],
-            email_verified_at=_aware(row["email_verified_at"]),
+            email_verified_at=as_utc(row["email_verified_at"]),
             display_name=row["display_name"],
             locale=row["locale"],
             timezone=row["timezone"],
             role=Role(row["role"]),
             status=UserStatus(row["status"]),
             has_password=row["password_hash"] is not None,
-            created_at=_req(row["created_at"]),
-            updated_at=_req(row["updated_at"]),
+            created_at=required_utc(row["created_at"]),
+            updated_at=required_utc(row["updated_at"]),
         )
 
     def create_user(
@@ -477,7 +463,7 @@ class SqlAuthStore:
                 .where(users.c.created_at >= since)
                 .order_by(users.c.created_at)
             ).all()
-        return [_req(row[0]) for row in rows]
+        return [required_utc(row[0]) for row in rows]
 
     def erase_user(self, user_id: int, now: datetime) -> None:
         """Account deletion: drop credentials and identities, anonymize the user row."""
@@ -519,12 +505,12 @@ class SqlAuthStore:
         return AuthSession(
             id=row["id"],
             user_id=row["user_id"],
-            created_at=_req(row["created_at"]),
-            last_seen_at=_req(row["last_seen_at"]),
-            expires_at=_req(row["expires_at"]),
+            created_at=required_utc(row["created_at"]),
+            last_seen_at=required_utc(row["last_seen_at"]),
+            expires_at=required_utc(row["expires_at"]),
             ip=row["ip"],
             user_agent=row["user_agent"],
-            revoked_at=_aware(row["revoked_at"]),
+            revoked_at=as_utc(row["revoked_at"]),
             csrf_hash=row["csrf_hash"],
         )
 
@@ -629,10 +615,10 @@ class SqlAuthStore:
             name=row["name"],
             prefix=row["prefix"],
             scopes=[Scope(s) for s in json.loads(row["scopes_json"])],
-            created_at=_req(row["created_at"]),
-            expires_at=_aware(row["expires_at"]),
-            last_used_at=_aware(row["last_used_at"]),
-            revoked_at=_aware(row["revoked_at"]),
+            created_at=required_utc(row["created_at"]),
+            expires_at=as_utc(row["expires_at"]),
+            last_used_at=as_utc(row["last_used_at"]),
+            revoked_at=as_utc(row["revoked_at"]),
         )
 
     def create_token(
@@ -852,136 +838,6 @@ class SqlAuthStore:
             ).all()
         return {int(row[0]) for row in rows}
 
-    # -- audit ----------------------------------------------------------------------------
-
-    def audit(
-        self,
-        action: str,
-        now: datetime,
-        *,
-        actor_user_id: int | None,
-        actor_ip: str | None,
-        target_type: str | None = None,
-        target_id: str | None = None,
-        detail: dict[str, Any] | None = None,
-        request_id: str | None = None,
-    ) -> None:
-        with self._tx() as conn:
-            conn.execute(
-                insert(audit_log).values(
-                    at=now,
-                    actor_user_id=actor_user_id,
-                    actor_ip=actor_ip,
-                    action=action,
-                    target_type=target_type,
-                    target_id=target_id,
-                    detail_json=json.dumps(detail or {}, ensure_ascii=False, default=str),
-                    request_id=request_id,
-                )
-            )
-
-    def list_audit(
-        self,
-        limit: int,
-        before_id: int | None = None,
-        actor_user_id: int | None = None,
-        *,
-        action_prefix: str | None = None,
-        target_type: str | None = None,
-        target_id: str | None = None,
-        since: datetime | None = None,
-        until: datetime | None = None,
-        involving_user_id: int | None = None,
-        actor_visible_since: datetime | None = None,
-    ) -> list[AuditEntry]:
-        """Audit entries, newest first.
-
-        ``action_prefix`` matches the start of the action name (``user.`` finds every user
-        change). ``involving_user_id`` finds entries the user made *or* was the target of,
-        which is what an operator looking at one account needs.
-        """
-        actor_visible = (
-            true() if actor_visible_since is None else audit_log.c.at >= actor_visible_since
-        )
-        query = (
-            select(
-                audit_log.c.id,
-                audit_log.c.at,
-                case((actor_visible, audit_log.c.actor_user_id)).label("actor_user_id"),
-                case((actor_visible, audit_log.c.actor_ip)).label("actor_ip"),
-                audit_log.c.action,
-                audit_log.c.target_type,
-                audit_log.c.target_id,
-                audit_log.c.detail_json,
-                audit_log.c.request_id,
-            )
-            .order_by(audit_log.c.id.desc())
-            .limit(limit)
-        )
-        if before_id is not None:
-            query = query.where(audit_log.c.id < before_id)
-        if actor_user_id is not None:
-            query = query.where(audit_log.c.actor_user_id == actor_user_id, actor_visible)
-        if action_prefix:
-            query = query.where(
-                func.substr(audit_log.c.action, 1, len(action_prefix)) == action_prefix
-            )
-        if target_type:
-            query = query.where(audit_log.c.target_type == target_type)
-        if target_id:
-            query = query.where(audit_log.c.target_id == target_id)
-        if since is not None:
-            query = query.where(audit_log.c.at >= since)
-        if until is not None:
-            query = query.where(audit_log.c.at < until)
-        if involving_user_id is not None:
-            query = query.where(
-                or_(
-                    and_(audit_log.c.actor_user_id == involving_user_id, actor_visible),
-                    and_(
-                        audit_log.c.target_type == "user",
-                        audit_log.c.target_id == str(involving_user_id),
-                    ),
-                )
-            )
-        with self._tx() as conn:
-            rows = conn.execute(query).mappings().all()
-        return [
-            AuditEntry(
-                id=r["id"],
-                at=_req(r["at"]),
-                actor_user_id=r["actor_user_id"],
-                actor_ip=r["actor_ip"],
-                action=r["action"],
-                target_type=r["target_type"],
-                target_id=r["target_id"],
-                detail=json.loads(r["detail_json"] or "{}"),
-                request_id=r["request_id"],
-            )
-            for r in rows
-        ]
-
-    def anonymize_actor(self, user_id: int) -> int:
-        """Remove one user's id and IPs from every audit entry they made (account deletion)."""
-        with self._tx() as conn:
-            return conn.execute(
-                update(audit_log)
-                .where(audit_log.c.actor_user_id == user_id)
-                .values(actor_user_id=None, actor_ip=None)
-            ).rowcount
-
-    def anonymize_audit(self, before: datetime) -> int:
-        """Drop personal identifiers (actor id, IP) from entries older than ``before``."""
-        with self._tx() as conn:
-            return conn.execute(
-                update(audit_log)
-                .where(
-                    audit_log.c.at < before,
-                    or_(audit_log.c.actor_user_id.is_not(None), audit_log.c.actor_ip.is_not(None)),
-                )
-                .values(actor_user_id=None, actor_ip=None)
-            ).rowcount
-
     # -- external identities ------------------------------------------------------------
 
     @staticmethod
@@ -992,7 +848,7 @@ class SqlAuthStore:
             provider=row["provider"],
             subject=row["subject"],
             email=row["email"],
-            linked_at=_req(row["linked_at"]),
+            linked_at=required_utc(row["linked_at"]),
         )
 
     def identity(self, provider: str, subject: str) -> Identity | None:
@@ -1026,7 +882,8 @@ class SqlAuthStore:
                         provider=provider,
                         subject=subject,
                         email=email,
-                        raw_claims_json=json.dumps(claims, ensure_ascii=False, default=str),
+                        # Provider claims are used for role mapping in memory only.
+                        raw_claims_json=None,
                         linked_at=now,
                     )
                     .returning(*identities.c)

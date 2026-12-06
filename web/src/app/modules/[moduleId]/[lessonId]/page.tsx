@@ -104,13 +104,15 @@ export default async function LessonPage({ params, searchParams }: Params) {
     getTranslations('problem'),
     getLocale(),
   ])
-  const [lesson, progress, mod, status, dates] = await Promise.all([
+  const [lesson, mod, status, dates] = await Promise.all([
     loadLesson(lessonId),
-    getLessonProgress(lessonId),
     getModule(moduleId).catch((): Module | null => null),
     getStatus(),
     getContentDates(),
   ])
+  const lessonState = status?.lessons.find((row) => row.lesson.id === lessonId)
+  const progress = lessonState ?? (await getLessonProgress(lessonId))
+  const progressStatus = progress?.status
   const updated = dates.lessons[lessonId] ?? null
 
   // The body carries the whole lesson, including the sections this screen shows as
@@ -143,8 +145,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
     prompt: renderMarkdown(problem.prompt, { headingOffset: 3 }).content,
     solution: renderMarkdown(problem.solution ?? undefined, { headingOffset: 3 }).content,
   }))
-  const missingPrerequisites =
-    status?.lessons.find((row) => row.lesson.id === lessonId)?.missing_prerequisites ?? []
+  const missingPrerequisites = lessonState?.missing_prerequisites ?? []
   // `##` in the body renders as <h3> after the shift under the page's <h1>.
   const sectionHeadings = body.headings.filter((heading) => heading.depth === 3)
 
@@ -178,16 +179,22 @@ export default async function LessonPage({ params, searchParams }: Params) {
                 {t('estimated', { minutes: formatMinutes(lesson.estimated_minutes, locale) })}
               </Chip>
             ) : null}
-            {progress?.status ? (
-              <Chip tone={progress.status === 'done' ? 'success' : 'warning'}>
-                {tState(lockStateFromStatus(progress.status))}
+            {progressStatus ? (
+              <Chip tone={progressStatus === 'done' ? 'success' : 'warning'}>
+                {tState(lockStateFromStatus(progressStatus))}
               </Chip>
             ) : null}
           </>
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="mb-4 flex flex-wrap gap-2 lg:hidden">
+        <ButtonLink href="#lesson-tools" kind="secondary">
+          {t('onThisPage')}
+        </ButtonLink>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:gap-8">
         <div className="flex min-w-0 flex-col gap-6">
           {missingPrerequisites.length > 0 ? (
             <Card as="section" aria-labelledby="prereq-heading">
@@ -237,7 +244,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
             </Card>
           ) : null}
 
-          <Card as="article" aria-labelledby="lesson-body-heading">
+          <Card as="article" className="lesson-prose lg:p-8" aria-labelledby="lesson-body-heading">
             <h2 id="lesson-body-heading" className="sr-only">
               {t('body')}
             </h2>
@@ -328,7 +335,12 @@ export default async function LessonPage({ params, searchParams }: Params) {
           />
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-6" aria-label={t('onThisPage')}>
+        <aside
+          id="lesson-tools"
+          tabIndex={-1}
+          className="flex min-w-0 flex-col gap-6"
+          aria-label={t('onThisPage')}
+        >
           <Card as="section" aria-labelledby="quiz-link-heading">
             <h2 id="quiz-link-heading" className="text-primary mb-2 text-sm font-semibold">
               {tQuiz('title')}
@@ -355,7 +367,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
                   <li key={heading.id}>
                     <a
                       href={`#${heading.id}`}
-                      className="text-muted hover:text-accent block truncate text-sm"
+                      className="text-muted hover:text-accent flex min-h-8 items-center py-1 text-sm wrap-anywhere"
                     >
                       {heading.text}
                     </a>

@@ -17,7 +17,7 @@ export async function TopNav() {
     <header className="bg-surface border-border-default sticky top-0 z-40 border-b">
       <nav
         aria-label={t('app.mainNavigation')}
-        className="mx-auto flex h-[var(--nav-height)] max-w-[var(--content-max)] items-center gap-2 px-4 sm:px-6 md:gap-3 xl:gap-4"
+        className="site-frame flex h-[var(--nav-height)] items-center gap-2 md:gap-3 xl:gap-4"
       >
         <Link
           href="/"

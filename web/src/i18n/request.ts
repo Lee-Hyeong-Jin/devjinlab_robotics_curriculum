@@ -1,7 +1,9 @@
 import { cookies, headers } from 'next/headers'
 import { getRequestConfig } from 'next-intl/server'
 
-import { CURRENT_PATH_HEADER } from '@/lib/api/client'
+import forbidden from '../../messages/forbidden.json'
+
+import { CURRENT_PATH_HEADER } from '@/lib/request-context'
 import { serviceTimeZone } from '@/lib/timezone'
 
 import { LOCALE_COOKIE, LOCALE_PARAM, resolveLocale } from './locales'
@@ -24,9 +26,10 @@ export default getRequestConfig(async () => {
     jar.get(LOCALE_COOKIE)?.value,
     localeFromPath(headerList.get(CURRENT_PATH_HEADER)),
   )
+  const messages = (await import(`../../messages/${locale}.json`)).default
   return {
     locale,
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    messages: { ...messages, error: { ...messages.error, ...forbidden[locale] } },
     // The same zone as every date the app formats itself (`lib/timezone.ts`).
     timeZone: serviceTimeZone(),
   }

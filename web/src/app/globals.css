@@ -57,7 +57,11 @@
   --status-danger: #dc2626;
   --track-progress: #e5e7eb;
 
-  --radius-card: 12px;
+  --radius-card: 10px;
+  --radius-control: 8px;
+  --page-gutter: clamp(1rem, 3.1vw, 2.75rem);
+  --reading-measure: 76ch;
+  --section-space: clamp(1.75rem, 3.5vw, 3rem);
   --nav-height: 64px;
   --content-max: 1440px;
 }
@@ -167,6 +171,40 @@ body {
   overflow-wrap: break-word;
 }
 
+/* One shared frame aligns navigation, page content and footer. */
+.site-frame {
+  inline-size: 100%;
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+.site-main {
+  padding-block: clamp(1.25rem, 3vw, 2.5rem) var(--section-space);
+}
+
+.page-title {
+  font-size: clamp(1.5rem, 1.12rem + 1.2vw, 2.125rem);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+
+.page-title-compact {
+  font-size: clamp(1.375rem, 1.23rem + 0.45vw, 1.625rem);
+}
+
+.auth-shell {
+  inline-size: min(100%, 29rem);
+  margin-inline: auto;
+}
+
+.lesson-prose > .markdown-body {
+  max-inline-size: var(--reading-measure);
+  margin-inline: auto;
+}
+
 /* A fieldset is as wide as its longest unbreakable child by default, which lets one long
  * formula in a quiz prompt widen the whole page on a phone. */
 fieldset {
@@ -196,7 +234,7 @@ fieldset {
  * ------------------------------------------------------------------------- */
 
 .markdown-body {
-  line-height: 1.75;
+  line-height: 1.8;
   /* A long URL or identifier breaks instead of widening a phone screen. */
   overflow-wrap: anywhere;
 }
