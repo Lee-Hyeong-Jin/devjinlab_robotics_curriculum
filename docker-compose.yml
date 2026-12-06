@@ -156,7 +156,21 @@ services:
     image: robotics-curriculum-postgres:local
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - 'exec pg_dump -Fc -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" > "/backups/rc-$$(date +%Y%m%dT%H%M%S%z).dump"'
+      - |
+        set -eu
+        umask 077
+        target="/backups/rc-$$(date +%Y%m%dT%H%M%S%z).dump"
+        partial="$$(mktemp "$${target}.part.XXXXXXXX")"
+        trap 'rm -f -- "$$partial"' EXIT
+        pg_dump -Fc -h db -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" > "$$partial"
+        if [ ! -s "$$partial" ]; then
+          echo "error: dump is empty" >&2
+          exit 1
+        fi
+        if [ "$$(id -u)" -eq 0 ]; then
+          chown --reference="$${target%/*}" -- "$$partial"
+        fi
+        mv -T -- "$$partial" "$$target"
     environment:
       # The stamp in the file name is local time with its offset (…T020000+0900).
       TZ: ${RC_TIMEZONE:-Asia/Seoul}
