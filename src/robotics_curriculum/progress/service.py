@@ -7,7 +7,6 @@ under the curriculum root (see docs/curriculum/CONTENT_MODEL.md).
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
@@ -31,33 +30,28 @@ from robotics_curriculum.progress.models import (
     ProgressExport,
     Session,
 )
-from robotics_curriculum.progress.store import SCHEMA_VERSION, ProgressStore
 
-DATA_DIR_ENV = "RC_DATA_DIR"
-DATA_DIR_NAME = ".rc"
+# Keep the existing service import paths available to CLI and library consumers.
+from robotics_curriculum.progress.paths import (
+    DATA_DIR_ENV as DATA_DIR_ENV,
+)
+from robotics_curriculum.progress.paths import (
+    DATA_DIR_NAME as DATA_DIR_NAME,
+)
+from robotics_curriculum.progress.paths import (
+    default_curriculum_dir as default_curriculum_dir,
+)
+from robotics_curriculum.progress.paths import (
+    default_data_dir as default_data_dir,
+)
+from robotics_curriculum.progress.paths import (
+    find_repo_root as find_repo_root,
+)
+from robotics_curriculum.progress.store import SCHEMA_VERSION, ProgressStore
 
 
 class ProgressError(Exception):
     """A user-facing error (unknown lesson, no open session, ...)."""
-
-
-def find_repo_root(start: Path | None = None) -> Path:
-    """Nearest ancestor of ``start`` (default cwd) holding ``.git`` or ``pyproject.toml``."""
-    here = (start or Path.cwd()).resolve()
-    for candidate in (here, *here.parents):
-        if (candidate / ".git").exists() or (candidate / "pyproject.toml").is_file():
-            return candidate
-    return here
-
-
-def default_data_dir() -> Path:
-    """``$RC_DATA_DIR`` if set, else ``<repo>/.rc``."""
-    env = os.environ.get(DATA_DIR_ENV)
-    return Path(env) if env else find_repo_root() / DATA_DIR_NAME
-
-
-def default_curriculum_dir() -> Path:
-    return find_repo_root() / "curriculum"
 
 
 _DURATION = re.compile(r"^(?:(?P<h>\d+)h)?(?:(?P<m>\d+)m?)?$")
@@ -325,6 +319,11 @@ class ProgressService:
             )
             self.store.save_lesson(progress)
         return progress
+
+    def lesson_progress(self, lesson_id: str) -> LessonProgress:
+        """One curriculum lesson's progress for this learner."""
+        self._entry(lesson_id)
+        return self._progress(lesson_id)
 
     def status(self, course_id: str | None = None) -> list[LessonSummary]:
         """Every lesson (optionally of one course) in teaching order with its progress."""

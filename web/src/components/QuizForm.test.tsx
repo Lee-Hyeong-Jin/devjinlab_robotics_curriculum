@@ -46,7 +46,9 @@ async function submit() {
 }
 
 describe('QuizForm explanations', () => {
-  beforeEach(() => submitQuiz.mockReset())
+  beforeEach(() => {
+    submitQuiz.mockReset()
+  })
 
   it('renders the explanation the action rendered on the server, not its Markdown source', async () => {
     // The Server Action runs the lesson Markdown pipeline and returns a React

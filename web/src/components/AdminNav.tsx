@@ -36,7 +36,7 @@ export function AdminNav({ label, items }: { label: string; items: AdminNavItem[
   return (
     <nav
       aria-label={label}
-      className="border-border-default min-w-0 border-b pb-2 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:border-b-0 lg:pr-3"
+      className="bg-surface border-border-default min-w-0 rounded-[var(--radius-card)] border p-2 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto"
     >
       <button
         ref={toggle}
@@ -52,9 +52,18 @@ export function AdminNav({ label, items }: { label: string; items: AdminNavItem[
           {active?.label} {expanded ? '▴' : '▾'}
         </span>
       </button>
+      <p
+        aria-hidden="true"
+        className="text-muted hidden px-3 pt-2 pb-2 text-xs font-semibold lg:block"
+      >
+        {label}
+      </p>
       <ul
         id={menuId}
-        className={cx('gap-1 lg:flex lg:flex-col', expanded ? 'grid grid-cols-2' : 'hidden')}
+        className={cx(
+          'min-w-0 gap-1 lg:flex lg:flex-col',
+          expanded ? 'grid grid-cols-2' : 'hidden',
+        )}
       >
         {items.map((item) => {
           const current = isCurrent(pathname, item)

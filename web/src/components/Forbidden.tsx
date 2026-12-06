@@ -11,6 +11,7 @@ export async function Forbidden() {
   const t = await getTranslations('error')
   return (
     <EmptyState
+      pageHeading
       title={t('forbidden')}
       body={t('forbiddenBody')}
       action={

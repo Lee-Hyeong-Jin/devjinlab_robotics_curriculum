@@ -123,6 +123,44 @@ def promote_admin(
     typer.echo(f"{user.email} (id {user.id}) is now admin")
 
 
+@api_app.command("anonymize-audit")
+def anonymize_audit(
+    ctx: typer.Context,
+    apply: Annotated[
+        bool, typer.Option("--apply", help="Clear expired actor IDs and IPs.")
+    ] = False,
+) -> None:
+    """Count expired audit identifiers, or clear them using --apply."""
+    try:
+        from robotics_curriculum.api.app import build_auth
+        from robotics_curriculum.auth.service import AuthConfig
+        from robotics_curriculum.progress.postgres import is_postgres_url
+    except ImportError:
+        raise _fail(INSTALL_HINT) from None
+    settings = _settings(ctx)
+    if (
+        not settings.server_mode
+        or not settings.database_url
+        or not is_postgres_url(settings.database_url)
+    ):
+        raise _fail("audit maintenance requires server mode with an explicit PostgreSQL URL")
+    now = _now()
+    try:
+        config = AuthConfig.from_env(os.environ)
+        cutoff = now - config.audit_retention
+    except (ValueError, OverflowError):
+        raise _fail("invalid audit maintenance configuration") from None
+    if cutoff >= now:
+        raise _fail("RC_AUTH_AUDIT_RETENTION_DAYS must be positive")
+    auth = build_auth(settings, lambda: now, config=config, mailer=None)
+    try:
+        count = auth.purge_audit(dry_run=not apply)
+    finally:
+        auth.store.close()
+    outcome = "anonymized" if apply else "eligible (no changes)"
+    typer.echo(f"audit rows {outcome}: {count}; cutoff: {cutoff.isoformat()}")
+
+
 @api_app.command("send-test-email")
 def send_test_email(
     to: Annotated[str, typer.Argument(help="Address to send the test message to.")],

@@ -8,17 +8,10 @@ import { getTranslations } from 'next-intl/server'
 export default async function Loading() {
   const t = await getTranslations('app')
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-4">
-      <span className="sr-only">{t('loading')}</span>
-      <span className="bg-subtle h-8 w-64 animate-pulse rounded" aria-hidden="true" />
-      <span className="bg-subtle h-4 w-96 max-w-full animate-pulse rounded" aria-hidden="true" />
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
-        {[0, 1, 2, 3].map((index) => (
-          <span
-            key={index}
-            className="bg-surface border-border-default h-28 animate-pulse rounded-[var(--radius-card)] border"
-          />
-        ))}
+    <div role="status" className="text-muted flex flex-col gap-3 py-1 text-sm">
+      <span>{t('loading')}</span>
+      <div aria-hidden="true" className="bg-subtle h-1 w-full max-w-64 overflow-hidden rounded">
+        <div className="bg-accent-solid h-full w-1/3 rounded motion-safe:animate-pulse" />
       </div>
     </div>
   )

@@ -206,6 +206,42 @@
         }
       }
     },
+    "/api/v1/content/lesson-names": {
+      "get": {
+        "tags": [
+          "content"
+        ],
+        "summary": "Get Lesson Names",
+        "description": "Localized lesson titles and links for screens that only receive lesson IDs.",
+        "operationId": "get_lesson_names_api_v1_content_lesson_names_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/LessonName"
+                  },
+                  "type": "object",
+                  "title": "Response Get Lesson Names Api V1 Content Lesson Names Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/content/lastmod": {
       "get": {
         "tags": [
@@ -9540,6 +9576,25 @@
           "next_lesson_id"
         ],
         "title": "Lesson"
+      },
+      "LessonName": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "module_id": {
+            "type": "string",
+            "title": "Module Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "module_id"
+        ],
+        "title": "LessonName"
       },
       "LessonProblem": {
         "properties": {

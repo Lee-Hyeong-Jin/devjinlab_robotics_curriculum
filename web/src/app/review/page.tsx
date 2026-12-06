@@ -29,7 +29,7 @@ export default async function ReviewPage() {
     )
   }
 
-  const names = cards.length > 0 ? await getLessonNames() : {}
+  const names = cards.length > 0 ? await getLessonNames(cards.map((card) => card.lesson_id)) : {}
   const deck: DeckCard[] = cards.map((card) => ({
     ...card,
     lessonTitle: names[card.lesson_id]?.title,

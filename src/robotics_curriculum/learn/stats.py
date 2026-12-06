@@ -174,10 +174,16 @@ class DashboardStats:
 
 
 def dashboard(
-    service: ProgressService, *, now: datetime, calendar_now: datetime | None = None
+    service: ProgressService,
+    *,
+    now: datetime,
+    calendar_now: datetime | None = None,
+    summaries: list[LessonSummary] | None = None,
+    include_details: bool = True,
 ) -> DashboardStats:
     """Aggregate one learner's progress for the dashboard, ``rc status`` and the API."""
-    summaries = service.status()
+    if summaries is None:
+        summaries = service.status()
     sessions = service.store.list_sessions(service.user_id)
     progress_rows = [s.progress for s in summaries]
     today = now.astimezone(now.tzinfo).date()
@@ -196,7 +202,7 @@ def dashboard(
         if stage in by_stage
     ]
 
-    upcoming = service.next_lessons(limit=1)
+    upcoming = service.next_lessons(limit=1) if include_details else []
     calendar_now = calendar_now or now
     activity = activity_counts(sessions, progress_rows, calendar_now)
     return DashboardStats(
@@ -208,8 +214,12 @@ def dashboard(
         activity=activity,
         due_today=due_count(service.store, today=today, user_id=service.user_id),
         current=upcoming[0] if upcoming else None,
-        accuracy=recent_accuracy(
-            service.store.list_quiz_attempts(service.user_id),
-            since=now - timedelta(days=ACCURACY_DAYS),
+        accuracy=(
+            recent_accuracy(
+                service.store.list_quiz_attempts(service.user_id),
+                since=now - timedelta(days=ACCURACY_DAYS),
+            )
+            if include_details
+            else None
         ),
     )

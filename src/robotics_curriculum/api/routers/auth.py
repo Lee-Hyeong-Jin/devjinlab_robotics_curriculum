@@ -240,6 +240,7 @@ def oidc_start(
     request: Request,
     state: State,
     auth: Auth,
+    current: Annotated[Principal | None, Depends(optional_principal)],
     return_to: Annotated[str | None, Query(description="App path to land on afterwards.")] = None,
 ) -> RedirectResponse:
     """Start an OIDC login (Authorization Code + PKCE). With an active browser session the
@@ -253,6 +254,7 @@ def oidc_start(
         verifier=verifier,
         return_to=_safe_return_to(return_to),
         issued_at=int(state.clock().timestamp()),
+        session_id=current.session.id if current and current.session else None,
     )
     try:
         url = client.authorization_url(
@@ -303,8 +305,11 @@ def oidc_callback(
     flow = open_flow(sealed, state.flow_key, now=state.clock().timestamp()) if sealed else None
     if flow is None or flow.provider != provider:
         raise HTTPException(400, "login expired or was started elsewhere; try again")
-    if not state_param or not secrets.compare_digest(state_param, flow.state):
+    if not state_param or not secrets.compare_digest(state_param.encode(), flow.state.encode()):
         raise HTTPException(400, "state mismatch")
+    session_id = current.session.id if current and current.session else None
+    if flow.session_id != session_id:
+        raise HTTPException(400, "browser session changed; start the login again")
     if error or not code:
         raise HTTPException(400, f"the provider refused the login: {error or 'no code'}")
     try:

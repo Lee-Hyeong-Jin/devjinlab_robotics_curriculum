@@ -10,8 +10,8 @@
  */
 const ORIGIN = 'http://same-origin.invalid'
 
-export function safeNext(next: string | null | undefined): string {
-  if (!next || next.length > 2048) return '/'
+export function safeNext(next: string | string[] | null | undefined): string {
+  if (typeof next !== 'string' || !next || next.length > 2048) return '/'
   if (!next.startsWith('/') || next.startsWith('//')) return '/'
   if (next.includes('\\')) return '/'
   for (const char of next) {

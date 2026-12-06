@@ -195,7 +195,7 @@ def oidc_login(
 
 
 def test_new_account_via_oidc(app: FastAPI, idp: FakeIdP) -> None:
-    c, r = oidc_login(app, idp, return_to="/dashboard")
+    c, r = oidc_login(app, idp, return_to="/dashboard", department="synthetic private claim")
     assert r.status_code == 302, r.text
     assert r.headers["location"] == f"{PUBLIC}/dashboard"
     me = c.get("/api/v1/me").json()
@@ -203,6 +203,9 @@ def test_new_account_via_oidc(app: FastAPI, idp: FakeIdP) -> None:
     assert me["display_name"] == "Kim" and me["role"] == "learner"
     identities = c.get("/api/v1/me/identities").json()
     assert [i["provider"] for i in identities] == ["univ"]
+    store = app.state.rc.auth.store
+    with store.engine.connect() as conn:
+        assert conn.exec_driver_sql("SELECT raw_claims_json FROM identities").scalar_one() is None
     assert idp.token_requests[0]["code_verifier"]  # PKCE verifier sent
     # second login with the same subject lands in the same account
     c2, r2 = oidc_login(app, idp)
@@ -252,6 +255,32 @@ def test_existing_email_is_not_linked_automatically(app: FastAPI, idp: FakeIdP) 
     )
 
 
+@pytest.mark.parametrize("signed_in_at_start", [False, True])
+def test_oidc_requires_the_starting_browser_session(
+    app: FastAPI, idp: FakeIdP, signed_in_at_start: bool
+) -> None:
+    browser = client_for(app)
+    email = "session-check@example.test"
+    credentials = {"email": email, "password": PASSWORD}
+    assert browser.post("/api/v1/auth/signup", json=credentials).status_code == 201
+    if signed_in_at_start:
+        assert browser.post("/api/v1/auth/login", json=credentials).status_code == 200
+    start = browser.get("/api/v1/auth/oidc/univ/start")
+    assert start.status_code == 302
+    # Signing in creates a new session, even when signing back in to the same account.
+    assert browser.post("/api/v1/auth/login", json=credentials).status_code == 200
+    callback = browser.get(
+        "/api/v1/auth/oidc/univ/callback",
+        params={
+            "code": "unused",
+            "state": parse_qs(urlparse(start.headers["location"]).query)["state"][0],
+        },
+    )
+    assert callback.status_code == 400
+    assert not idp.token_requests
+    assert browser.get("/api/v1/me/identities").json() == []
+
+
 def test_unverified_email_cannot_sign_up(app: FastAPI, idp: FakeIdP) -> None:
     _, r = oidc_login(app, idp, email_verified=False)
     assert r.status_code == 403
@@ -266,6 +295,7 @@ def test_unverified_email_cannot_sign_up(app: FastAPI, idp: FakeIdP) -> None:
         "foreign_key",
         "hs256",
         "expired",
+        "not_yet_valid",
         "multi_aud_no_azp",
         "multi_aud_other_azp",
     ],
@@ -278,6 +308,7 @@ def test_bad_id_tokens_are_rejected(app: FastAPI, idp: FakeIdP, tamper: str) -> 
         "foreign_key": {"key": _new_key()},
         "hs256": {"alg": "HS256"},
         "expired": {"exp": int((T0 - timedelta(hours=1)).timestamp())},
+        "not_yet_valid": {"nbf": int((T0 + timedelta(minutes=5)).timestamp())},
         # OIDC Core 3.1.3.7 (3)-(5): several audiences need an azp naming us (SRV-14).
         "multi_aud_no_azp": {"aud": [CLIENT_ID, "other-client"]},
         "multi_aud_other_azp": {"aud": [CLIENT_ID, "other-client"], "azp": "other-client"},
@@ -296,6 +327,7 @@ def test_state_cookie_and_errors(app: FastAPI, idp: FakeIdP, clock: Clock) -> No
     )
     cb = "/api/v1/auth/oidc/univ/callback"
     assert c.get(cb, params={"code": code, "state": "forged"}).status_code == 400
+    assert c.get(cb, params={"code": code, "state": "비정상"}).status_code == 400
     assert c.get(cb, params={"error": "access_denied", "state": state}).status_code == 400
     assert client_for(app).get(cb, params={"code": code, "state": state}).status_code == 400
     clock.now += timedelta(minutes=11)  # flow cookie expired
@@ -358,7 +390,15 @@ def test_explicit_endpoints_skip_discovery() -> None:
 
 
 def test_flow_cookie_integrity() -> None:
-    flow = Flow(provider="p", state="s", nonce="n", verifier="v", return_to="/", issued_at=1000)
+    flow = Flow(
+        provider="p",
+        state="s",
+        nonce="n",
+        verifier="v",
+        return_to="/",
+        issued_at=1000,
+        session_id=None,
+    )
     sealed = seal_flow(flow, b"key")
     assert open_flow(sealed, b"key", now=1001) == flow
     assert open_flow(sealed, b"other", now=1001) is None

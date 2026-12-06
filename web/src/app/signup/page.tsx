@@ -24,9 +24,9 @@ export default async function SignupPage() {
   const providers = await getAuthProviders()
 
   return (
-    <div className="mx-auto max-w-md">
+    <div className="auth-shell">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <Card>
+      <Card className="p-5 sm:p-7">
         <ActionForm
           action={signup}
           submitLabel={t('submit')}

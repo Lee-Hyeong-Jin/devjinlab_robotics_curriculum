@@ -324,15 +324,24 @@ def list_posts(
         )
         pages = max(1, (total + _PAGE_SIZE - 1) // _PAGE_SIZE)
         page = min(page, pages)
-        query = _with_counts(viewer).where(*predicates).order_by(order.desc(), entries.c.id.desc())
-        query = (
-            query.where(entries.c.id < before)
-            if before is not None
-            else query.offset((page - 1) * _PAGE_SIZE)
+        # Rank only the matching IDs before fetching response fields and viewer reactions.
+        ranked = (
+            select(entries.c.id, order.label("rank"))
+            .where(*predicates)
+            .order_by(order.desc(), entries.c.id.desc())
         )
-        items = [
-            _entry(row, viewer) for row in conn.execute(query.limit(_PAGE_SIZE + 1)).mappings()
-        ]
+        ranked = (
+            ranked.where(entries.c.id < before)
+            if before is not None
+            else ranked.offset((page - 1) * _PAGE_SIZE)
+        )
+        selected = ranked.limit(_PAGE_SIZE + 1).subquery()
+        query = (
+            _with_counts(viewer)
+            .join(selected, entries.c.id == selected.c.id)
+            .order_by(selected.c.rank.desc(), entries.c.id.desc())
+        )
+        items = [_entry(row, viewer) for row in conn.execute(query).mappings()]
     return CommunityPostPage(
         items=items[:_PAGE_SIZE],
         page=page,

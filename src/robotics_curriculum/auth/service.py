@@ -8,11 +8,22 @@ security-relevant event is written to the audit log. Policy values live in
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta, tzinfo
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any
 
+from robotics_curriculum.auth.contracts import AuthConfig as AuthConfig
+from robotics_curriculum.auth.contracts import AuthError as AuthError
+from robotics_curriculum.auth.contracts import Conflict as Conflict
+from robotics_curriculum.auth.contracts import Context as Context
+from robotics_curriculum.auth.contracts import Forbidden as Forbidden
+from robotics_curriculum.auth.contracts import Invalid as Invalid
+from robotics_curriculum.auth.contracts import InvalidCredentials as InvalidCredentials
+from robotics_curriculum.auth.contracts import LoginResult as LoginResult
+from robotics_curriculum.auth.contracts import NotFound as NotFound
+from robotics_curriculum.auth.contracts import Principal as Principal
+from robotics_curriculum.auth.contracts import Throttled as Throttled
+from robotics_curriculum.auth.contracts import Unavailable as Unavailable
 from robotics_curriculum.auth.crypto import (
     PasswordPolicyError,
     Passwords,
@@ -35,6 +46,9 @@ from robotics_curriculum.auth.models import (
     UserStatus,
 )
 from robotics_curriculum.auth.oidc import Claims
+from robotics_curriculum.auth.operator import AccountsOverview as AccountsOverview
+from robotics_curriculum.auth.operator import UserDetail as UserDetail
+from robotics_curriculum.auth.operator import account_growth, accounts_overview
 from robotics_curriculum.auth.store import AuthStore
 from robotics_curriculum.i18n import DEFAULT_LANG, normalize_lang, translator
 from robotics_curriculum.timezone import default_timezone, is_timezone
@@ -43,187 +57,6 @@ logger = logging.getLogger("robotics_curriculum.api")
 
 PAT_PREFIX = "rcp_"
 RESET_KEY_PREFIX = "reset:"
-
-
-# -- errors ------------------------------------------------------------------------------
-
-
-class AuthError(Exception):
-    """A refusal the caller can act on.
-
-    ``detail`` is the English sentence (logs, the CLI). ``code`` is a stable name for the same
-    refusal: the API puts it in the problem body and uses it to find the sentence in the
-    reader's language, so a Korean screen does not show ``invalid email or password``.
-    ``params`` fill that sentence's placeholders.
-    """
-
-    status = 400
-
-    def __init__(
-        self,
-        detail: str,
-        *,
-        headers: dict[str, str] | None = None,
-        code: str | None = None,
-        params: dict[str, object] | None = None,
-    ) -> None:
-        super().__init__(detail)
-        self.detail = detail
-        self.headers = headers
-        self.code = code
-        self.params = params or {}
-
-
-class InvalidCredentials(AuthError):
-    status = 401
-
-
-class Forbidden(AuthError):
-    status = 403
-
-
-class NotFound(AuthError):
-    status = 404
-
-
-class Conflict(AuthError):
-    status = 409
-
-
-class Invalid(AuthError):
-    status = 422
-
-
-class Throttled(AuthError):
-    status = 429
-
-
-class Unavailable(AuthError):
-    status = 503
-
-
-# -- operator views (P3-1) ----------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class AccountsOverview:
-    """Account, sign-in and session totals for the admin overview."""
-
-    total: int
-    by_role: dict[Role, int]
-    by_status: dict[UserStatus, int]
-    unverified: int
-    stale_unverified: int
-    """Active accounts older than a week whose address was never verified."""
-    new_7d: int
-    new_30d: int
-    signups_daily: list[tuple[date, int]]
-    """One entry per day (in the service's zone) for the last 14 days, oldest first, zero
-    days included."""
-    active_sessions: int
-    logins_24h: tuple[int, int]
-    """(successful, failed)."""
-    logins_7d: tuple[int, int]
-    mail_enabled: bool
-    audit_retention_days: int
-
-
-@dataclass(frozen=True, slots=True)
-class UserDetail:
-    """Everything an operator needs to answer "what is going on with this account"."""
-
-    user: User
-    sessions: list[AuthSession]
-    tokens: list[ApiToken]
-    identities: list[Identity]
-    failed_logins_24h: int
-    recent_audit: list[AuditEntry]
-
-
-SIGNUP_TREND_DAYS = 14
-STALE_UNVERIFIED_AFTER = timedelta(days=7)
-
-
-# -- config / context ---------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class AuthConfig:
-    session_idle: timedelta = timedelta(days=14)
-    session_absolute: timedelta = timedelta(days=30)
-    login_window: timedelta = timedelta(minutes=15)
-    max_failures_account: int = 5
-    max_failures_ip: int = 20
-    reset_ttl: timedelta = timedelta(minutes=30)
-    verify_ttl: timedelta = timedelta(hours=24)
-    audit_retention: timedelta = timedelta(days=90)
-    allow_signup: bool = True
-    require_verified_email: bool = False
-    bootstrap_admin_email: str | None = None
-    reset_window: timedelta = timedelta(minutes=15)
-    max_resets_per_window: int = 3
-    max_resets_per_ip: int = 10
-    public_url: str = "http://localhost:3000"
-    api_base_url: str | None = None
-    pepper: str = ""
-
-    @classmethod
-    def from_env(cls, env: Mapping[str, str]) -> AuthConfig:
-        """``RC_AUTH_*`` variables; unset ones keep the defaults."""
-
-        def days(name: str, default: timedelta) -> timedelta:
-            value = env.get(name)
-            return timedelta(days=int(value)) if value else default
-
-        base = cls()
-        return cls(
-            session_idle=days("RC_AUTH_SESSION_DAYS", base.session_idle),
-            audit_retention=days("RC_AUTH_AUDIT_RETENTION_DAYS", base.audit_retention),
-            allow_signup=env.get("RC_AUTH_ALLOW_SIGNUP", "1") != "0",
-            require_verified_email=env.get("RC_AUTH_REQUIRE_VERIFIED_EMAIL", "0") == "1",
-            bootstrap_admin_email=(env.get("RC_AUTH_ADMIN_EMAIL") or "").lower() or None,
-            public_url=env.get("RC_PUBLIC_URL") or base.public_url,
-            api_base_url=env.get("RC_API_BASE_URL") or None,
-            pepper=env.get("RC_AUTH_PEPPER", ""),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class Context:
-    """Who is calling from where, for the audit log."""
-
-    ip: str | None = None
-    user_agent: str | None = None
-    request_id: str | None = None
-    lang: str | None = None
-    """Language the caller asked for; account e-mails are written in it."""
-
-
-@dataclass(frozen=True, slots=True)
-class Principal:
-    """An authenticated caller: a browser session or a personal access token."""
-
-    user: User
-    session: AuthSession | None = None
-    token: ApiToken | None = None
-
-    @property
-    def via_token(self) -> bool:
-        return self.token is not None
-
-    def has_scope(self, scope: Scope) -> bool:
-        """Sessions carry every scope their role allows; PATs only the granted ones."""
-        if self.token is None:
-            return scope is not Scope.ADMIN or self.user.role is Role.ADMIN
-        return scope in self.token.scopes
-
-
-@dataclass(frozen=True, slots=True)
-class LoginResult:
-    user: User
-    session: AuthSession
-    session_token: str = field(repr=False)
-    csrf_token: str = field(repr=False)
 
 
 def _utcnow() -> datetime:
@@ -770,46 +603,13 @@ class AuthService:
         return self.store.count_users(q=q, role=role, status=status, verified=verified)
 
     def account_growth(self, now: datetime) -> tuple[int, int, int]:
-        """Total accounts and sign-ups over the last 7 and 30 days."""
-        count = self.store.count_users
-        return (
-            count(),
-            count(created_since=now - timedelta(days=7)),
-            count(created_since=now - timedelta(days=30)),
-        )
+        return account_growth(self.store, now)
 
     def accounts_overview(self) -> AccountsOverview:
-        """Totals for the admin overview, read in one go from the auth tables."""
-        now = self.clock()
-        count = self.store.count_users
-        tz = self.timezone
-        first_day = (now - timedelta(days=SIGNUP_TREND_DAYS - 1)).astimezone(tz).date()
-        per_day: dict[date, int] = {
-            first_day + timedelta(days=offset): 0 for offset in range(SIGNUP_TREND_DAYS)
-        }
-        # Local midnight of the first day, as an instant for the query.
-        start = datetime(first_day.year, first_day.month, first_day.day, tzinfo=tz)
-        for created in self.store.signup_times(start.astimezone(UTC)):
-            day = created.astimezone(tz).date()
-            if day in per_day:
-                per_day[day] += 1
-        total, new_7d, new_30d = self.account_growth(now)
-        return AccountsOverview(
-            total=total,
-            by_role={role: count(role=role) for role in Role},
-            by_status={status: count(status=status) for status in UserStatus},
-            unverified=count(verified=False, status=UserStatus.ACTIVE),
-            stale_unverified=count(
-                verified=False,
-                status=UserStatus.ACTIVE,
-                created_before=now - STALE_UNVERIFIED_AFTER,
-            ),
-            new_7d=new_7d,
-            new_30d=new_30d,
-            signups_daily=sorted(per_day.items()),
-            active_sessions=self.store.count_active_sessions(now),
-            logins_24h=self.store.login_counts(now - timedelta(hours=24)),
-            logins_7d=self.store.login_counts(now - timedelta(days=7)),
+        return accounts_overview(
+            self.store,
+            self.clock(),
+            self.timezone,
             mail_enabled=self.mail_enabled,
             audit_retention_days=self.config.audit_retention.days,
         )
@@ -1024,9 +824,11 @@ class AuthService:
             actor_visible_since=self.clock() - self.config.audit_retention,
         )
 
-    def purge_audit(self) -> int:
+    def purge_audit(self, *, dry_run: bool = False) -> int:
         """Anonymize audit entries older than the retention period (AC-AUTH.6)."""
-        return self.store.anonymize_audit(self.clock() - self.config.audit_retention)
+        return self.store.anonymize_audit(
+            self.clock() - self.config.audit_retention, dry_run=dry_run
+        )
 
     # -- external identities (OIDC) ----------------------------------------------------
 

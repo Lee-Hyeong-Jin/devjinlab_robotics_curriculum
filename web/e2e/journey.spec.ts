@@ -209,6 +209,36 @@ test('a browser whose session has ended can still use the site (QA B-01)', async
   expect(home?.status()).toBe(200)
 })
 
+test('private discovery asks for sign-in and preserves search and resource filters', async ({
+  page,
+}) => {
+  test.skip(process.env.RC_PUBLIC_CONTENT === '1', 'checks a private curriculum deployment')
+  for (const path of ['/search?q=robot', '/resources?kind=book&q=control']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(
+      (url) => url.pathname === '/login' && url.searchParams.get('next') === path,
+    )
+  }
+  await page.goto('/login?next=%2Freports&next=%2Froadmap')
+  await expect(page.locator('input[name="email"]')).toBeVisible()
+  await expect(page.locator('input[name="next"]')).toHaveValue('/')
+})
+
+test('search reflects URL history and accepts the first repeated query value', async ({ page }) => {
+  await signUpAndIn(page, freshAccount())
+  await page.goto('/search?q=robot&q=math')
+  const query = page.getByRole('searchbox')
+  await expect(query).toHaveValue('robot')
+  await query.fill('kinematics')
+  await query.press('Enter')
+  await expect(page).toHaveURL(/\/search\?q=kinematics$/)
+  await expect(query).toHaveValue('kinematics')
+  await page.goBack()
+  await expect(query).toHaveValue('robot')
+  await page.goForward()
+  await expect(query).toHaveValue('kinematics')
+})
+
 test('the page to return to after login cannot be another site (QA B-04)', async ({ page }) => {
   const account = freshAccount()
   await signUpAndIn(page, account)
@@ -305,12 +335,15 @@ test('a learner undoes a completion and deletes their account (#39, #32)', async
 
 test('an admin screen refuses a learner (AC-WEB.4)', async ({ page }) => {
   await signUpAndIn(page, freshAccount())
-  // The status line says it too, not only the screen (QA B-28).
-  const response = await page.goto('/admin/users')
-  expect(response?.status()).toBe(403)
-  // A fresh account is a learner: the API refuses and the screen says so.
-  await expect(page.getByText(/권한이 없습니다|do not have permission/)).toBeVisible()
-  await expect(page.getByRole('table')).toHaveCount(0)
+  for (const path of ['/admin', '/admin/users']) {
+    const response = await page.goto(path)
+    expect(response?.status()).toBe(403)
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    await expect(
+      page.getByRole('heading', { level: 1, name: /권한이 없습니다|do not have permission/ }),
+    ).toBeVisible()
+    await expect(page.getByRole('table')).toHaveCount(0)
+  }
 })
 
 test('a signed-in learner reaches the account controls on a phone', async ({ page }) => {

@@ -8,7 +8,7 @@ export interface CardProps {
   as?: ElementType
 }
 
-/** Surface container: 12px radius, 1px border, token background (frontend.md §3). */
+/** Surface container: shared radius, 1px border, token background (frontend.md §3). */
 export function Card({ children, className, as: Tag = 'div' }: CardProps) {
   return (
     <Tag

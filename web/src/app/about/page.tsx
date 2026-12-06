@@ -54,8 +54,7 @@ export default async function AboutPage() {
           ]),
         ]}
       />
-      <PageHeader title={t('title')} />
-      <p className="text-muted -mt-3 mb-8 max-w-3xl text-base">{t('lead')}</p>
+      <PageHeader title={t('title')} subtitle={t('lead')} />
 
       <div className="flex max-w-3xl flex-col gap-6">
         {sections.slice(0, 2).map(([id, title, paragraphs]) => (

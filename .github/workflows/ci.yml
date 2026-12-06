@@ -91,7 +91,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Compose smoke test
-        run: bash scripts/smoke.sh
+        run: RC_API_METRICS_TOKEN="$(openssl rand -hex 24)" bash scripts/smoke.sh
 
       - name: Upload compose logs
         if: failure()

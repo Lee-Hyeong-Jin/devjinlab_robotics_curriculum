@@ -4,7 +4,9 @@ import { getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/components/PageHeader'
 import { SearchForm } from '@/components/SearchForm'
 import { SearchResults } from '@/components/SearchResults'
+import { publicContentEnabled } from '@/lib/api/config'
 import { search } from '@/lib/api/queries'
+import { signInIfRequired } from '@/lib/auth'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('search')
@@ -15,13 +17,16 @@ export async function generateMetadata(): Promise<Metadata> {
 const MAX_QUERY_LENGTH = 200
 
 interface Props {
-  searchParams: Promise<{ q?: string }>
+  searchParams: Promise<{ q?: string | string[] }>
 }
 
 /** Search — `GET /search?q=` over lessons and resources (frontend.md §2). */
 export default async function SearchPage({ searchParams }: Props) {
   const [t, params] = await Promise.all([getTranslations('search'), searchParams])
-  const query = params.q ?? ''
+  const query = (Array.isArray(params.q) ? params.q[0] : params.q)?.trim() ?? ''
+  if (!publicContentEnabled()) {
+    await signInIfRequired(query ? `/search?q=${encodeURIComponent(query)}` : '/search')
+  }
   // The API refuses a longer query (422); the reader gets a sentence about it, not an error
   // screen (QA B-30).
   const length = query.trim().length

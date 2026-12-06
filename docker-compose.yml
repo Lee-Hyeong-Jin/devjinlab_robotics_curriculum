@@ -104,7 +104,10 @@ services:
       # Request statistics, failed requests and visits for /admin/monitoring (ADR 0017).
       # 0 turns the recording off.
       RC_OPS_METRICS: ${RC_OPS_METRICS:-1}
+      RC_API_METRICS: ${RC_API_METRICS:-1}
+      RC_API_METRICS_TOKEN: ${RC_API_METRICS_TOKEN:-}
       RC_PUBLIC_CONTENT: ${RC_PUBLIC_CONTENT:-0}
+      RC_API_BASE_URL: ${RC_API_BASE_URL:-}
       RC_OIDC_PROVIDERS: ${RC_OIDC_PROVIDERS:-}
       RC_SMTP_HOST: ${RC_SMTP_HOST:-}
       RC_SMTP_PORT: ${RC_SMTP_PORT:-587}

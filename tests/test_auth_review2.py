@@ -169,11 +169,15 @@ def test_oidc_without_a_shared_secret_is_refused(
 def test_metrics_token(tmp_path: Path) -> None:
     settings = Settings(curriculum_dir=CURRICULUM, data_dir=tmp_path, metrics_token="s3cret")
     c = TestClient(create_app(settings))
-    assert c.get("/metrics").status_code == 401
+    denied = c.get("/metrics")
+    assert denied.status_code == 401
+    assert denied.headers["cache-control"] == "no-store"
     assert c.get("/metrics", headers={"Authorization": "Basic x"}).status_code == 401
     assert c.get("/metrics", headers={"Authorization": "Bearer wrong"}).status_code == 401
     ok = c.get("/metrics", headers={"Authorization": "Bearer s3cret"})
     assert ok.status_code == 200 and "http_requests_total" in ok.text
+    assert ok.headers["cache-control"] == "no-store"
+    assert c.get("/metrics", headers={"Authorization": b"Bearer \xff"}).status_code == 401
     assert Settings.from_env({"RC_API_METRICS_TOKEN": " t "}).metrics_token == "t"
     assert Settings.from_env({}).metrics_token is None
 

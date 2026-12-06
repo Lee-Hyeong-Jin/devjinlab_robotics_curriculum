@@ -7,6 +7,7 @@ export default async function NotFound() {
   const t = await getTranslations('error')
   return (
     <EmptyState
+      pageHeading
       title={t('notFoundTitle')}
       body={t('notFoundBody')}
       action={

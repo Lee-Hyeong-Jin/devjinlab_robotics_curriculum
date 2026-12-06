@@ -1,0 +1,4980 @@
+{
+  "components": {
+    "schemas": {
+      "ActiveUsers": {
+        "properties": {
+          "daily": {
+            "type": "integer"
+          },
+          "monthly": {
+            "type": "integer"
+          },
+          "stickiness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weekly": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "daily",
+          "weekly",
+          "monthly",
+          "stickiness"
+        ],
+        "type": "object"
+      },
+      "Activity": {
+        "properties": {
+          "estimated_minutes": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/$defs/ActivityKind"
+          },
+          "title": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title"
+        ],
+        "type": "object"
+      },
+      "ActivityKind": {
+        "enum": [
+          "reading",
+          "paper",
+          "quiz",
+          "exercise",
+          "reproduction",
+          "project"
+        ],
+        "type": "string"
+      },
+      "ActivityProgress": {
+        "properties": {
+          "activity_id": {
+            "type": "string"
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/$defs/LessonStatus"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "user_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "activity_id",
+          "lesson_id",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "AdminOverview": {
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "learning": {
+            "$ref": "#/$defs/OverviewLearning"
+          },
+          "security": {
+            "$ref": "#/$defs/OverviewSecurity"
+          },
+          "system": {
+            "$ref": "#/$defs/OverviewSystem"
+          },
+          "users": {
+            "$ref": "#/$defs/OverviewUsers"
+          }
+        },
+        "required": [
+          "generated_at",
+          "users",
+          "security",
+          "learning",
+          "system"
+        ],
+        "type": "object"
+      },
+      "AdminUser": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "email_verification": {
+            "enum": [
+              "unavailable",
+              "pending",
+              "verified"
+            ],
+            "type": "string"
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "has_password": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "$ref": "#/$defs/Role"
+          },
+          "status": {
+            "$ref": "#/$defs/UserStatus"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "email_verified",
+          "email_verification",
+          "display_name",
+          "locale",
+          "timezone",
+          "role",
+          "status",
+          "created_at",
+          "has_password",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "AdminUserOverview": {
+        "properties": {
+          "failed_logins_24h": {
+            "type": "integer"
+          },
+          "identities": {
+            "items": {
+              "$ref": "#/$defs/Identity"
+            },
+            "type": "array"
+          },
+          "learning": {
+            "$ref": "#/$defs/LearnerSummary"
+          },
+          "recent_audit": {
+            "items": {
+              "$ref": "#/$defs/AuditEntry"
+            },
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/$defs/AuthSession"
+            },
+            "type": "array"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/$defs/ApiToken"
+            },
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/$defs/AdminUser"
+          }
+        },
+        "required": [
+          "user",
+          "sessions",
+          "tokens",
+          "identities",
+          "failed_logins_24h",
+          "learning",
+          "recent_audit"
+        ],
+        "type": "object"
+      },
+      "Alert": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "threshold": {
+            "type": "number"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "level",
+          "value",
+          "threshold"
+        ],
+        "type": "object"
+      },
+      "ApiToken": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "integer"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/$defs/Scope"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "scopes",
+          "created_at",
+          "expires_at",
+          "last_used_at"
+        ],
+        "type": "object"
+      },
+      "ApiTokenCreated": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "integer"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/$defs/Scope"
+            },
+            "type": "array"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "scopes",
+          "created_at",
+          "expires_at",
+          "last_used_at",
+          "token"
+        ],
+        "type": "object"
+      },
+      "AuditEntry": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actor_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor_user_id",
+          "actor_ip",
+          "action",
+          "target_type",
+          "target_id",
+          "detail",
+          "request_id"
+        ],
+        "type": "object"
+      },
+      "AuditPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/AuditEntry"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "type": "object"
+      },
+      "AuthProvider": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start_url": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "oidc",
+              "github"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "start_url"
+        ],
+        "type": "object"
+      },
+      "AuthSession": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "last_seen_at",
+          "expires_at",
+          "ip",
+          "user_agent",
+          "current"
+        ],
+        "type": "object"
+      },
+      "Card": {
+        "properties": {
+          "back": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "front": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "question_id": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "quiz",
+              "concept"
+            ],
+            "type": "string"
+          },
+          "suspended": {
+            "type": "boolean"
+          },
+          "user_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "lesson_id",
+          "question_id",
+          "front",
+          "back",
+          "source",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "CardState": {
+        "properties": {
+          "card_id": {
+            "type": "string"
+          },
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "ease": {
+            "minimum": 1.3,
+            "type": "number"
+          },
+          "interval_days": {
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "repetitions": {
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "user_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card_id",
+          "due"
+        ],
+        "type": "object"
+      },
+      "Check": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "type": "object"
+      },
+      "Cohorts": {
+        "properties": {
+          "activated": {
+            "type": "integer"
+          },
+          "activation_cohort": {
+            "type": "integer"
+          },
+          "activation_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retained": {
+            "type": "integer"
+          },
+          "retention_cohort": {
+            "type": "integer"
+          },
+          "week1_retention": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "activation_cohort",
+          "activated",
+          "activation_rate",
+          "retention_cohort",
+          "retained",
+          "week1_retention"
+        ],
+        "type": "object"
+      },
+      "CommunityMember": {
+        "properties": {
+          "can_follow": {
+            "type": "boolean"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "follower_count": {
+            "type": "integer"
+          },
+          "following": {
+            "type": "boolean"
+          },
+          "following_count": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "follower_count",
+          "following_count",
+          "following",
+          "can_follow"
+        ],
+        "type": "object"
+      },
+      "CommunityMemberPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/CommunityMember"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "total_pages": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "total_pages"
+        ],
+        "type": "object"
+      },
+      "CommunityPostPage": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/DiscussionEntry"
+            },
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page": {
+            "type": "integer"
+          },
+          "total_pages": {
+            "type": "integer"
+          },
+          "total_posts": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ContentDates": {
+        "properties": {
+          "courses": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lessons": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "modules": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "courses",
+          "modules",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "Course": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/$defs/GoalPath"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "lesson_count": {
+            "type": "integer"
+          },
+          "module_count": {
+            "type": "integer"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/$defs/Stage"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "tags",
+          "module_count",
+          "lesson_count",
+          "stages"
+        ],
+        "type": "object"
+      },
+      "CourseSummary": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "lesson_count": {
+            "type": "integer"
+          },
+          "module_count": {
+            "type": "integer"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "tags",
+          "module_count",
+          "lesson_count"
+        ],
+        "type": "object"
+      },
+      "CpuReading": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "load_15m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load_1m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load_5m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load_per_cpu": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usage_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "count",
+          "load_1m",
+          "load_5m",
+          "load_15m",
+          "load_per_cpu",
+          "usage_ratio",
+          "level"
+        ],
+        "type": "object"
+      },
+      "DatabaseReading": {
+        "properties": {
+          "backend": {
+            "type": "string"
+          },
+          "connections": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "connections_level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "connections_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "monitoring_rows": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "ping_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pool": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "reachable": {
+            "type": "boolean"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "backend",
+          "reachable",
+          "ping_ms",
+          "size_bytes",
+          "connections",
+          "connections_max",
+          "connections_level",
+          "pool",
+          "monitoring_rows"
+        ],
+        "type": "object"
+      },
+      "DayCount": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "count"
+        ],
+        "type": "object"
+      },
+      "DiscussionEntry": {
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "author_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "can_delete": {
+            "type": "boolean"
+          },
+          "comment_count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dislike_count": {
+            "type": "integer"
+          },
+          "disliked": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "like_count": {
+            "type": "integer"
+          },
+          "liked": {
+            "type": "boolean"
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "view_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "author",
+          "created_at",
+          "can_delete",
+          "author_id"
+        ],
+        "type": "object"
+      },
+      "DiscussionPage": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/$defs/DiscussionEntry"
+            },
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DiskReading": {
+        "properties": {
+          "free_bytes": {
+            "type": "integer"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "total_bytes": {
+            "type": "integer"
+          },
+          "used_bytes": {
+            "type": "integer"
+          },
+          "used_ratio": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "path",
+          "total_bytes",
+          "used_bytes",
+          "free_bytes",
+          "used_ratio",
+          "level"
+        ],
+        "type": "object"
+      },
+      "DoneResult": {
+        "properties": {
+          "progress": {
+            "$ref": "#/$defs/LessonProgress"
+          },
+          "unlocked_lesson_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "progress",
+          "unlocked_lesson_ids"
+        ],
+        "type": "object"
+      },
+      "ErrorBudget": {
+        "properties": {
+          "allowed_failures": {
+            "type": "number"
+          },
+          "availability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consumed_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failures": {
+            "type": "integer"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "target",
+          "availability",
+          "allowed_failures",
+          "failures",
+          "consumed_ratio",
+          "level"
+        ],
+        "type": "object"
+      },
+      "FailedRequest": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "number"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "integer"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "method",
+          "route",
+          "path",
+          "status",
+          "duration_ms",
+          "request_id",
+          "user_id",
+          "error_type",
+          "error_message"
+        ],
+        "type": "object"
+      },
+      "FailedRequestPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/FailedRequest"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_24h": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total_24h"
+        ],
+        "type": "object"
+      },
+      "GoalPath": {
+        "properties": {
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lesson_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/$defs/PathLesson"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "target_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "target_ids",
+          "lesson_ids",
+          "lessons",
+          "estimated_minutes"
+        ],
+        "type": "object"
+      },
+      "Growth": {
+        "properties": {
+          "signups_30d": {
+            "type": "integer"
+          },
+          "signups_7d": {
+            "type": "integer"
+          },
+          "users_total": {
+            "type": "integer"
+          },
+          "visit_to_signup": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visitor_days_30d": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "users_total",
+          "signups_7d",
+          "signups_30d",
+          "visitor_days_30d",
+          "visit_to_signup"
+        ],
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "const": "ok",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Identity": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "integer"
+          },
+          "linked_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "email",
+          "linked_at"
+        ],
+        "type": "object"
+      },
+      "Kpis": {
+        "properties": {
+          "active_users": {
+            "$ref": "#/$defs/ActiveUsers"
+          },
+          "cohorts": {
+            "$ref": "#/$defs/Cohorts"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "growth": {
+            "$ref": "#/$defs/Growth"
+          },
+          "learning_30d": {
+            "$ref": "#/$defs/LearningWindow"
+          },
+          "learning_7d": {
+            "$ref": "#/$defs/LearningWindow"
+          }
+        },
+        "required": [
+          "generated_at",
+          "active_users",
+          "growth",
+          "cohorts",
+          "learning_7d",
+          "learning_30d"
+        ],
+        "type": "object"
+      },
+      "LearnerSummary": {
+        "properties": {
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lessons_done": {
+            "type": "integer"
+          },
+          "lessons_in_progress": {
+            "type": "integer"
+          },
+          "study_minutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lessons_done",
+          "lessons_in_progress",
+          "study_minutes",
+          "last_activity_at"
+        ],
+        "type": "object"
+      },
+      "LearningWindow": {
+        "properties": {
+          "active_learners": {
+            "type": "integer"
+          },
+          "lessons_completed": {
+            "type": "integer"
+          },
+          "quiz_mean_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quiz_runs": {
+            "type": "integer"
+          },
+          "reviews": {
+            "type": "integer"
+          },
+          "study_minutes": {
+            "type": "integer"
+          },
+          "window_days": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "active_learners",
+          "lessons_completed",
+          "study_minutes",
+          "quiz_runs",
+          "quiz_mean_score",
+          "reviews"
+        ],
+        "type": "object"
+      },
+      "Lesson": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/$defs/Activity"
+            },
+            "type": "array"
+          },
+          "available_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "body": {
+            "type": "string"
+          },
+          "content_format": {
+            "const": "markdown",
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "module_id": {
+            "type": "string"
+          },
+          "next_lesson_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "objectives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/$defs/Paper"
+            },
+            "type": "array"
+          },
+          "prerequisites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "prev_lesson_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/$defs/LessonProblem"
+            },
+            "type": "array"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/$defs/Resource"
+            },
+            "type": "array"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LessonReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "study_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "course_id",
+          "module_id",
+          "difficulty",
+          "estimated_minutes",
+          "prerequisites",
+          "tags",
+          "objectives",
+          "activities",
+          "resources",
+          "body",
+          "study_method",
+          "prev_lesson_id",
+          "next_lesson_id"
+        ],
+        "type": "object"
+      },
+      "LessonName": {
+        "properties": {
+          "module_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "module_id"
+        ],
+        "type": "object"
+      },
+      "LessonProblem": {
+        "properties": {
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "refers_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "solution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "solution_policy": {
+            "enum": [
+              "sketch",
+              "full",
+              "rubric",
+              "answer"
+            ],
+            "type": "string"
+          },
+          "stars": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "tolerance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "enum": [
+              "derivation",
+              "proof",
+              "numerical",
+              "implementation",
+              "counterexample",
+              "paper"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "stars",
+          "prompt",
+          "refers_to",
+          "solution_policy",
+          "solution",
+          "tolerance",
+          "activity_id"
+        ],
+        "type": "object"
+      },
+      "LessonProgress": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/LessonStatus"
+          },
+          "total_seconds": {
+            "maximum": 3162240000.0,
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "understanding": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user_id": {
+            "minimum": 1.0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lesson_id"
+        ],
+        "type": "object"
+      },
+      "LessonReview": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "reviewer"
+        ],
+        "type": "object"
+      },
+      "LessonState": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson": {
+            "$ref": "#/$defs/LessonSummary"
+          },
+          "locked": {
+            "deprecated": true,
+            "type": "boolean"
+          },
+          "missing_prerequisites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/$defs/LessonStatus"
+          },
+          "total_seconds": {
+            "type": "integer"
+          },
+          "understanding": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lesson",
+          "status",
+          "total_seconds",
+          "started_at",
+          "completed_at",
+          "understanding",
+          "note"
+        ],
+        "type": "object"
+      },
+      "LessonStatus": {
+        "enum": [
+          "not_started",
+          "in_progress",
+          "done"
+        ],
+        "type": "string"
+      },
+      "LessonSummary": {
+        "properties": {
+          "available_languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "difficulty": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "module_id": {
+            "type": "string"
+          },
+          "prerequisites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "course_id",
+          "module_id",
+          "difficulty",
+          "estimated_minutes",
+          "prerequisites",
+          "tags"
+        ],
+        "type": "object"
+      },
+      "LoginCounts": {
+        "properties": {
+          "failed": {
+            "type": "integer"
+          },
+          "succeeded": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "succeeded",
+          "failed"
+        ],
+        "type": "object"
+      },
+      "LoginResult": {
+        "properties": {
+          "csrf_token": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/$defs/User"
+          }
+        },
+        "required": [
+          "user",
+          "csrf_token"
+        ],
+        "type": "object"
+      },
+      "MemoryReading": {
+        "properties": {
+          "available_bytes": {
+            "type": "integer"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "process_rss_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "swap_level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "swap_total_bytes": {
+            "type": "integer"
+          },
+          "swap_used_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_bytes": {
+            "type": "integer"
+          },
+          "used_ratio": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_bytes",
+          "available_bytes",
+          "used_ratio",
+          "swap_total_bytes",
+          "swap_used_ratio",
+          "swap_level",
+          "process_rss_bytes",
+          "level"
+        ],
+        "type": "object"
+      },
+      "Module": {
+        "properties": {
+          "course_id": {
+            "type": "string"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "lesson_count": {
+            "type": "integer"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/$defs/LessonSummary"
+            },
+            "type": "array"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "기초",
+                  "중급",
+                  "고급",
+                  "연구"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "level",
+          "course_id",
+          "lesson_count",
+          "estimated_minutes",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "ModuleReportSummary": {
+        "properties": {
+          "course_title": {
+            "type": "string"
+          },
+          "done_count": {
+            "type": "integer"
+          },
+          "lesson_count": {
+            "type": "integer"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/$defs/LessonState"
+            },
+            "type": "array"
+          },
+          "module_id": {
+            "type": "string"
+          },
+          "module_title": {
+            "type": "string"
+          },
+          "total_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "course_title",
+          "module_id",
+          "module_title",
+          "done_count",
+          "lesson_count",
+          "total_seconds",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "ModuleSummary": {
+        "properties": {
+          "course_id": {
+            "type": "string"
+          },
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "lesson_count": {
+            "type": "integer"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "기초",
+                  "중급",
+                  "고급",
+                  "연구"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "level",
+          "course_id",
+          "lesson_count",
+          "estimated_minutes"
+        ],
+        "type": "object"
+      },
+      "NextLesson": {
+        "properties": {
+          "lesson": {
+            "$ref": "#/$defs/LessonSummary"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/$defs/LessonStatus"
+          }
+        },
+        "required": [
+          "lesson",
+          "status",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "OverviewLearning": {
+        "properties": {
+          "active_learners": {
+            "type": "integer"
+          },
+          "learners_total": {
+            "type": "integer"
+          },
+          "lessons_completed": {
+            "type": "integer"
+          },
+          "lessons_completed_total": {
+            "type": "integer"
+          },
+          "study_minutes": {
+            "type": "integer"
+          },
+          "window_days": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "active_learners",
+          "lessons_completed",
+          "study_minutes",
+          "lessons_completed_total",
+          "learners_total"
+        ],
+        "type": "object"
+      },
+      "OverviewSecurity": {
+        "properties": {
+          "active_sessions": {
+            "type": "integer"
+          },
+          "logins_24h": {
+            "$ref": "#/$defs/LoginCounts"
+          },
+          "logins_7d": {
+            "$ref": "#/$defs/LoginCounts"
+          }
+        },
+        "required": [
+          "active_sessions",
+          "logins_24h",
+          "logins_7d"
+        ],
+        "type": "object"
+      },
+      "OverviewSystem": {
+        "properties": {
+          "audit_retention_days": {
+            "type": "integer"
+          },
+          "auth_providers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "course_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mail_enabled": {
+            "type": "boolean"
+          },
+          "public_content": {
+            "type": "boolean"
+          },
+          "signup_open": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "lesson_count",
+          "course_count",
+          "mail_enabled",
+          "public_content",
+          "signup_open",
+          "auth_providers",
+          "audit_retention_days"
+        ],
+        "type": "object"
+      },
+      "OverviewUsers": {
+        "properties": {
+          "by_role": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/$defs/Role"
+            },
+            "type": "object"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/$defs/UserStatus"
+            },
+            "type": "object"
+          },
+          "new_30d": {
+            "type": "integer"
+          },
+          "new_7d": {
+            "type": "integer"
+          },
+          "signups_daily": {
+            "items": {
+              "$ref": "#/$defs/DayCount"
+            },
+            "type": "array"
+          },
+          "stale_unverified": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "unverified": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "by_role",
+          "by_status",
+          "unverified",
+          "stale_unverified",
+          "new_7d",
+          "new_30d",
+          "signups_daily"
+        ],
+        "type": "object"
+      },
+      "PageCount": {
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "views": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "views"
+        ],
+        "type": "object"
+      },
+      "Paper": {
+        "properties": {
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "citation": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "seminal",
+                  "standard",
+                  "frontier",
+                  "critique",
+                  "survey"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "venue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "authors",
+          "year",
+          "venue",
+          "url",
+          "verified",
+          "role",
+          "required",
+          "note",
+          "citation"
+        ],
+        "type": "object"
+      },
+      "PathLesson": {
+        "properties": {
+          "estimated_minutes": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "module_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "module_id",
+          "estimated_minutes"
+        ],
+        "type": "object"
+      },
+      "PostViewCount": {
+        "properties": {
+          "view_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "view_count"
+        ],
+        "type": "object"
+      },
+      "ProcessReading": {
+        "properties": {
+          "open_files": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open_files_level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "open_files_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open_files_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requests_in_progress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "open_files",
+          "open_files_limit",
+          "open_files_ratio",
+          "open_files_level",
+          "requests_in_progress"
+        ],
+        "type": "object"
+      },
+      "ProgressExport": {
+        "properties": {
+          "activity_progress": {
+            "items": {
+              "$ref": "#/$defs/ActivityProgress"
+            },
+            "type": "array"
+          },
+          "card_states": {
+            "items": {
+              "$ref": "#/$defs/CardState"
+            },
+            "type": "array"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/$defs/Card"
+            },
+            "type": "array"
+          },
+          "exported_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lesson_progress": {
+            "items": {
+              "$ref": "#/$defs/LessonProgress"
+            },
+            "type": "array"
+          },
+          "quiz_attempts": {
+            "items": {
+              "$ref": "#/$defs/QuizAttempt"
+            },
+            "type": "array"
+          },
+          "quiz_runs": {
+            "items": {
+              "$ref": "#/$defs/robotics_curriculum__progress__models__QuizRun"
+            },
+            "type": "array"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/$defs/Review"
+            },
+            "type": "array"
+          },
+          "schema_version": {
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/$defs/Session"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_version",
+          "exported_at"
+        ],
+        "type": "object"
+      },
+      "QuizAnswerResult": {
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "correct_answer": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "given": {
+            "type": "string"
+          },
+          "question_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "given",
+          "correct",
+          "correct_answer",
+          "explanation"
+        ],
+        "type": "object"
+      },
+      "QuizAttempt": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "answered_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "correct": {
+            "type": "boolean"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "question_id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "question_id",
+          "answered_at",
+          "answer",
+          "correct"
+        ],
+        "type": "object"
+      },
+      "QuizPublic": {
+        "properties": {
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/$defs/QuizQuestionPublic"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "activity_id",
+          "questions"
+        ],
+        "type": "object"
+      },
+      "QuizQuestionPublic": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "single",
+              "multiple",
+              "truefalse",
+              "short"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "Readiness": {
+        "properties": {
+          "checks": {
+            "additionalProperties": {
+              "$ref": "#/$defs/Check"
+            },
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "checks"
+        ],
+        "type": "object"
+      },
+      "ReferrerCount": {
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "visits": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "host",
+          "visits"
+        ],
+        "type": "object"
+      },
+      "Report": {
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "weekly",
+              "module"
+            ],
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WeeklySummary"
+              },
+              {
+                "$ref": "#/$defs/ModuleReportSummary"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "period",
+          "generated_at",
+          "markdown",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "ReportLesson": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "seconds_this_week": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "understanding": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lesson_id",
+          "title",
+          "seconds_this_week",
+          "understanding",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "ReportModuleTime": {
+        "properties": {
+          "module_id": {
+            "type": "string"
+          },
+          "seconds": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "module_id",
+          "title",
+          "seconds"
+        ],
+        "type": "object"
+      },
+      "ReportNote": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "lesson_id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "Resource": {
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ResourceKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "ResourceKind": {
+        "enum": [
+          "book",
+          "course",
+          "video",
+          "article",
+          "paper",
+          "dataset",
+          "code",
+          "notes",
+          "other"
+        ],
+        "type": "string"
+      },
+      "ResourceRef": {
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ResourceKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "lesson_ids"
+        ],
+        "type": "object"
+      },
+      "Review": {
+        "properties": {
+          "card_id": {
+            "type": "string"
+          },
+          "ease_after": {
+            "type": "number"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interval_after": {
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "interval_before": {
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "rating": {
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ],
+            "type": "string"
+          },
+          "reviewed_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "user_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card_id",
+          "reviewed_at",
+          "rating",
+          "interval_before",
+          "interval_after",
+          "ease_after"
+        ],
+        "type": "object"
+      },
+      "ReviewCard": {
+        "properties": {
+          "back": {
+            "type": "string"
+          },
+          "card_id": {
+            "type": "string"
+          },
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "front": {
+            "type": "string"
+          },
+          "interval_days": {
+            "type": "integer"
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "question_id": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "quiz",
+              "concept"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "lesson_id",
+          "question_id",
+          "front",
+          "back",
+          "source",
+          "due",
+          "interval_days"
+        ],
+        "type": "object"
+      },
+      "ReviewResult": {
+        "properties": {
+          "card_id": {
+            "type": "string"
+          },
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "due_tomorrow": {
+            "type": "integer"
+          },
+          "ease": {
+            "type": "number"
+          },
+          "interval_days": {
+            "type": "integer"
+          },
+          "repetitions": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card_id",
+          "repetitions",
+          "interval_days",
+          "ease",
+          "due",
+          "due_tomorrow"
+        ],
+        "type": "object"
+      },
+      "RevokedCount": {
+        "properties": {
+          "revoked": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revoked"
+        ],
+        "type": "object"
+      },
+      "Roadmap": {
+        "properties": {
+          "stages": {
+            "items": {
+              "$ref": "#/$defs/RoadmapStage"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "stages"
+        ],
+        "type": "object"
+      },
+      "RoadmapLesson": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "in_progress",
+              "available",
+              "locked"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "state"
+        ],
+        "type": "object"
+      },
+      "RoadmapModule": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/$defs/RoadmapLesson"
+            },
+            "type": "array"
+          },
+          "progress": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "in_progress",
+              "available",
+              "locked"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "progress",
+          "state",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "RoadmapStage": {
+        "properties": {
+          "course_id": {
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "기초",
+                  "중급",
+                  "고급",
+                  "연구"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/$defs/RoadmapModule"
+            },
+            "type": "array"
+          },
+          "progress": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "course_id",
+          "level",
+          "progress",
+          "modules"
+        ],
+        "type": "object"
+      },
+      "Role": {
+        "enum": [
+          "learner",
+          "author",
+          "admin"
+        ],
+        "type": "string"
+      },
+      "RouteStats": {
+        "properties": {
+          "client_errors": {
+            "type": "integer"
+          },
+          "max_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mean_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "type": "string"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requests": {
+            "type": "integer"
+          },
+          "route": {
+            "type": "string"
+          },
+          "server_errors": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "route",
+          "requests",
+          "client_errors",
+          "server_errors",
+          "mean_ms",
+          "p95_ms",
+          "max_ms"
+        ],
+        "type": "object"
+      },
+      "Scope": {
+        "enum": [
+          "read:progress",
+          "write:progress",
+          "admin"
+        ],
+        "type": "string"
+      },
+      "SearchHit": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "lesson",
+              "resource"
+            ],
+            "type": "string"
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "snippet",
+          "lesson_id"
+        ],
+        "type": "object"
+      },
+      "Session": {
+        "properties": {
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "timer",
+              "manual"
+            ],
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "user_id": {
+            "minimum": 1.0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "started_at"
+        ],
+        "type": "object"
+      },
+      "Stage": {
+        "properties": {
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "기초",
+                  "중급",
+                  "고급",
+                  "연구"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/$defs/ModuleSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "level",
+          "modules"
+        ],
+        "type": "object"
+      },
+      "StageStat": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "lessons_done": {
+            "type": "integer"
+          },
+          "lessons_total": {
+            "type": "integer"
+          },
+          "level": {
+            "type": "string"
+          },
+          "module_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "progress": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "progress",
+          "lessons_done",
+          "lessons_total",
+          "module_ids"
+        ],
+        "type": "object"
+      },
+      "Status": {
+        "properties": {
+          "due_cards": {
+            "type": "integer"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/$defs/LessonState"
+            },
+            "type": "array"
+          },
+          "open_session": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/StudySession"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/$defs/StageStat"
+            },
+            "type": "array"
+          },
+          "streak_days": {
+            "type": "integer"
+          },
+          "study_calendar": {
+            "items": {
+              "$ref": "#/$defs/StudyCalendarDay"
+            },
+            "type": "array"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/WeekStat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "open_session",
+          "lessons"
+        ],
+        "type": "object"
+      },
+      "StudyCalendar": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/$defs/StudyCalendarDay"
+            },
+            "type": "array"
+          },
+          "streak_days": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "streak_days"
+        ],
+        "type": "object"
+      },
+      "StudyCalendarDay": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "count"
+        ],
+        "type": "object"
+      },
+      "StudySession": {
+        "properties": {
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seconds": {
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "timer",
+              "manual"
+            ],
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "lesson_id",
+          "started_at",
+          "ended_at",
+          "note",
+          "source",
+          "seconds"
+        ],
+        "type": "object"
+      },
+      "SystemStatus": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/$defs/Alert"
+            },
+            "type": "array"
+          },
+          "cpu": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CpuReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "database": {
+            "$ref": "#/$defs/DatabaseReading"
+          },
+          "disks": {
+            "items": {
+              "$ref": "#/$defs/DiskReading"
+            },
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "host_uptime_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/MemoryReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "process": {
+            "$ref": "#/$defs/ProcessReading"
+          },
+          "process_uptime_seconds": {
+            "type": "number"
+          },
+          "temperatures": {
+            "items": {
+              "$ref": "#/$defs/TemperatureReading"
+            },
+            "type": "array"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "version",
+          "host_uptime_seconds",
+          "process_uptime_seconds",
+          "cpu",
+          "memory",
+          "process",
+          "disks",
+          "temperatures",
+          "database",
+          "alerts"
+        ],
+        "type": "object"
+      },
+      "TemperatureReading": {
+        "properties": {
+          "celsius": {
+            "type": "number"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "sensor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sensor",
+          "celsius",
+          "level"
+        ],
+        "type": "object"
+      },
+      "Traffic": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/$defs/Alert"
+            },
+            "type": "array"
+          },
+          "bucket_seconds": {
+            "type": "integer"
+          },
+          "busiest": {
+            "items": {
+              "$ref": "#/$defs/RouteStats"
+            },
+            "type": "array"
+          },
+          "error_budget": {
+            "$ref": "#/$defs/ErrorBudget"
+          },
+          "failing": {
+            "items": {
+              "$ref": "#/$defs/RouteStats"
+            },
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "range": {
+            "enum": [
+              "24h",
+              "7d",
+              "30d"
+            ],
+            "type": "string"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/$defs/TrafficBucket"
+            },
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "slowest": {
+            "items": {
+              "$ref": "#/$defs/RouteStats"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/$defs/TrafficTotals"
+          }
+        },
+        "required": [
+          "generated_at",
+          "range",
+          "since",
+          "bucket_seconds",
+          "totals",
+          "error_budget",
+          "series",
+          "busiest",
+          "slowest",
+          "failing",
+          "alerts"
+        ],
+        "type": "object"
+      },
+      "TrafficBucket": {
+        "properties": {
+          "client_errors": {
+            "type": "integer"
+          },
+          "p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requests": {
+            "type": "integer"
+          },
+          "server_errors": {
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "requests",
+          "client_errors",
+          "server_errors",
+          "p50_ms",
+          "p95_ms"
+        ],
+        "type": "object"
+      },
+      "TrafficTotals": {
+        "properties": {
+          "apdex": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "client_errors": {
+            "type": "integer"
+          },
+          "max_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mean_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "p99_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peak_bucket_requests": {
+            "type": "integer"
+          },
+          "requests": {
+            "type": "integer"
+          },
+          "requests_per_minute": {
+            "type": "number"
+          },
+          "server_errors": {
+            "type": "integer"
+          },
+          "succeeded": {
+            "type": "integer"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "requests",
+          "succeeded",
+          "client_errors",
+          "server_errors",
+          "success_rate",
+          "mean_ms",
+          "p50_ms",
+          "p95_ms",
+          "p99_ms",
+          "max_ms",
+          "apdex",
+          "requests_per_minute",
+          "peak_bucket_requests"
+        ],
+        "type": "object"
+      },
+      "User": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "email_verification": {
+            "enum": [
+              "unavailable",
+              "pending",
+              "verified"
+            ],
+            "type": "string"
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "$ref": "#/$defs/Role"
+          },
+          "status": {
+            "$ref": "#/$defs/UserStatus"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "email_verified",
+          "email_verification",
+          "display_name",
+          "locale",
+          "timezone",
+          "role",
+          "status",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "UserPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/AdminUser"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "type": "object"
+      },
+      "UserStatus": {
+        "enum": [
+          "active",
+          "disabled",
+          "pending_deletion",
+          "deleted"
+        ],
+        "type": "string"
+      },
+      "Version": {
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "VisitDay": {
+        "properties": {
+          "bot_views": {
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "signed_in_visitors": {
+            "type": "integer"
+          },
+          "views": {
+            "type": "integer"
+          },
+          "visitors": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "views",
+          "visitors",
+          "signed_in_visitors",
+          "bot_views"
+        ],
+        "type": "object"
+      },
+      "VisitTotals": {
+        "properties": {
+          "bot_views": {
+            "type": "integer"
+          },
+          "signed_in_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "views": {
+            "type": "integer"
+          },
+          "views_today": {
+            "type": "integer"
+          },
+          "visitor_days": {
+            "type": "integer"
+          },
+          "visitors_today": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "views",
+          "visitor_days",
+          "bot_views",
+          "signed_in_share",
+          "views_today",
+          "visitors_today"
+        ],
+        "type": "object"
+      },
+      "Visits": {
+        "properties": {
+          "active_users_30d": {
+            "type": "integer"
+          },
+          "active_users_7d": {
+            "type": "integer"
+          },
+          "by_locale": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "intake_refused": {
+            "type": "integer"
+          },
+          "intake_refused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "range": {
+            "enum": [
+              "7d",
+              "30d",
+              "90d"
+            ],
+            "type": "string"
+          },
+          "referrers": {
+            "items": {
+              "$ref": "#/$defs/ReferrerCount"
+            },
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/$defs/VisitDay"
+            },
+            "type": "array"
+          },
+          "since": {
+            "format": "date",
+            "type": "string"
+          },
+          "top_pages": {
+            "items": {
+              "$ref": "#/$defs/PageCount"
+            },
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/$defs/VisitTotals"
+          }
+        },
+        "required": [
+          "generated_at",
+          "range",
+          "since",
+          "totals",
+          "series",
+          "top_pages",
+          "referrers",
+          "by_locale",
+          "active_users_7d",
+          "active_users_30d"
+        ],
+        "type": "object"
+      },
+      "WeekStat": {
+        "properties": {
+          "minutes": {
+            "type": "integer"
+          },
+          "sessions": {
+            "type": "integer"
+          },
+          "start": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "minutes",
+          "sessions"
+        ],
+        "type": "object"
+      },
+      "WeeklySummary": {
+        "properties": {
+          "active_days": {
+            "type": "integer"
+          },
+          "as_of": {
+            "format": "date",
+            "type": "string"
+          },
+          "completed": {
+            "items": {
+              "$ref": "#/$defs/ReportLesson"
+            },
+            "type": "array"
+          },
+          "end": {
+            "format": "date",
+            "type": "string"
+          },
+          "in_progress": {
+            "items": {
+              "$ref": "#/$defs/ReportLesson"
+            },
+            "type": "array"
+          },
+          "module_time": {
+            "items": {
+              "$ref": "#/$defs/ReportModuleTime"
+            },
+            "type": "array"
+          },
+          "next_lessons": {
+            "items": {
+              "$ref": "#/$defs/ReportLesson"
+            },
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/$defs/ReportNote"
+            },
+            "type": "array"
+          },
+          "session_count": {
+            "type": "integer"
+          },
+          "start": {
+            "format": "date",
+            "type": "string"
+          },
+          "stuck": {
+            "items": {
+              "$ref": "#/$defs/ReportLesson"
+            },
+            "type": "array"
+          },
+          "total_seconds": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "as_of",
+          "total_seconds",
+          "session_count",
+          "active_days",
+          "completed",
+          "in_progress",
+          "module_time",
+          "stuck",
+          "next_lessons",
+          "notes"
+        ],
+        "type": "object"
+      },
+      "robotics_curriculum__api__schemas__QuizRun": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/$defs/QuizAnswerResult"
+            },
+            "type": "array"
+          },
+          "correct": {
+            "type": "integer"
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "new_card_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "percent": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "seconds": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "correct",
+          "total",
+          "percent",
+          "seconds",
+          "answers",
+          "new_card_ids"
+        ],
+        "type": "object"
+      },
+      "robotics_curriculum__progress__models__QuizRun": {
+        "properties": {
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correct": {
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lesson_id": {
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "total": {
+            "minimum": 0.0,
+            "type": "integer"
+          },
+          "user_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "started_at",
+          "finished_at",
+          "correct",
+          "total"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "responses": {
+    "DELETE /api/v1/admin/users/{user_id}/sessions 204": null,
+    "DELETE /api/v1/admin/users/{user_id}/tokens 200": {
+      "$ref": "#/$defs/RevokedCount"
+    },
+    "DELETE /api/v1/community/members/{member_id}/follow 204": null,
+    "DELETE /api/v1/community/posts/{post_id}/dislike 204": null,
+    "DELETE /api/v1/community/posts/{post_id}/like 204": null,
+    "DELETE /api/v1/community/posts/{post_id}/saved 204": null,
+    "DELETE /api/v1/discussion/{entry_id} 204": null,
+    "DELETE /api/v1/me 204": null,
+    "DELETE /api/v1/me/identities/{identity_id} 204": null,
+    "DELETE /api/v1/me/sessions/{session_id} 204": null,
+    "DELETE /api/v1/me/tokens/{token_id} 204": null,
+    "GET /api/v1/admin/audit 200": {
+      "$ref": "#/$defs/AuditPage"
+    },
+    "GET /api/v1/admin/monitoring/errors 200": {
+      "$ref": "#/$defs/FailedRequestPage"
+    },
+    "GET /api/v1/admin/monitoring/kpi 200": {
+      "$ref": "#/$defs/Kpis"
+    },
+    "GET /api/v1/admin/monitoring/system 200": {
+      "$ref": "#/$defs/SystemStatus"
+    },
+    "GET /api/v1/admin/monitoring/traffic 200": {
+      "$ref": "#/$defs/Traffic"
+    },
+    "GET /api/v1/admin/monitoring/visits 200": {
+      "$ref": "#/$defs/Visits"
+    },
+    "GET /api/v1/admin/overview 200": {
+      "$ref": "#/$defs/AdminOverview"
+    },
+    "GET /api/v1/admin/users 200": {
+      "$ref": "#/$defs/UserPage"
+    },
+    "GET /api/v1/admin/users/{user_id} 200": {
+      "$ref": "#/$defs/AdminUser"
+    },
+    "GET /api/v1/admin/users/{user_id}/overview 200": {
+      "$ref": "#/$defs/AdminUserOverview"
+    },
+    "GET /api/v1/auth/providers 200": {
+      "items": {
+        "$ref": "#/$defs/AuthProvider"
+      },
+      "type": "array"
+    },
+    "GET /api/v1/community/members 200": {
+      "$ref": "#/$defs/CommunityMemberPage"
+    },
+    "GET /api/v1/community/members/{member_id} 200": {
+      "$ref": "#/$defs/CommunityMember"
+    },
+    "GET /api/v1/community/posts 200": {
+      "$ref": "#/$defs/CommunityPostPage"
+    },
+    "GET /api/v1/community/posts/{post_id} 200": {
+      "$ref": "#/$defs/DiscussionEntry"
+    },
+    "GET /api/v1/community/posts/{post_id}/replies 200": {
+      "$ref": "#/$defs/DiscussionPage"
+    },
+    "GET /api/v1/content/lastmod 200": {
+      "$ref": "#/$defs/ContentDates"
+    },
+    "GET /api/v1/content/lesson-names 200": {
+      "additionalProperties": {
+        "$ref": "#/$defs/LessonName"
+      },
+      "type": "object"
+    },
+    "GET /api/v1/courses 200": {
+      "items": {
+        "$ref": "#/$defs/CourseSummary"
+      },
+      "type": "array"
+    },
+    "GET /api/v1/courses/{course_id} 200": {
+      "$ref": "#/$defs/Course"
+    },
+    "GET /api/v1/discussion/images/{image_id} 200": null,
+    "GET /api/v1/lessons/{lesson_id} 200": {
+      "$ref": "#/$defs/Lesson"
+    },
+    "GET /api/v1/lessons/{lesson_id}/comments 200": {
+      "$ref": "#/$defs/DiscussionPage"
+    },
+    "GET /api/v1/lessons/{lesson_id}/quiz 200": {
+      "$ref": "#/$defs/QuizPublic"
+    },
+    "GET /api/v1/me 200": {
+      "$ref": "#/$defs/User"
+    },
+    "GET /api/v1/me/export 200": {
+      "$ref": "#/$defs/ProgressExport"
+    },
+    "GET /api/v1/me/identities 200": {
+      "items": {
+        "$ref": "#/$defs/Identity"
+      },
+      "type": "array"
+    },
+    "GET /api/v1/me/sessions 200": {
+      "items": {
+        "$ref": "#/$defs/AuthSession"
+      },
+      "type": "array"
+    },
+    "GET /api/v1/me/tokens 200": {
+      "items": {
+        "$ref": "#/$defs/ApiToken"
+      },
+      "type": "array"
+    },
+    "GET /api/v1/modules/{module_id} 200": {
+      "$ref": "#/$defs/Module"
+    },
+    "GET /api/v1/progress/lessons 200": {
+      "items": {
+        "$ref": "#/$defs/LessonProgress"
+      },
+      "type": "array"
+    },
+    "GET /api/v1/progress/lessons/{lesson_id} 200": {
+      "$ref": "#/$defs/LessonProgress"
+    },
+    "GET /api/v1/progress/next 200": {
+      "items": {
+        "$ref": "#/$defs/NextLesson"
+      },
+      "type": "array"
+    },
+    "GET /api/v1/progress/status 200": {
+      "$ref": "#/$defs/Status"
+    },
+    "GET /api/v1/progress/study-calendar 200": {
+      "$ref": "#/$defs/StudyCalendar"
+    },
+    "GET /api/v1/reports/modules/{module_id} 200": {
+      "$ref": "#/$defs/Report"
+    },
+    "GET /api/v1/reports/weekly 200": {
+      "$ref": "#/$defs/Report"
+    },
+    "GET /api/v1/resources 200": {
+      "items": {
+        "$ref": "#/$defs/ResourceRef"
+      },
+      "type": "array"
+    },
+    "GET /api/v1/review/due 200": {
+      "items": {
+        "$ref": "#/$defs/ReviewCard"
+      },
+      "type": "array"
+    },
+    "GET /api/v1/roadmap 200": {
+      "$ref": "#/$defs/Roadmap"
+    },
+    "GET /api/v1/search 200": {
+      "items": {
+        "$ref": "#/$defs/SearchHit"
+      },
+      "type": "array"
+    },
+    "GET /healthz 200": {
+      "$ref": "#/$defs/Health"
+    },
+    "GET /readyz 200": {
+      "$ref": "#/$defs/Readiness"
+    },
+    "GET /version 200": {
+      "$ref": "#/$defs/Version"
+    },
+    "PATCH /api/v1/admin/users/{user_id} 200": {
+      "$ref": "#/$defs/AdminUser"
+    },
+    "PATCH /api/v1/me 200": {
+      "$ref": "#/$defs/User"
+    },
+    "POST /api/v1/admin/users/{user_id}/password-reset 202": {},
+    "POST /api/v1/auth/login 200": {
+      "$ref": "#/$defs/LoginResult"
+    },
+    "POST /api/v1/auth/logout 204": null,
+    "POST /api/v1/auth/password/forgot 202": {},
+    "POST /api/v1/auth/password/reset 204": null,
+    "POST /api/v1/auth/resend-verification 202": {},
+    "POST /api/v1/auth/signup 201": {
+      "$ref": "#/$defs/User"
+    },
+    "POST /api/v1/auth/verify-email 204": null,
+    "POST /api/v1/community/posts 201": {
+      "$ref": "#/$defs/DiscussionEntry"
+    },
+    "POST /api/v1/community/posts/{post_id}/replies 201": {
+      "$ref": "#/$defs/DiscussionEntry"
+    },
+    "POST /api/v1/community/posts/{post_id}/views 200": {
+      "$ref": "#/$defs/PostViewCount"
+    },
+    "POST /api/v1/lessons/{lesson_id}/comments 201": {
+      "$ref": "#/$defs/DiscussionEntry"
+    },
+    "POST /api/v1/me/tokens 201": {
+      "$ref": "#/$defs/ApiTokenCreated"
+    },
+    "POST /api/v1/progress/done 200": {
+      "$ref": "#/$defs/DoneResult"
+    },
+    "POST /api/v1/progress/log 201": {
+      "$ref": "#/$defs/StudySession"
+    },
+    "POST /api/v1/progress/start 201": {
+      "$ref": "#/$defs/StudySession"
+    },
+    "POST /api/v1/progress/stop 200": {
+      "$ref": "#/$defs/StudySession"
+    },
+    "POST /api/v1/progress/undone 200": {
+      "$ref": "#/$defs/LessonProgress"
+    },
+    "POST /api/v1/quiz/runs 201": {
+      "$ref": "#/$defs/robotics_curriculum__api__schemas__QuizRun"
+    },
+    "POST /api/v1/review/{card_id} 200": {
+      "$ref": "#/$defs/ReviewResult"
+    },
+    "POST /api/v1/telemetry/pageview 204": null,
+    "POST /api/v1/telemetry/weberror 204": null,
+    "PUT /api/v1/community/members/{member_id}/follow 204": null,
+    "PUT /api/v1/community/posts/{post_id}/dislike 204": null,
+    "PUT /api/v1/community/posts/{post_id}/like 204": null,
+    "PUT /api/v1/community/posts/{post_id}/saved 204": null,
+    "PUT /api/v1/me/password 204": null
+  }
+}

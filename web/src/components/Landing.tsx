@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 
@@ -15,6 +16,7 @@ import {
   webSiteSchema,
 } from '@/lib/structured-data'
 
+import roboticsWorkbench from '../../public/robotics-workbench.webp'
 import { ButtonLink } from './Button'
 import { Card } from './Card'
 import { Chip } from './Chip'
@@ -94,58 +96,93 @@ export async function Landing() {
         ]}
       />
 
-      <section aria-labelledby="landing-title" className="mb-10 sm:mb-14">
-        <h1
-          id="landing-title"
-          className="text-primary max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl"
-        >
-          {t('h1')}
-        </h1>
-        <p className="text-muted mt-3 max-w-2xl text-base sm:text-lg">{t('lead')}</p>
-        <p className="text-muted mt-2 max-w-2xl text-sm">{t('free')}</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <ButtonLink href="/roadmap">{t('viewRoadmap')}</ButtonLink>
-          <ButtonLink href="/signup" kind="secondary">
-            {t('signUp')}
-          </ButtonLink>
-          <ButtonLink href="/guide" kind="secondary">
-            {t('readGuide')}
-          </ButtonLink>
-          <ButtonLink href="/tutorials" kind="secondary">
-            {t('browseTutorials')}
-          </ButtonLink>
+      <section
+        aria-labelledby="landing-title"
+        className="border-border-default mb-[var(--section-space)] grid items-center gap-7 border-b pb-[var(--section-space)] lg:grid-cols-[1.12fr_1fr] lg:gap-10 xl:gap-14"
+      >
+        <div className="min-w-0">
+          <h1
+            id="landing-title"
+            className="text-primary max-w-[19ch] text-[clamp(2rem,1.5rem+2vw,3.625rem)] leading-[1.08] font-bold tracking-tight text-balance"
+          >
+            {t('h1')}
+          </h1>
+          <p className="text-muted mt-4 max-w-[58ch] text-base leading-relaxed sm:text-lg">
+            {t('lead')}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <ButtonLink href="/roadmap">{t('viewRoadmap')}</ButtonLink>
+            <ButtonLink href="/signup" kind="secondary">
+              {t('signUp')}
+            </ButtonLink>
+          </div>
+          <p className="text-muted mt-3 text-sm">{t('free')}</p>
+          <dl className="border-border-default mt-5 grid max-w-md grid-cols-3 gap-2 border-t pt-4">
+            {(
+              [
+                [t('statCourses'), courses.length],
+                [t('statModules'), moduleCount],
+                [t('statLessons'), lessonCount],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={String(label)} className="flex flex-col-reverse gap-0.5">
+                <dt className="text-muted text-xs font-medium">{label}</dt>
+                <dd className="text-primary text-xl font-semibold tabular-nums sm:text-2xl">
+                  {value.toLocaleString(locale)}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <dl className="mt-8 grid max-w-xl grid-cols-3 gap-4">
-          {[
-            [t('statCourses'), courses.length],
-            [t('statModules'), moduleCount],
-            [t('statLessons'), lessonCount],
-          ].map(([label, value]) => (
-            <div key={String(label)}>
-              <dt className="text-muted text-xs font-medium">{label}</dt>
-              <dd className="text-primary text-2xl font-bold tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Image
+          src={roboticsWorkbench}
+          alt=""
+          preload
+          sizes="(min-width: 1440px) 620px, (min-width: 1024px) 44vw, 94vw"
+          className="border-border-default aspect-[4/3] w-full rounded-[var(--radius-card)] border object-cover"
+        />
       </section>
 
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-[var(--section-space)]">
         {main ? (
           <section aria-labelledby="landing-what">
-            <h2 id="landing-what" className="text-primary text-xl font-bold">
-              {t('whatTitle')}
-            </h2>
-            <p className="text-muted mt-2 max-w-3xl text-sm">{t('whatBody')}</p>
-            <ol className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+              <div>
+                <h2
+                  id="landing-what"
+                  className="text-primary text-xl font-bold tracking-tight sm:text-2xl"
+                >
+                  {t('whatTitle')}
+                </h2>
+                <p className="text-muted mt-2 max-w-3xl text-sm leading-relaxed">{t('whatBody')}</p>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <Link
+                  href="/guide"
+                  className="text-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2"
+                >
+                  {t('readGuide')}
+                </Link>
+                <Link
+                  href="/tutorials"
+                  className="text-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2"
+                >
+                  {t('browseTutorials')}
+                </Link>
+              </div>
+            </div>
+            <ol className="border-border-default mt-4 grid border-t md:grid-cols-2 md:gap-x-8">
               {(main.stages ?? [])
                 .flatMap((stage) => stage.modules ?? [])
                 .map((module) => (
-                  <li key={module.id}>
+                  <li key={module.id} className="border-border-default border-b">
                     <Link
                       href={`/modules/${encodeURIComponent(module.id)}`}
-                      className="bg-surface border-border-default hover:border-border-accent flex h-full flex-col gap-1 rounded-[var(--radius-card)] border p-4"
+                      className="group hover:bg-surface flex h-full flex-col gap-1 px-1 py-3.5 sm:px-3"
                     >
-                      <span className="text-primary font-semibold">{module.title}</span>
+                      <span className="text-primary group-hover:text-accent font-semibold">
+                        {module.title}
+                      </span>
                       <span className="text-muted text-sm">
                         {module.outcome
                           ? t('moduleOutcome', { outcome: module.outcome })
@@ -164,10 +201,7 @@ export async function Landing() {
           </h2>
           <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
             {audiences.map(([title, body, href, link]) => (
-              <li
-                key={title}
-                className="bg-surface border-border-default flex flex-col gap-2 rounded-[var(--radius-card)] border p-4"
-              >
+              <li key={title} className="border-border-default flex flex-col gap-2 border-t pt-4">
                 <h3 className="text-primary font-semibold">{title}</h3>
                 <p className="text-muted flex-1 text-sm">{body}</p>
                 <Link
@@ -188,10 +222,7 @@ export async function Landing() {
           </h2>
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {how.map(([title, body]) => (
-              <li
-                key={title}
-                className="bg-surface border-border-default rounded-[var(--radius-card)] border p-4"
-              >
+              <li key={title} className="border-border-default border-t pt-4">
                 <h3 className="text-primary font-semibold">{title}</h3>
                 <p className="text-muted mt-1 text-sm">{body}</p>
               </li>

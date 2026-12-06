@@ -82,7 +82,7 @@ export function DataTable<Row>({
                 scope="col"
                 className={cx(
                   'text-muted text-xs font-semibold',
-                  compact ? 'px-3 py-2' : 'px-4 py-2.5 tracking-wide uppercase',
+                  compact ? 'px-3 py-2' : 'px-4 py-2.5',
                   column.align === 'numeric' ? 'text-right tabular-nums' : 'text-left',
                   column.hideOnMobile && 'hidden sm:table-cell',
                   column.className,
@@ -99,7 +99,7 @@ export function DataTable<Row>({
               key={rowKey(row, index)}
               role="row"
               className={cx(
-                'border-border-default flex flex-col border-b last:border-b-0 md:table-row md:p-0',
+                'border-border-default md:hover:bg-subtle flex flex-col border-b last:border-b-0 md:table-row md:p-0',
                 compact ? 'gap-1.5 px-3 py-2.5' : 'gap-2 px-4 py-3',
               )}
             >

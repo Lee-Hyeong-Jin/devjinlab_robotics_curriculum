@@ -24,6 +24,7 @@ from robotics_curriculum.api.schemas import (
     CourseSummary,
     GoalPath,
     Lesson,
+    LessonName,
     LessonProblem,
     LessonReview,
     LessonSummary,
@@ -91,6 +92,18 @@ def get_course(course_id: str, index: Index) -> Course:
         stages=stages,
         goals=[GoalPath.of(course, goal, lang) for goal in course.goals],
     )
+
+
+@router.get("/content/lesson-names", response_model=dict[str, LessonName])
+def get_lesson_names(index: Index) -> dict[str, LessonName]:
+    """Localized lesson titles and links for screens that only receive lesson IDs."""
+    lang = lang_var.get()
+    return {
+        lesson.id: LessonName(title=lesson.localized(lang).title, module_id=module.id)
+        for course in index.courses
+        for module in course.modules
+        for lesson in module.lessons
+    }
 
 
 @router.get("/content/lastmod", response_model=ContentDates)

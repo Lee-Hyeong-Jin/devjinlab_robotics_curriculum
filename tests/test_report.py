@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from typer.testing import CliRunner
@@ -105,8 +106,11 @@ def test_format_duration() -> None:
     assert [format_duration(s) for s in (0, 2700, 12000)] == ["0m", "45m", "3h 20m"]
 
 
-def test_weekly_report_numbers(seeded: ProgressService) -> None:
+def test_weekly_report_numbers(seeded: ProgressService, monkeypatch: pytest.MonkeyPatch) -> None:
+    load_reviews = Mock(wraps=seeded.store.list_reviews)
+    monkeypatch.setattr(seeded.store, "list_reviews", load_reviews)
     report = build_weekly_report(seeded, W46, today=TODAY, tz=UTC)
+    load_reviews.assert_called_once_with(seeded.user_id)
     assert report.as_of == TODAY
     assert report.total_seconds == (60 + 45 + 90 + 30) * 60
     assert (report.session_count, report.active_days) == (4, 3)

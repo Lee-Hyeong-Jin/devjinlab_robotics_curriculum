@@ -8,6 +8,7 @@ import time
 import uuid
 from urllib.parse import parse_qsl
 
+from fastapi import HTTPException
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -16,6 +17,8 @@ from robotics_curriculum.api.problems import problem_response
 from robotics_curriculum.i18n import SERVICE_DEFAULT_LANG, Lang, resolve_lang
 
 REQUEST_ID_HEADER = "X-Request-ID"
+# Three 2 MiB attachments use up to 8 MiB after base64; leave room for JSON and text.
+API_BODY_LIMIT = 9 * 1024 * 1024
 _VALID_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 logger = logging.getLogger(LOGGER_NAME)
@@ -79,8 +82,19 @@ class RequestContextMiddleware:
                 MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
             await send(message)
 
+        body_size = 0
+
+        async def receive_bounded() -> Message:
+            nonlocal body_size
+            message = await receive()
+            if message["type"] == "http.request":
+                body_size += len(message.get("body", b""))
+                if body_size > API_BODY_LIMIT:
+                    raise HTTPException(413, "request body too large")
+            return message
+
         try:
-            await self.app(scope, receive, send_with_id)
+            await self.app(scope, receive_bounded, send_with_id)
         except Exception:
             logger.exception("unhandled error")
             if started:
@@ -113,6 +127,11 @@ _NO_STORE_PREFIXES = (
     "/api/v1/auth",
     "/api/v1/me",
     "/api/v1/admin",
+    "/api/v1/progress",
+    "/api/v1/quiz",
+    "/api/v1/review",
+    "/api/v1/reports",
+    "/api/v1/roadmap",
     "/api/v1/community/",
     "/api/v1/discussion/",
 )
@@ -148,8 +167,13 @@ class SecurityHeadersMiddleware:
                     headers.setdefault(
                         "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
                     )
-                if path.startswith(_NO_STORE_PREFIXES) or (
-                    path.startswith("/api/v1/lessons/") and path.rstrip("/").endswith("/comments")
+                if (
+                    path.rstrip("/") == "/metrics"
+                    or path.startswith(_NO_STORE_PREFIXES)
+                    or (
+                        path.startswith("/api/v1/lessons/")
+                        and path.rstrip("/").endswith("/comments")
+                    )
                 ):
                     headers["Cache-Control"] = "no-store"
             await send(message)

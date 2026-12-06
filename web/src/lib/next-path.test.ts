@@ -44,5 +44,6 @@ describe('safeNext', () => {
     expect(safeNext(undefined)).toBe('/')
     expect(safeNext(null)).toBe('/')
     expect(safeNext('')).toBe('/')
+    expect(safeNext(['/reports', '/roadmap'])).toBe('/')
   })
 })

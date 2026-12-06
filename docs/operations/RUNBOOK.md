@@ -65,12 +65,13 @@ docker compose run --rm cli validate   # 콘텐츠 검증 같은 일회성 작�
 | 요청 처리 준비 | `curl -fsS localhost:8000/readyz` | `{"status":"ready", ...}`, DB·콘텐츠 색인 각각 `ok: true` |
 | 버전 | `curl -fsS localhost:8000/version` | 배포한 버전 |
 | 메트릭 | `curl -fsS localhost:8000/metrics` | Prometheus 텍스트. `RC_API_METRICS=0` 이면 404 |
+| DB | `docker compose exec db pg_isready -U rc -d rc` | `accepting connections` |
 
 `/metrics` 는 기본적으로 인증이 없다(내부망 전용). 셋 중 하나로 보호한다: ① 리버스 프록시에서
 `/metrics` 를 외부에 노출하지 않는다(권장, compose 는 8000 을 `127.0.0.1` 에만 공개), ②
 `RC_API_METRICS_TOKEN` 을 설정해 `Authorization: Bearer <토큰>` 을 요구한다(Prometheus
-`authorization` 설정과 맞춘다), ③ `RC_API_METRICS=0` 으로 끈다.
-| DB | `docker compose exec db pg_isready -U rc -d rc` | `accepting connections` |
+`authorization` 설정과 맞춘다), ③ `RC_API_METRICS=0` 으로 끈다. Compose는 두 값을 API 컨테이너에 전달한다.
+이 설정은 Prometheus 엔드포인트에 적용되며, 관리자 모니터링 수집은 `RC_OPS_METRICS`로 제어한다.
 
 `/readyz` 가 503 이면 본문의 `checks` 를 본다: `database` 실패는 DB 가 내려갔거나
 `RC_DATABASE_URL` 이 틀린 것, `content` 실패는 `curriculum/` 로드 실패다(`rc validate` 로 확인).
@@ -197,6 +198,29 @@ curl -fsS localhost:8000/version                     # 4. 확인
 
 비밀은 환경 변수 또는 Docker secret 으로 주입하고 저장소에 커밋하지 않는다. `.env` 는 읽지도
 커밋하지도 않는다(`.env.example` 만 둔다).
+
+### 감사 로그 원본 익명화
+
+조회와 CSV는 설정한 기간이 지난 행위자 정보를 숨긴다. 원본의 행위자 ID와 IP도
+지워야 하는 환경에서는 실행 전에 기존 일정과 보존 정책을 확인한다. 다음 명령은
+API 컨테이너의 DB와 `RC_AUTH_AUDIT_RETENTION_DAYS` 설정을 사용한다.
+
+```bash
+docker compose exec -T api rc api anonymize-audit
+docker compose exec -T api rc api anonymize-audit --apply
+```
+
+첫 명령은 대상 수를 출력한다. 적용 시 기준 시각보다 오래된 행의 행위자 ID와 IP만
+지운다. 작업 시간·유형·대상 및 감사 행은 유지한다. 이미 처리된 행은 재실행해도
+변경되지 않는다. 원본 식별자는 코드 롤백으로 되돌릴 수 없으므로 백업 보존 정책도
+함께 확인한다.
+
+정책에 따라 실행이 승인됐다면 기존 호스트 cron 또는 systemd 타이머에 등록하고
+실패 종료를 모니터링한다. 다음은 매일 03:00에 실행하는 cron 예시다.
+
+```cron
+0 3 * * * cd /srv/robotics-curriculum && docker compose exec -T api rc api anonymize-audit --apply >> /var/log/rc-audit-retention.log 2>&1
+```
 
 ### 시간대 (`RC_TIMEZONE`)
 

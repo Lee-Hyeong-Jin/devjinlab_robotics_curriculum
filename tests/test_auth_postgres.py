@@ -17,7 +17,9 @@ from threading import Barrier
 
 import pytest
 from fastapi.testclient import TestClient
+from typer.testing import CliRunner
 
+from robotics_curriculum.api import cli as api_cli
 from robotics_curriculum.api.app import create_app
 from robotics_curriculum.api.deps import open_progress_store
 from robotics_curriculum.api.settings import Settings
@@ -31,6 +33,7 @@ from robotics_curriculum.auth.service import (
     Principal,
 )
 from robotics_curriculum.auth.store import SqlAuthStore
+from robotics_curriculum.cli import app as cli_app
 from robotics_curriculum.progress import postgres as pg
 from test_auth import CURRICULUM, PASSWORD, VECTORS, signup
 
@@ -283,3 +286,46 @@ def test_postgres_account_deletion_rolls_back_learning_and_monitoring(
         finally:
             progress.close()
             auth.store.close()
+
+
+def test_audit_anonymization_command(
+    auth_store: SqlAuthStore, clean_postgres_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RC_AUTH_MODE", "server")
+    monkeypatch.setenv("RC_DATABASE_URL", clean_postgres_url)
+    monkeypatch.setenv("RC_AUTH_AUDIT_RETENTION_DAYS", "30")
+    monkeypatch.setattr(api_cli, "_now", lambda: T0)
+    cutoff = T0 - timedelta(days=30)
+    for action, at in (
+        ("test.old", cutoff - timedelta(seconds=1)),
+        ("test.boundary", cutoff),
+        ("test.new", cutoff + timedelta(seconds=1)),
+    ):
+        auth_store.audit(
+            action, at, actor_user_id=1, actor_ip="192.0.2.1", target_type="user", target_id="2"
+        )
+
+    runner = CliRunner()
+    command = ["api", "anonymize-audit"]
+    preview = runner.invoke(cli_app, command)
+    assert preview.exit_code == 0, preview.output
+    assert "eligible (no changes): 1" in preview.output
+    assert all(row.actor_ip for row in auth_store.list_audit(5))
+
+    monkeypatch.setenv("RC_AUTH_AUDIT_RETENTION_DAYS", "0")
+    refused = runner.invoke(cli_app, [*command, "--apply"])
+    assert refused.exit_code == 1
+    assert all(row.actor_ip for row in auth_store.list_audit(5))
+    monkeypatch.setenv("RC_AUTH_AUDIT_RETENTION_DAYS", "30")
+
+    applied = runner.invoke(cli_app, [*command, "--apply"])
+    assert applied.exit_code == 0, applied.output
+    assert "anonymized: 1" in applied.output
+    rows = {row.action: row for row in auth_store.list_audit(5)}
+    assert rows["test.old"].actor_user_id is None
+    assert rows["test.old"].actor_ip is None
+    assert rows["test.old"].target_id == "2"
+    assert rows["test.boundary"].actor_ip == rows["test.new"].actor_ip == "192.0.2.1"
+    repeated = runner.invoke(cli_app, [*command, "--apply"])
+    assert repeated.exit_code == 0, repeated.output
+    assert "anonymized: 0" in repeated.output

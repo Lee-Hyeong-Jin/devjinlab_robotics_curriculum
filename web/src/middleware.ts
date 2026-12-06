@@ -1,7 +1,14 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 
-import { LOCALE_COOKIE, LOCALE_PARAM, isLocale, withoutDefaultLocalePin } from '@/i18n/locales'
-import { CURRENT_PATH_HEADER } from '@/lib/api/client'
+import {
+  LOCALE_COOKIE,
+  LOCALE_PARAM,
+  isLocale,
+  resolveLocale,
+  withoutDefaultLocalePin,
+} from '@/i18n/locales'
+import { forbiddenDocument } from '@/lib/forbidden-document'
+import { CURRENT_PATH_HEADER } from '@/lib/request-context'
 import {
   adminForbidden,
   contentTarget,
@@ -118,8 +125,15 @@ async function respond(request: NextRequest, headers: Headers): Promise<NextResp
     isDocumentRequest(request.method, request.headers) &&
     (await adminForbidden(request.nextUrl.pathname, request.headers.get('cookie')))
   ) {
-    // The same page, which renders the "no permission" screen, under the status that says so.
-    return NextResponse.rewrite(request.nextUrl, { request: { headers }, status: 403 })
+    const locale = resolveLocale(
+      request.cookies.get(LOCALE_COOKIE)?.value,
+      request.nextUrl.searchParams.get(LOCALE_PARAM),
+    )
+    // Return the HTTP status directly. A page rewrite can discard it once streaming starts.
+    return new NextResponse(request.method === 'HEAD' ? null : forbiddenDocument(locale), {
+      status: 403,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+    })
   }
   return NextResponse.next({ request: { headers } })
 }

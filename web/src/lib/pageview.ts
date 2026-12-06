@@ -1,6 +1,6 @@
 import { LOCALE_COOKIE, LOCALE_PARAM, resolveLocale } from '@/i18n/locales'
 
-import { SESSION_COOKIE_NAME } from './api/client'
+import { SESSION_COOKIE_NAME } from './request-context'
 import { apiBaseUrl } from './api/config'
 
 /**

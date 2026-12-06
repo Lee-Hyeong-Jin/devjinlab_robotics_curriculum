@@ -20,7 +20,7 @@ type RenderError = Error & { digest?: string }
  * the real error in the web server's log, so it is shown to the reader as a reference to quote
  * and logged in one line.
  */
-export default function Error({ error, reset }: { error: RenderError; reset: () => void }) {
+export default function Error({ error }: { error: RenderError; reset: () => void }) {
   const t = useTranslations('error')
   const digest = error.digest
   const unreachable = digest === API_UNREACHABLE_DIGEST || error.message.includes('API unreachable')
@@ -35,6 +35,7 @@ export default function Error({ error, reset }: { error: RenderError; reset: () 
 
   return (
     <EmptyState
+      pageHeading
       title={t('title')}
       body={
         <>
@@ -46,7 +47,7 @@ export default function Error({ error, reset }: { error: RenderError; reset: () 
           ) : null}
         </>
       }
-      action={<Button onClick={reset}>{t('retry')}</Button>}
+      action={<Button onClick={() => window.location.reload()}>{t('retry')}</Button>}
     />
   )
 }

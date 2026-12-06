@@ -129,7 +129,7 @@ function CommunityPostPreview({ entry }: { entry: DiscussionEntry }) {
   const summary = discussionSummary(entry.body)
   return (
     <Link href={`/community/${entry.id}`} className="group flex min-w-0 flex-col gap-1.5">
-      <h3 className="text-accent line-clamp-2 font-semibold group-hover:underline">
+      <h3 className="text-primary group-hover:text-accent line-clamp-2 text-base font-semibold tracking-tight group-hover:underline">
         {entry.title}
       </h3>
       {summary ? <p className="text-muted line-clamp-2 text-sm">{summary}</p> : null}

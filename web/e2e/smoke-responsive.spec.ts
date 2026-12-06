@@ -133,3 +133,21 @@ test('the resources table keeps its table semantics in the stacked phone layout'
   expect(await table.getByRole('columnheader').count()).toBeGreaterThan(1)
   await expect(table.getByRole('row').nth(1).getByRole('cell').first()).toBeVisible()
 })
+
+test('the desktop resources table has adequately sized link targets', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/resources')
+  await expect(page.getByRole('table')).toBeVisible()
+  const result = await new AxeBuilder({ page }).withRules(['target-size']).analyze()
+  expect(result.violations).toEqual([])
+})
+
+test('phone readers can jump directly from the lesson title to the study tools', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openFirstLesson(page)
+  await page.locator('main a[href$="#lesson-tools"]').click()
+  await expect(page).toHaveURL(/#lesson-tools$/)
+  await expect(page.locator('#lesson-tools').getByRole('heading').first()).toBeInViewport()
+})

@@ -21,7 +21,9 @@ export function PageHeader({
   compact = false,
 }: PageHeaderProps) {
   return (
-    <div className={cx('flex flex-col', compact ? 'mb-4 gap-1' : 'mb-6 gap-2')}>
+    <header
+      className={cx('flex min-w-0 flex-col', compact ? 'mb-4 gap-1.5' : 'mb-6 gap-2.5 sm:mb-7')}
+    >
       {eyebrow ? <div className="text-muted text-sm">{eyebrow}</div> : null}
       <div
         className={cx(
@@ -29,12 +31,28 @@ export function PageHeader({
           compact ? 'items-center gap-2' : 'items-start gap-4',
         )}
       >
-        <h1 className="text-primary min-w-0 text-xl font-bold tracking-tight wrap-anywhere sm:text-2xl">
+        <h1
+          className={cx(
+            'page-title text-primary min-w-0 wrap-anywhere',
+            compact && 'page-title-compact',
+          )}
+        >
           {title}
         </h1>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>
+        ) : null}
       </div>
-      {subtitle ? <p className="text-muted max-w-2xl text-sm">{subtitle}</p> : null}
-    </div>
+      {subtitle ? (
+        <p
+          className={cx(
+            'text-muted max-w-[var(--reading-measure)] leading-relaxed',
+            compact ? 'text-sm' : 'text-sm sm:text-base',
+          )}
+        >
+          {subtitle}
+        </p>
+      ) : null}
+    </header>
   )
 }

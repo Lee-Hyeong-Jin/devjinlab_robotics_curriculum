@@ -21,6 +21,7 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import secrets
 import time
 from collections.abc import Callable, Mapping
@@ -128,6 +129,7 @@ class Flow:
     verifier: str = field(repr=False)
     return_to: str
     issued_at: int
+    session_id: int | None
 
 
 def _b64(data: bytes) -> str:
@@ -150,6 +152,8 @@ def _flow_dict(flow: Flow) -> dict[str, Any]:
 
 def open_flow(sealed: str, key: bytes, *, now: float | None = None) -> Flow | None:
     """The flow if the MAC is valid and it is younger than :data:`FLOW_TTL_SECONDS`."""
+    if not sealed.isascii():
+        return None
     body, _, mac = sealed.partition(".")
     expected = _b64(hmac.new(key, body.encode("ascii"), hashlib.sha256).digest())
     if not mac or not hmac.compare_digest(mac, expected):
@@ -353,8 +357,15 @@ class OidcClient:
         now = self.clock().timestamp()
         try:
             exp, iat = float(claims["exp"]), float(claims["iat"])
-        except (TypeError, ValueError):
-            raise OidcError("invalid id_token: exp/iat are not numbers") from None
+            nbf = float(claims["nbf"]) if "nbf" in claims else None
+        except (TypeError, ValueError, OverflowError):
+            raise OidcError("invalid id_token: invalid timestamp") from None
+        if not (math.isfinite(exp) and math.isfinite(iat)) or (
+            nbf is not None and not math.isfinite(nbf)
+        ):
+            raise OidcError("invalid id_token: invalid timestamp")
+        if nbf is not None and nbf > now + leeway:
+            raise OidcError("invalid id_token: not yet valid")
         if exp < now - leeway:
             raise OidcError("invalid id_token: expired")
         if iat > now + leeway:

@@ -17,11 +17,11 @@ export async function SiteFooter() {
   const repository = repositoryUrl()
   const community = communityUrl()
   return (
-    <footer className="border-border-default mt-12 border-t">
-      <div className="mx-auto flex max-w-[var(--content-max)] flex-col gap-3 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p className="text-muted">{t('tagline')}</p>
+    <footer className="border-border-default bg-surface border-t">
+      <div className="site-frame grid gap-x-8 gap-y-2 py-6 text-sm lg:grid-cols-[minmax(14rem,1fr)_auto] lg:items-center">
+        <p className="text-primary font-medium">{t('tagline')}</p>
         <nav aria-label={t('label')}>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {(
               [
                 ['/roadmap', t('roadmap')],
@@ -59,7 +59,7 @@ export async function SiteFooter() {
               ))}
           </ul>
         </nav>
-        <p className="text-muted text-xs">{t('license')}</p>
+        <p className="text-muted text-xs lg:col-span-2">{t('license')}</p>
       </div>
     </footer>
   )
