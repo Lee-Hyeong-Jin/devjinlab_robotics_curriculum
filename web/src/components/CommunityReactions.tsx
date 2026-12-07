@@ -61,8 +61,8 @@ export function CommunityReactions({
         const classes = cx(
           'inline-flex min-h-11 min-w-12 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-medium tabular-nums transition-colors disabled:opacity-50',
           active
-            ? 'border-border-accent bg-accent-light text-accent'
-            : 'border-border-default text-muted hover:bg-subtle hover:text-primary',
+            ? 'border-border-accent bg-ui-accent text-ui-accent-foreground'
+            : 'border-ui-border text-ui-muted-foreground hover:bg-ui-secondary hover:text-ui-foreground',
         )
         const content = (
           <>
@@ -97,7 +97,7 @@ export function CommunityReactions({
         )
       })}
       {state.error ? (
-        <p role="alert" className="text-danger basis-full text-xs">
+        <p role="alert" className="text-ui-destructive basis-full text-xs">
           {state.error}
         </p>
       ) : null}

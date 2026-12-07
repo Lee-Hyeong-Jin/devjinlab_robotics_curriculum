@@ -31,11 +31,13 @@ export function LessonRow({
     <>
       <StatusDot state={state} label={stateLabel} labelHidden />
       <span className="min-w-0 flex-1">
-        <span className="text-primary block truncate text-sm font-medium">{title}</span>
-        <span className="text-muted block font-mono text-xs">{lessonId}</span>
+        <span className="text-ui-foreground block truncate text-sm font-medium">{title}</span>
+        <span className="text-ui-muted-foreground block font-mono text-xs">{lessonId}</span>
       </span>
-      <span className="text-muted shrink-0 text-xs">{stateLabel}</span>
-      {meta ? <span className="text-muted hidden shrink-0 text-xs sm:inline">{meta}</span> : null}
+      <span className="text-ui-muted-foreground shrink-0 text-xs">{stateLabel}</span>
+      {meta ? (
+        <span className="text-ui-muted-foreground hidden shrink-0 text-xs sm:inline">{meta}</span>
+      ) : null}
     </>
   )
   // Every lesson is reachable: nothing is gated on finishing something else (ADR 0015).
@@ -47,8 +49,8 @@ export function LessonRow({
         aria-current={current ? 'page' : undefined}
         className={cx(
           base,
-          'hover:bg-subtle w-full transition-colors',
-          current && 'bg-accent-light',
+          'hover:bg-ui-secondary w-full transition-colors',
+          current && 'bg-ui-accent',
         )}
       >
         {inner}

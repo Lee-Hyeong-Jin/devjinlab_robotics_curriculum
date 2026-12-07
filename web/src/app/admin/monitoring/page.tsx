@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { AdminPagination } from '@/components/AdminPagination'
 import { getLocale, getTranslations } from 'next-intl/server'
 
 import { Chip } from '@/components/Chip'
@@ -127,7 +128,7 @@ function RangeLinks({
 }) {
   return (
     <nav aria-label={label}>
-      <ul className="bg-subtle inline-flex gap-0.5 rounded-lg p-0.5">
+      <ul className="bg-ui-secondary inline-flex gap-0.5 rounded-lg p-0.5">
         {options.map((option) => (
           <li key={option.value}>
             <Link
@@ -136,8 +137,8 @@ function RangeLinks({
               className={cx(
                 'inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap',
                 option.value === current
-                  ? 'bg-surface text-primary'
-                  : 'text-muted hover:text-primary',
+                  ? 'bg-ui-card text-ui-foreground'
+                  : 'text-ui-muted-foreground hover:text-ui-foreground',
               )}
             >
               {option.label}
@@ -205,7 +206,7 @@ export default async function MonitoringPage({ searchParams }: Props) {
   }
 
   const sectionUnavailable = (
-    <p className="text-muted text-sm" role="status">
+    <p className="text-ui-muted-foreground text-sm" role="status">
       {t('sectionUnavailable')}
     </p>
   )
@@ -263,7 +264,9 @@ export default async function MonitoringPage({ searchParams }: Props) {
             align: 'numeric' as const,
             header: t('colErrors'),
             cell: (row: RouteStats) => (
-              <span className={row.server_errors > 0 ? 'text-danger font-semibold' : undefined}>
+              <span
+                className={row.server_errors > 0 ? 'text-ui-destructive font-semibold' : undefined}
+              >
                 {count(row.server_errors)}
               </span>
             ),
@@ -325,7 +328,9 @@ export default async function MonitoringPage({ searchParams }: Props) {
         row.error_type ? (
           <span className="text-sm">
             <span className="font-semibold">{row.error_type}</span>
-            {row.error_message ? <span className="text-muted">: {row.error_message}</span> : null}
+            {row.error_message ? (
+              <span className="text-ui-muted-foreground">: {row.error_message}</span>
+            ) : null}
           </span>
         ) : (
           '—'
@@ -341,7 +346,9 @@ export default async function MonitoringPage({ searchParams }: Props) {
     {
       key: 'request',
       header: t('colRequestId'),
-      cell: (row) => <code className="text-muted font-mono text-xs">{row.request_id ?? '—'}</code>,
+      cell: (row) => (
+        <code className="text-ui-muted-foreground font-mono text-xs">{row.request_id ?? '—'}</code>
+      ),
     },
     {
       key: 'user',
@@ -352,7 +359,7 @@ export default async function MonitoringPage({ searchParams }: Props) {
         ) : (
           <Link
             href={`/admin/users/${row.user_id}`}
-            className="text-accent underline underline-offset-2"
+            className="text-ui-accent-foreground underline underline-offset-2"
           >
             #{row.user_id}
           </Link>
@@ -384,15 +391,12 @@ export default async function MonitoringPage({ searchParams }: Props) {
 
       <SectionLinks label={t('sections')} sections={sections} />
 
-      <section
-        aria-labelledby="alerts-heading"
-        className="border-border-default mb-5 border-b pb-4"
-      >
+      <section aria-labelledby="alerts-heading" className="border-ui-border mb-5 border-b pb-4">
         <h2 id="alerts-heading" className={styles.sectionHeading}>
           {t('alertsTitle')}
         </h2>
         {alerts.length === 0 ? (
-          <p className="text-muted text-sm">
+          <p className="text-ui-muted-foreground text-sm">
             {system && traffic ? t('alertsNone') : t('sectionUnavailable')}
           </p>
         ) : (
@@ -403,7 +407,9 @@ export default async function MonitoringPage({ searchParams }: Props) {
                 className="flex flex-wrap items-center gap-2 text-sm"
               >
                 <Chip tone="warning">{levelLabel(alert.level)}</Chip>
-                <span className={alert.level === 'critical' ? 'text-danger font-semibold' : ''}>
+                <span
+                  className={alert.level === 'critical' ? 'text-ui-destructive font-semibold' : ''}
+                >
                   {alertText(alert, t, locale)}
                 </span>
               </li>
@@ -416,14 +422,14 @@ export default async function MonitoringPage({ searchParams }: Props) {
       {/* -- system ----------------------------------------------------------------------- */}
       <section
         aria-labelledby="system"
-        className="border-border-default mb-6 scroll-mt-24 border-b pb-6"
+        className="border-ui-border mb-6 scroll-mt-24 border-b pb-6"
       >
         <h2 id="system" className={styles.sectionHeading}>
           {t('systemTitle')}
         </h2>
         {system ? (
           <>
-            <p className="text-muted mb-3 max-w-3xl text-sm">{t('systemHint')}</p>
+            <p className="text-ui-muted-foreground mb-3 max-w-3xl text-sm">{t('systemHint')}</p>
             <div className={styles.metrics}>
               {cpu ? (
                 <Meter
@@ -488,11 +494,11 @@ export default async function MonitoringPage({ searchParams }: Props) {
                   hint={t('temperatureHottest', { sensor: hot.sensor })}
                 />
               ) : (
-                <div className="bg-surface flex min-w-0 flex-col gap-1.5 px-4 py-3">
-                  <span className="text-muted text-xs font-medium tracking-wide uppercase">
+                <div className="bg-ui-card flex min-w-0 flex-col gap-1.5 px-4 py-3">
+                  <span className="text-ui-muted-foreground text-xs font-medium tracking-wide uppercase">
                     {t('temperature')}
                   </span>
-                  <span className="text-muted text-sm">{t('temperatureNone')}</span>
+                  <span className="text-ui-muted-foreground text-sm">{t('temperatureNone')}</span>
                 </div>
               )}
               {memory ? (
@@ -581,7 +587,7 @@ export default async function MonitoringPage({ searchParams }: Props) {
 
             {system.temperatures.length > 1 ? (
               <details className="mt-4">
-                <summary className="text-accent inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline underline-offset-2">
+                <summary className="text-ui-accent-foreground inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline underline-offset-2">
                   {t('sensorsAll', { count: system.temperatures.length })}
                 </summary>
                 <div className="mt-2">
@@ -621,7 +627,7 @@ export default async function MonitoringPage({ searchParams }: Props) {
       {/* -- traffic ---------------------------------------------------------------------- */}
       <section
         aria-labelledby="traffic"
-        className="border-border-default mb-6 scroll-mt-24 border-b pb-6"
+        className="border-ui-border mb-6 scroll-mt-24 border-b pb-6"
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 id="traffic" className={styles.sectionHeading}>
@@ -703,7 +709,9 @@ export default async function MonitoringPage({ searchParams }: Props) {
             </div>
 
             <div className={`mt-4 ${styles.panel} ${styles.inset}`}>
-              <h3 className="text-primary mb-3 text-sm font-semibold">{t('chartRequests')}</h3>
+              <h3 className="text-ui-foreground mb-3 text-sm font-semibold">
+                {t('chartRequests')}
+              </h3>
               <BarChart
                 label={t('chartRequests')}
                 bars={traffic.series.map((bucket) => ({
@@ -739,8 +747,8 @@ export default async function MonitoringPage({ searchParams }: Props) {
                     rowKey={(row) => `${row.method} ${row.route}`}
                     empty={
                       <div className={`${styles.panel} ${styles.inset}`}>
-                        <h3 className="text-primary text-sm font-semibold">{title}</h3>
-                        <p className="text-muted mt-1 text-sm">{t('routesNone')}</p>
+                        <h3 className="text-ui-foreground text-sm font-semibold">{title}</h3>
+                        <p className="text-ui-muted-foreground mt-1 text-sm">{t('routesNone')}</p>
                       </div>
                     }
                   />
@@ -768,26 +776,28 @@ export default async function MonitoringPage({ searchParams }: Props) {
       {/* -- failed requests -------------------------------------------------------------- */}
       <section
         aria-labelledby="errors"
-        className="border-border-default mb-6 scroll-mt-24 border-b pb-6"
+        className="border-ui-border mb-6 scroll-mt-24 border-b pb-6"
       >
         <h2 id="errors" className={styles.sectionHeading}>
           {t('errorsTitle')}
         </h2>
         {invalidCursor ? (
-          <p role="alert" className="text-warning text-sm">
+          <p role="alert" className="text-ui-warning-foreground text-sm">
             {t('invalidErrorCursor')}{' '}
             <Link
               href={`${withQuery('/admin/monitoring', query)}#errors`}
-              className="text-accent underline underline-offset-2"
+              className="text-ui-accent-foreground underline underline-offset-2"
             >
               {t('resetErrorCursor')}
             </Link>
           </p>
         ) : errors ? (
           <>
-            <p className="text-muted mb-1 max-w-3xl text-sm">{t('errorsHint')}</p>
-            <p className="text-muted mb-1 max-w-3xl text-sm">{t('failuresWebHint')}</p>
-            <p className="text-primary mb-3 text-sm font-medium" role="status">
+            <p className="text-ui-muted-foreground mb-1 max-w-3xl text-sm">{t('errorsHint')}</p>
+            <p className="text-ui-muted-foreground mb-1 max-w-3xl text-sm">
+              {t('failuresWebHint')}
+            </p>
+            <p className="text-ui-foreground mb-3 text-sm font-medium" role="status">
               {t('errorsCount24h', { count: errors.total_24h })}
             </p>
             <DataTable
@@ -798,19 +808,16 @@ export default async function MonitoringPage({ searchParams }: Props) {
               rowKey={(row) => String(row.id)}
               empty={
                 <div className={`${styles.panel} ${styles.inset}`}>
-                  <p className="text-muted text-sm">{t('errorsNone')}</p>
+                  <p className="text-ui-muted-foreground text-sm">{t('errorsNone')}</p>
                 </div>
               }
             />
             {errors.next_cursor ? (
-              <p className="mt-4">
-                <Link
-                  href={`${withQuery('/admin/monitoring', { ...query, cursor: errors.next_cursor })}#errors`}
-                  className="text-accent text-sm underline underline-offset-2"
-                >
-                  {t('more')}
-                </Link>
-              </p>
+              <AdminPagination
+                href={`${withQuery('/admin/monitoring', { ...query, cursor: errors.next_cursor })}#errors`}
+                label={t('more')}
+                navigationLabel={t('paginationLabel')}
+              />
             ) : null}
           </>
         ) : (
@@ -819,10 +826,7 @@ export default async function MonitoringPage({ searchParams }: Props) {
       </section>
 
       {/* -- KPIs ------------------------------------------------------------------------- */}
-      <section
-        aria-labelledby="kpi"
-        className="border-border-default mb-6 scroll-mt-24 border-b pb-6"
-      >
+      <section aria-labelledby="kpi" className="border-ui-border mb-6 scroll-mt-24 border-b pb-6">
         <h2 id="kpi" className={styles.sectionHeading}>
           {t('kpiTitle')}
         </h2>

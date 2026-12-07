@@ -1,5 +1,7 @@
 'use client'
 
+import { Textarea } from '@/components/ui/textarea'
+
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -120,10 +122,10 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
   return (
     <form
       action={submit}
-      className="border-border-default bg-surface focus-within:border-accent min-w-0 overflow-hidden rounded-2xl border"
+      className="border-ui-border bg-ui-card focus-within:border-accent rounded-ui-panel min-w-0 overflow-hidden border"
     >
       {post ? (
-        <div className="border-border-default border-b px-4 pt-3 sm:px-6">
+        <div className="border-ui-border border-b px-4 pt-3 sm:px-6">
           <input
             name="title"
             aria-label={t('postTitle')}
@@ -133,13 +135,13 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
             maxLength={120}
             readOnly={pending}
             required
-            className="text-primary placeholder:text-muted min-h-12 w-full bg-transparent px-1 py-2 text-xl font-semibold sm:text-2xl"
+            className="text-ui-foreground placeholder:text-ui-muted-foreground min-h-12 w-full bg-transparent px-1 py-2 text-xl font-semibold sm:text-2xl"
           />
           <div className="flex gap-4">
             <button
               type="button"
               aria-pressed={!isPreview}
-              className="text-muted hover:text-primary aria-pressed:border-accent aria-pressed:text-primary min-h-11 border-b-2 border-transparent px-1 text-sm font-medium"
+              className="text-ui-muted-foreground hover:text-ui-foreground aria-pressed:border-accent aria-pressed:text-ui-foreground min-h-11 border-b-2 border-transparent px-1 text-sm font-medium"
               onClick={() => setPreview(null)}
               disabled={previewPending}
             >
@@ -148,7 +150,7 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
             <button
               type="button"
               aria-pressed={isPreview}
-              className="text-muted hover:text-primary aria-pressed:border-accent aria-pressed:text-primary min-h-11 border-b-2 border-transparent px-1 text-sm font-medium disabled:opacity-60"
+              className="text-ui-muted-foreground hover:text-ui-foreground aria-pressed:border-accent aria-pressed:text-ui-foreground min-h-11 border-b-2 border-transparent px-1 text-sm font-medium disabled:opacity-60"
               onClick={showPreview}
               disabled={pending || previewPending || !body.trim() || isPreview}
             >
@@ -158,14 +160,14 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
         </div>
       ) : null}
       {isPreview ? <div className="min-h-48 px-5 py-4 break-words sm:px-6">{preview}</div> : null}
-      <textarea
+      <Textarea
         name="body"
         hidden={isPreview}
         aria-label={bodyLabel}
         aria-describedby={hintId}
         placeholder={bodyLabel}
         className={cx(
-          'text-primary placeholder:text-muted [field-sizing:content] w-full resize-none bg-transparent text-base outline-none!',
+          '[field-sizing:content] resize-none bg-transparent outline-none!',
           !isPreview && 'block',
           post ? 'max-h-[55dvh] min-h-48 px-5 py-4 sm:px-6' : 'max-h-60 min-h-16 px-3.5 py-3',
         )}
@@ -198,7 +200,7 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
               <img
                 src={url}
                 alt={file.name}
-                className="border-border-default bg-subtle h-20 w-28 rounded-xl border object-contain"
+                className="border-ui-border bg-ui-secondary h-20 w-28 rounded-xl border object-contain"
               />
               <button
                 type="button"
@@ -219,7 +221,7 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
         </ul>
       ) : null}
       {imageError || result.error || previewError ? (
-        <p role="alert" className="text-primary px-3.5 py-1 text-sm">
+        <p role="alert" className="text-ui-foreground px-3.5 py-1 text-sm">
           {imageError ? t('imageLimit') : (result.error ?? t('loadFailed'))}
         </p>
       ) : null}
@@ -229,7 +231,7 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
       <div
         className={cx(
           'flex items-center justify-between gap-2 px-2 pb-2',
-          post && 'border-border-default border-t px-3 py-2 sm:px-5',
+          post && 'border-ui-border border-t px-3 py-2 sm:px-5',
         )}
       >
         <input
@@ -250,12 +252,14 @@ export function DiscussionComposer({ action, post }: { action: DiscussionAction;
           title={t('insertCommentImage')}
           disabled={pending}
           onClick={() => fileInput.current?.click()}
-          className="text-muted hover:text-primary hover:bg-subtle grid size-11 place-items-center rounded-full"
+          className="text-ui-muted-foreground hover:text-ui-foreground hover:bg-ui-secondary grid size-11 place-items-center rounded-full"
         >
           <CommunityIcon icon="image" />
         </button>
         {post ? (
-          <span className="text-muted mr-auto hidden text-xs sm:inline">Markdown</span>
+          <span className="text-ui-muted-foreground mr-auto hidden text-xs sm:inline">
+            Markdown
+          </span>
         ) : null}
         <Button
           type="submit"
@@ -296,7 +300,7 @@ export function DiscussionDelete({
         <button
           type="submit"
           disabled={pending}
-          className="text-muted hover:text-primary min-h-11 rounded text-sm hover:underline disabled:opacity-50"
+          className="text-ui-muted-foreground hover:text-ui-foreground min-h-11 rounded text-sm hover:underline disabled:opacity-50"
         >
           {t('delete')}
         </button>

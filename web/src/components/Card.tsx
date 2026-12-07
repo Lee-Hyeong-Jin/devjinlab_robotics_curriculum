@@ -12,10 +12,7 @@ export interface CardProps {
 export function Card({ children, className, as: Tag = 'div' }: CardProps) {
   return (
     <Tag
-      className={cx(
-        'bg-surface border-border-default rounded-[var(--radius-card)] border p-4 sm:p-5',
-        className,
-      )}
+      className={cx('bg-ui-card border-ui-border rounded-ui-panel border p-4 sm:p-5', className)}
     >
       {children}
     </Tag>

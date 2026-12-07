@@ -27,7 +27,7 @@ export async function SearchResults({ query, hits, maxLength }: SearchResultsPro
 
   return (
     <>
-      <p className="text-muted mb-3 text-sm" role="status">
+      <p className="text-ui-muted-foreground mb-3 text-sm" role="status">
         {t('count', { count: hits.length })}
       </p>
       <ul className="flex flex-col gap-3">
@@ -37,10 +37,12 @@ export async function SearchResults({ query, hits, maxLength }: SearchResultsPro
               <Link href={`/lessons/${encodeURIComponent(hit.lesson_id)}`} className="block">
                 <span className="mb-1 flex flex-wrap items-center gap-2">
                   <Chip tone={hit.kind === 'lesson' ? 'accent' : 'neutral'}>{t(hit.kind)}</Chip>
-                  <span className="text-primary font-medium">{hit.title}</span>
+                  <span className="text-ui-foreground font-medium">{hit.title}</span>
                 </span>
-                <span className="text-muted block text-sm wrap-anywhere">{hit.snippet}</span>
-                <span className="text-muted mt-1 block font-mono text-xs wrap-anywhere">
+                <span className="text-ui-muted-foreground block text-sm wrap-anywhere">
+                  {hit.snippet}
+                </span>
+                <span className="text-ui-muted-foreground mt-1 block font-mono text-xs wrap-anywhere">
                   {hit.lesson_id}
                 </span>
               </Link>

@@ -50,7 +50,7 @@ export function ThemeToggle({ labels, groupLabel }: ThemeToggleProps) {
     <div
       role="group"
       aria-label={groupLabel}
-      className="bg-subtle flex items-center gap-0.5 rounded-lg p-0.5"
+      className="bg-ui-secondary rounded-ui-control xl:min-h-ui-toolbar flex items-center gap-0.5 p-0.5"
     >
       {ORDER.map((option) => (
         <button
@@ -59,8 +59,10 @@ export function ThemeToggle({ labels, groupLabel }: ThemeToggleProps) {
           aria-pressed={theme === option}
           onClick={() => choose(option)}
           className={cx(
-            'min-h-10 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-colors xl:min-h-0 xl:px-2 xl:text-xs',
-            theme === option ? 'bg-surface text-primary' : 'text-muted hover:text-primary',
+            'xl:text-ui-caption min-h-10 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-colors xl:min-h-7 xl:px-2',
+            theme === option
+              ? 'bg-ui-card text-ui-foreground'
+              : 'text-ui-muted-foreground hover:text-ui-foreground active:bg-ui-accent',
           )}
         >
           {labels[option]}

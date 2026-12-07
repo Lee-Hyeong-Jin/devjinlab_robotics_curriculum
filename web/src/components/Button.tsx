@@ -1,21 +1,17 @@
 import Link from 'next/link'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
+import { Button as PrimitiveButton, buttonVariants } from '@/components/ui/button'
 import { cx } from '@/lib/cx'
 
 /** Figma `10-20` primary · `10-22` secondary · `10-24` mono (CLI command). */
 export type ButtonKind = 'primary' | 'secondary' | 'mono'
 
-const KIND_CLASS: Record<ButtonKind, string> = {
-  // Darker on hover, not more transparent: opacity let the page show through and took the
-  // white label below 4.5:1.
-  primary: 'bg-accent-solid text-on-accent border-transparent hover:brightness-90',
-  secondary: 'bg-surface text-primary border-border-default hover:bg-subtle',
-  mono: 'bg-subtle text-primary border-border-default font-mono text-sm hover:bg-surface',
-}
-
-const BASE =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] border px-4 py-2 text-sm leading-snug font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-50'
+const KIND_VARIANT = {
+  primary: 'default',
+  secondary: 'outline',
+  mono: 'mono',
+} as const
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   kind?: ButtonKind
@@ -30,9 +26,9 @@ export function Button({
   ...rest
 }: ButtonProps) {
   return (
-    <button type={type} className={cx(BASE, KIND_CLASS[kind], className)} {...rest}>
+    <PrimitiveButton type={type} variant={KIND_VARIANT[kind]} className={className} {...rest}>
       {children}
-    </button>
+    </PrimitiveButton>
   )
 }
 
@@ -56,7 +52,7 @@ export function ButtonLink({
   scroll,
   ...rest
 }: ButtonLinkProps) {
-  const classes = cx(BASE, KIND_CLASS[kind], className)
+  const classes = cx(buttonVariants({ variant: KIND_VARIANT[kind] }), className)
   if (external) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={classes} {...rest}>

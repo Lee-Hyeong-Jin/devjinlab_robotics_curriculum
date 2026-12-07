@@ -8,10 +8,13 @@ import { getTranslations } from 'next-intl/server'
 export default async function Loading() {
   const t = await getTranslations('app')
   return (
-    <div role="status" className="text-muted flex flex-col gap-3 py-1 text-sm">
+    <div role="status" className="text-ui-muted-foreground flex flex-col gap-3 py-1 text-sm">
       <span>{t('loading')}</span>
-      <div aria-hidden="true" className="bg-subtle h-1 w-full max-w-64 overflow-hidden rounded">
-        <div className="bg-accent-solid h-full w-1/3 rounded motion-safe:animate-pulse" />
+      <div
+        aria-hidden="true"
+        className="bg-ui-secondary h-1 w-full max-w-64 overflow-hidden rounded"
+      >
+        <div className="bg-ui-primary h-full w-1/3 rounded motion-safe:animate-pulse" />
       </div>
     </div>
   )

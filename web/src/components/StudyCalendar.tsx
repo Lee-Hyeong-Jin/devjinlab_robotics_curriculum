@@ -6,10 +6,16 @@ import { Card } from './Card'
 
 type StudyDay = components['schemas']['StudyCalendarDay']
 
-const intensity = ['bg-subtle', 'bg-success/25', 'bg-success/45', 'bg-success/70', 'bg-success']
+const intensity = [
+  'bg-ui-secondary',
+  'bg-success/25',
+  'bg-success/45',
+  'bg-success/70',
+  'bg-success',
+]
 
 const utcDate = (day: string) => new Date(`${day}T00:00:00Z`)
-const cell = 'border-border-default size-[var(--study-cell)] rounded-[3px] border'
+const cell = 'border-ui-border size-[var(--study-cell)] rounded-[3px] border'
 
 export async function StudyCalendar({ days, streak }: { days: StudyDay[]; streak: number }) {
   const [t, format] = await Promise.all([getTranslations('profile'), getFormatter()])
@@ -41,19 +47,21 @@ export async function StudyCalendar({ days, streak }: { days: StudyDay[]; streak
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 id="study-calendar-heading" className="text-primary font-semibold">
+            <h2 id="study-calendar-heading" className="text-ui-foreground font-semibold">
               {t('studyCalendar')}
             </h2>
-            <p className="text-muted mt-1 text-sm">{t('studyCalendarActive', { count: active })}</p>
+            <p className="text-ui-muted-foreground mt-1 text-sm">
+              {t('studyCalendarActive', { count: active })}
+            </p>
           </div>
-          <p className="bg-success-light text-success rounded-md px-2.5 py-1.5 text-sm font-medium">
+          <p className="bg-ui-success text-ui-success-foreground rounded-md px-2.5 py-1.5 text-sm font-medium">
             {t('studyCalendarStreak', { count: streak })}
           </p>
         </div>
 
         <div className="flex items-start gap-2 [--study-cell:12px]">
           <div
-            className="text-muted mt-[22px] grid w-9 shrink-0 gap-[3px] text-[10px] leading-3"
+            className="text-ui-muted-foreground mt-[22px] grid w-9 shrink-0 gap-[3px] text-[10px] leading-3"
             style={{ gridTemplateRows: weekdayTemplate }}
             aria-hidden="true"
           >
@@ -64,10 +72,16 @@ export async function StudyCalendar({ days, streak }: { days: StudyDay[]; streak
             ))}
           </div>
           {/* Keep the most recent weeks visible first when the year exceeds the card width. */}
-          <div className="min-w-0 overflow-x-auto pb-2 [direction:rtl]">
+          <div
+            role="region"
+            aria-label={t('studyCalendarScroll')}
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users must be able to scroll the calendar
+            tabIndex={0}
+            className="focus-visible:outline-ui-ring min-w-0 overflow-x-auto rounded-sm pb-2 [direction:rtl]"
+          >
             <div className="w-max space-y-1.5 pr-4" dir="ltr">
               <div
-                className="text-muted grid gap-[3px] text-[11px] leading-4"
+                className="text-ui-muted-foreground grid gap-[3px] text-[11px] leading-4"
                 style={{ gridTemplateColumns: weekTemplate }}
                 aria-hidden="true"
               >
@@ -111,13 +125,13 @@ export async function StudyCalendar({ days, streak }: { days: StudyDay[]; streak
           </div>
         </div>
 
-        <div className="text-muted flex items-center justify-end gap-1.5 text-xs">
+        <div className="text-ui-muted-foreground flex items-center justify-end gap-1.5 text-xs">
           <span>{t('studyCalendarLess')}</span>
           {intensity.map((color) => (
             <span
               key={color}
               aria-hidden="true"
-              className={`border-border-default size-3 rounded-[3px] border ${color}`}
+              className={`border-ui-border size-3 rounded-[3px] border ${color}`}
             />
           ))}
           <span>{t('studyCalendarMore')}</span>

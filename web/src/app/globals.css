@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '../styles/design-system.css';
 
 /* ---------------------------------------------------------------------------
  * Design tokens — Figma collection `Tokens` (22 variables, Light/Dark).
@@ -32,6 +33,7 @@
   --bg-warning-light: #fef3c7;
   --bg-success-light: #dcfce7;
   --border-default: #e5e7eb;
+  --border-input: #858b95;
   --border-accent: #0f9d8a;
   --text-primary: #1a1d21;
   /* Figma says #6B7280, which is 4.39:1 on --bg-subtle — just under WCAG AA for
@@ -77,6 +79,7 @@
     --bg-warning-light: #3b2a0a;
     --bg-success-light: #0f2e1a;
     --border-default: #2a2f37;
+    --border-input: #6f7d8e;
     --border-accent: #2bb5a0;
     --text-primary: #e6e8eb;
     --text-muted: #9aa3ae;
@@ -96,6 +99,7 @@
 }
 
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --bg-page: #0f1115;
   --bg-surface: #171a1f;
   --bg-subtle: #22262d;
@@ -103,6 +107,7 @@
   --bg-warning-light: #3b2a0a;
   --bg-success-light: #0f2e1a;
   --border-default: #2a2f37;
+  --border-input: #6f7d8e;
   --border-accent: #2bb5a0;
   --text-primary: #e6e8eb;
   --text-muted: #9aa3ae;
@@ -117,6 +122,10 @@
   --status-success: #22c55e;
   --status-danger: #ef4444;
   --track-progress: #2a2f37;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 /* Expose the tokens to Tailwind utilities (`bg-surface`, `text-muted`, …). */
@@ -161,8 +170,6 @@ html {
 }
 
 body {
-  background-color: var(--bg-page);
-  color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   /* Korean breaks between words, not inside them; on a narrow screen the default breaks a

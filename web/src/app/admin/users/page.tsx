@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 
+import { AdminPagination } from '@/components/AdminPagination'
+import { AdminUserStatus } from '@/components/AdminUserStatus'
 import { ButtonLink, Button } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { DataTable, type Column } from '@/components/DataTable'
@@ -13,8 +15,6 @@ import { getAdminViewer } from '@/lib/admin-viewer'
 import { apiGet } from '@/lib/api/client'
 import type { AdminUser, Role, UserStatus } from '@/lib/api/types'
 import { formatDate } from '@/lib/format'
-
-import styles from '@/app/admin/admin.module.css'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin')
@@ -79,12 +79,14 @@ export default async function AdminUsersPage({ searchParams }: Props) {
       cell: (row) => (
         <Link
           href={withQuery(`/admin/users/${row.id}`, { list: listQuery })}
-          className="flex flex-col"
+          className="group min-h-ui-control inline-flex max-w-full flex-col justify-center gap-0.5 py-0.5"
         >
-          <span className="text-accent inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+          <span className="text-ui-accent-foreground font-semibold group-hover:underline group-focus-visible:underline">
             {row.display_name || row.email}
           </span>
-          {row.display_name ? <span className="text-muted text-xs">{row.email}</span> : null}
+          {row.display_name ? (
+            <span className="text-ui-muted-foreground text-xs">{row.email}</span>
+          ) : null}
         </Link>
       ),
     },
@@ -98,18 +100,16 @@ export default async function AdminUsersPage({ searchParams }: Props) {
     {
       key: 'status',
       header: t('colStatus'),
-      cell: (row) => (
-        <Chip tone={row.status === 'active' ? 'success' : 'warning'}>{tStatus(row.status)}</Chip>
-      ),
+      cell: (row) => <AdminUserStatus status={row.status} label={tStatus(row.status)} />,
     },
     {
       key: 'verified',
       header: t('colVerified'),
       cell: (row) =>
         row.email_verified ? (
-          <span className="text-muted">{t('verified')}</span>
+          <span className="text-ui-muted-foreground">{t('verified')}</span>
         ) : row.email_verification === 'unavailable' ? (
-          <span className="text-muted">{t('verification_unavailable')}</span>
+          <span className="text-ui-muted-foreground">{t('verification_unavailable')}</span>
         ) : (
           <Chip tone="warning">{t('unverified')}</Chip>
         ),
@@ -127,94 +127,99 @@ export default async function AdminUsersPage({ searchParams }: Props) {
       <PageHeader compact title={t('usersTitle')} subtitle={t('usersSubtitle')} />
 
       {invalidFilters.length ? (
-        <p role="alert" className="text-warning mb-3 text-sm">
+        <p role="alert" className="text-ui-warning-foreground mb-3 text-sm">
           {t('usersInvalidFilters', { fields: invalidFilters.join(', ') })}
         </p>
       ) : null}
       {invalidCursor ? (
-        <p role="alert" className="text-warning mb-3 text-sm">
+        <p role="alert" className="text-ui-warning-foreground mb-3 text-sm">
           {t('invalidCursor')}
         </p>
       ) : null}
 
-      <form
-        method="get"
-        role="search"
-        aria-label={t('userFiltersLabel')}
-        className={styles.filters}
-      >
-        <FilterInput
-          label={t('searchLabel')}
-          name="q"
-          type="search"
-          defaultValue={q ?? ''}
-          placeholder={t('searchPlaceholder')}
-          maxLength={200}
-          autoComplete="off"
-        />
-        <FilterSelect
-          label={t('filterRole')}
-          name="role"
-          value={role ?? ''}
-          options={[any, ...ROLES.map((value) => ({ value, label: tRole(value) }))]}
-        />
-        <FilterSelect
-          label={t('filterStatus')}
-          name="status"
-          value={status ?? ''}
-          options={[any, ...STATUSES.map((value) => ({ value, label: tStatus(value) }))]}
-        />
-        <FilterSelect
-          label={t('filterVerified')}
-          name="verified"
-          value={verified ?? ''}
-          options={[
-            any,
-            { value: 'true', label: t('verifiedYes') },
-            { value: 'false', label: t('verifiedNo') },
-          ]}
-        />
-        <div className={`flex flex-wrap items-center gap-2 ${styles.filterActions}`}>
-          <Button type="submit">{t('apply')}</Button>
-          {filtered || invalidFilters.length > 0 || invalidCursor ? (
-            <ButtonLink href="/admin/users" kind="secondary">
-              {t('reset')}
-            </ButtonLink>
-          ) : null}
-        </div>
-      </form>
-
-      {page ? (
-        <>
-          <p className="text-muted my-3 text-sm tabular-nums" role="status">
-            {t('resultCount', { count: page.total })}
-          </p>
-
-          <DataTable
-            compact
-            caption={t('usersTableCaption')}
-            columns={columns}
-            rows={page.items}
-            rowKey={(row) => String(row.id)}
-            empty={
-              <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>
-                {filtered ? t('noUsersFiltered') : t('noUsers')}
-              </p>
-            }
+      <div className="border-ui-border bg-ui-card rounded-ui-panel border">
+        <form
+          method="get"
+          role="search"
+          aria-label={t('userFiltersLabel')}
+          className="grid grid-cols-2 items-end gap-3 p-3 sm:grid-cols-3 sm:p-4 xl:grid-cols-[minmax(0,1.7fr)_repeat(3,minmax(0,1fr))_auto]"
+        >
+          <FilterInput
+            className="col-span-2 sm:col-span-3 xl:col-span-1"
+            label={t('searchLabel')}
+            name="q"
+            type="search"
+            defaultValue={q ?? ''}
+            placeholder={t('searchPlaceholder')}
+            maxLength={200}
+            autoComplete="off"
           />
+          <FilterSelect
+            label={t('filterRole')}
+            name="role"
+            value={role ?? ''}
+            options={[any, ...ROLES.map((value) => ({ value, label: tRole(value) }))]}
+          />
+          <FilterSelect
+            label={t('filterStatus')}
+            name="status"
+            value={status ?? ''}
+            options={[any, ...STATUSES.map((value) => ({ value, label: tStatus(value) }))]}
+          />
+          <FilterSelect
+            label={t('filterVerified')}
+            name="verified"
+            value={verified ?? ''}
+            options={[
+              any,
+              { value: 'true', label: t('verifiedYes') },
+              { value: 'false', label: t('verifiedNo') },
+            ]}
+          />
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:col-span-3 xl:col-span-1">
+            <Button type="submit">{t('apply')}</Button>
+            {filtered || invalidFilters.length > 0 || invalidCursor ? (
+              <ButtonLink href="/admin/users" kind="secondary">
+                {t('reset')}
+              </ButtonLink>
+            ) : null}
+          </div>
+        </form>
 
-          {page.next_cursor ? (
-            <p className="mt-3 flex justify-end">
-              <Link
-                href={withQuery('/admin/users', { ...filters, cursor: page.next_cursor })}
-                className="text-accent inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
-              >
-                {t('more')}
-              </Link>
+        {page ? (
+          <>
+            <p
+              className="border-ui-border text-ui-foreground text-ui-label border-t px-3 py-2.5 font-medium tabular-nums sm:px-4"
+              role="status"
+            >
+              {t('resultCount', { count: page.total })}
             </p>
-          ) : null}
-        </>
-      ) : null}
+
+            <DataTable
+              compact
+              embedded
+              caption={t('usersTableCaption')}
+              columns={columns}
+              rows={page.items}
+              rowKey={(row) => String(row.id)}
+              empty={
+                <p className="border-ui-border text-ui-muted-foreground text-ui-label border-t px-3 py-7 sm:px-4">
+                  {filtered ? t('noUsersFiltered') : t('noUsers')}
+                </p>
+              }
+            />
+
+            {page.next_cursor ? (
+              <AdminPagination
+                href={withQuery('/admin/users', { ...filters, cursor: page.next_cursor })}
+                label={t('more')}
+                navigationLabel={t('paginationLabel')}
+                embedded
+              />
+            ) : null}
+          </>
+        ) : null}
+      </div>
     </>
   )
 }

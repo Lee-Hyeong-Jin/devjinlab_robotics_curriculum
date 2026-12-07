@@ -38,7 +38,7 @@ export async function StudyPanel({ moduleId, lessonId, progress, openSession }: 
 
   return (
     <Card as="section" aria-labelledby="study-panel-heading">
-      <h2 id="study-panel-heading" className="text-primary mb-3 font-semibold">
+      <h2 id="study-panel-heading" className="text-ui-foreground mb-3 font-semibold">
         {t('title')}
       </h2>
 
@@ -46,12 +46,12 @@ export async function StudyPanel({ moduleId, lessonId, progress, openSession }: 
 
       <div className="mt-3 flex flex-col gap-4">
         <div>
-          <h3 className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
+          <h3 className="text-ui-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
             {t('timer')}
           </h3>
           {openSession ? (
             <div className="flex flex-col gap-2">
-              <p className="text-muted text-xs">
+              <p className="text-ui-muted-foreground text-xs">
                 {runningHere
                   ? t('runningSince', { at: formatDateTime(openSession.started_at, locale) })
                   : null}
@@ -59,7 +59,7 @@ export async function StudyPanel({ moduleId, lessonId, progress, openSession }: 
                   <>
                     <Link
                       href={`/lessons/${encodeURIComponent(openSession.lesson_id)}`}
-                      className="text-accent underline underline-offset-2"
+                      className="text-ui-accent-foreground underline underline-offset-2"
                     >
                       {otherTitle ?? openSession.lesson_id}
                     </Link>
@@ -84,8 +84,8 @@ export async function StudyPanel({ moduleId, lessonId, progress, openSession }: 
           )}
         </div>
 
-        <div className="border-border-default border-t pt-4">
-          <h3 className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
+        <div className="border-ui-border border-t pt-4">
+          <h3 className="text-ui-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
             {t('logTitle')}
           </h3>
           <ActionForm
@@ -100,11 +100,13 @@ export async function StudyPanel({ moduleId, lessonId, progress, openSession }: 
           />
         </div>
 
-        <div className="border-border-default border-t pt-4">
-          <h3 className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
+        <div className="border-ui-border border-t pt-4">
+          <h3 className="text-ui-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
             {t('doneTitle')}
           </h3>
-          {done ? <p className="text-muted mb-2 text-xs">{t('doneAgainHint')}</p> : null}
+          {done ? (
+            <p className="text-ui-muted-foreground mb-2 text-xs">{t('doneAgainHint')}</p>
+          ) : null}
           <ActionForm
             action={markDone}
             hidden={{ ...ids }}
@@ -129,8 +131,8 @@ export async function StudyPanel({ moduleId, lessonId, progress, openSession }: 
         </div>
 
         {done ? (
-          <div className="border-border-default border-t pt-4">
-            <p className="text-muted mb-2 text-xs">{t('undoneHint')}</p>
+          <div className="border-ui-border border-t pt-4">
+            <p className="text-ui-muted-foreground mb-2 text-xs">{t('undoneHint')}</p>
             <RowAction
               action={undoDone}
               hidden={{ ...ids }}
@@ -142,7 +144,7 @@ export async function StudyPanel({ moduleId, lessonId, progress, openSession }: 
         ) : null}
 
         {progress ? (
-          <p className="text-muted border-border-default border-t pt-3 text-xs">
+          <p className="text-ui-muted-foreground border-ui-border border-t pt-3 text-xs">
             {formatSeconds(progress.total_seconds, locale)}
           </p>
         ) : null}

@@ -39,15 +39,15 @@ export async function DiscussionAuthor({ entry }: { entry: DiscussionEntry }) {
     <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
       {entry.author_id ? (
         <Link
-          className="text-primary font-semibold hover:underline"
+          className="text-ui-foreground font-semibold hover:underline"
           href={`/community/members/${entry.author_id}`}
         >
           {name}
         </Link>
       ) : (
-        <span className="text-primary font-semibold">{name}</span>
+        <span className="text-ui-foreground font-semibold">{name}</span>
       )}
-      <time className="text-muted text-xs" dateTime={entry.created_at}>
+      <time className="text-ui-muted-foreground text-xs" dateTime={entry.created_at}>
         {format.dateTime(new Date(entry.created_at), { dateStyle: 'medium', timeZone: 'UTC' })}
       </time>
     </header>
@@ -60,7 +60,7 @@ async function Comment({ entry, returnPath }: { entry: DiscussionEntry; returnPa
     <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 sm:gap-3">
       <span
         aria-hidden="true"
-        className="bg-accent-light text-accent grid size-8 place-items-center rounded-full text-xs font-semibold sm:size-9"
+        className="bg-ui-accent text-ui-accent-foreground grid size-8 place-items-center rounded-full text-xs font-semibold sm:size-9"
       >
         {Array.from(name)[0]?.toUpperCase()}
       </span>
@@ -95,7 +95,7 @@ export async function CommunityPostControls({
   const comments = entry.comment_count ?? 0
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-      <div className="text-muted flex items-center gap-4 text-sm tabular-nums">
+      <div className="text-ui-muted-foreground flex items-center gap-4 text-sm tabular-nums">
         {viewCount ?? (
           <CommunityMetric
             icon="views"
@@ -129,10 +129,10 @@ function CommunityPostPreview({ entry }: { entry: DiscussionEntry }) {
   const summary = discussionSummary(entry.body)
   return (
     <Link href={`/community/${entry.id}`} className="group flex min-w-0 flex-col gap-1.5">
-      <h3 className="text-primary group-hover:text-accent line-clamp-2 text-base font-semibold tracking-tight group-hover:underline">
+      <h3 className="text-ui-foreground group-hover:text-ui-accent-foreground line-clamp-2 text-base font-semibold tracking-tight group-hover:underline">
         {entry.title}
       </h3>
-      {summary ? <p className="text-muted line-clamp-2 text-sm">{summary}</p> : null}
+      {summary ? <p className="text-ui-muted-foreground line-clamp-2 text-sm">{summary}</p> : null}
     </Link>
   )
 }
@@ -177,17 +177,17 @@ export async function Discussion({
 
   return (
     <Card as="section" className="flex flex-col gap-4" aria-labelledby="discussion">
-      <h2 id="discussion" className="text-primary scroll-mt-24 text-lg font-semibold">
+      <h2 id="discussion" className="text-ui-foreground scroll-mt-24 text-lg font-semibold">
         {board ? t('posts') : t('comments')}
       </h2>
       {!page ? (
         loginRequired ? (
           <ButtonLink href={login}>{t('signInToRead')}</ButtonLink>
         ) : (
-          <p className="text-muted">{t('loadFailed')}</p>
+          <p className="text-ui-muted-foreground">{t('loadFailed')}</p>
         )
       ) : page.enabled === false ? (
-        <p className="text-muted">{t('serverOnly')}</p>
+        <p className="text-ui-muted-foreground">{t('serverOnly')}</p>
       ) : (
         <>
           {!board &&
@@ -206,7 +206,7 @@ export async function Discussion({
             <CommunitySortSelect label={t('sortPosts')} options={sorts} sort={sort} />
           ) : null}
           {page.items?.length ? (
-            <ul className="divide-border-default divide-y">
+            <ul className="divide-ui-border divide-y">
               {page.items.map((entry) => (
                 <li
                   key={entry.id}
@@ -229,7 +229,9 @@ export async function Discussion({
               ))}
             </ul>
           ) : (
-            <p className="text-muted">{board ? t('emptyPosts') : t('emptyComments')}</p>
+            <p className="text-ui-muted-foreground">
+              {board ? t('emptyPosts') : t('emptyComments')}
+            </p>
           )}
           {boardPage ? (
             <CommunityPagination

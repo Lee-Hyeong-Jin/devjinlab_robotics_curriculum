@@ -224,6 +224,27 @@ test('dark mode keeps the page readable', async ({ page }) => {
   expect(background).not.toBe('rgb(247, 248, 250)')
 })
 
+test('explicit themes also theme native controls against the system preference', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const [requested, system, background] of [
+    ['light', 'dark', 'rgb(247, 248, 250)'],
+    ['dark', 'light', 'rgb(15, 17, 21)'],
+  ] as const) {
+    await page.emulateMedia({ colorScheme: system })
+    await page.goto('/login')
+    await page.getByRole('button', { name: new RegExp(`^${requested}$`, 'i') }).click()
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', requested)
+    await expect(page.locator('input[name=email]')).toHaveCSS('color-scheme', requested)
+    await expect(page.locator('body')).toHaveCSS('background-color', background)
+  }
+  await page.getByRole('button', { name: /^System$/i }).click()
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/)
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(247, 248, 250)')
+})
+
 /**
  * How large a page's HTML may be, uncompressed (#57). The resource library once reached
  * 830 KB because it carried the whole catalogue twice; nothing noticed, because nothing

@@ -49,7 +49,7 @@ export function BarChart({ label, bars, from, to, partTone = 'danger' }: BarChar
               >
                 {part > 0 ? (
                   <span
-                    className={partTone === 'danger' ? 'bg-danger' : 'bg-accent-solid'}
+                    className={partTone === 'danger' ? 'bg-danger' : 'bg-ui-primary'}
                     style={{ height: `${Math.max(part, 8)}%` }}
                   />
                 ) : null}
@@ -58,7 +58,7 @@ export function BarChart({ label, bars, from, to, partTone = 'danger' }: BarChar
           )
         })}
       </ol>
-      <p className="text-muted mt-2 flex justify-between text-xs" aria-hidden="true">
+      <p className="text-ui-muted-foreground mt-2 flex justify-between text-xs" aria-hidden="true">
         <span>{from}</span>
         <span>{to}</span>
       </p>

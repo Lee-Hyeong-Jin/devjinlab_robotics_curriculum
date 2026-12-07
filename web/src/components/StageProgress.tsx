@@ -23,15 +23,15 @@ export function StageProgress({
 }: StageProgressProps) {
   return (
     <Card as="section" aria-labelledby="stage-progress-heading">
-      <h2 id="stage-progress-heading" className="text-primary mb-4 font-semibold">
+      <h2 id="stage-progress-heading" className="text-ui-foreground mb-4 font-semibold">
         {title}
       </h2>
       <ul className="flex flex-col gap-5">
         {stages.map((stage) => (
           <li key={stage.level}>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-primary text-sm font-semibold">{stage.levelLabel}</h3>
-              <span className="text-muted text-xs">
+              <h3 className="text-ui-foreground text-sm font-semibold">{stage.levelLabel}</h3>
+              <span className="text-ui-muted-foreground text-xs">
                 {lessonsLabel(stage.lessonsDone, stage.lessonsTotal)}
               </span>
             </div>
@@ -44,10 +44,12 @@ export function StageProgress({
               {stage.modules.map((module) => (
                 <li key={module.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <StatusDot state={module.state} label={stateLabel(module.state)} labelHidden />
-                  <span className="text-primary min-w-0 flex-1 truncate text-sm">
+                  <span className="text-ui-foreground min-w-0 flex-1 truncate text-sm">
                     {module.title}
                   </span>
-                  <span className="text-muted text-xs">{stateLabel(module.state)}</span>
+                  <span className="text-ui-muted-foreground text-xs">
+                    {stateLabel(module.state)}
+                  </span>
                   <ProgressBar
                     className="w-28 shrink-0"
                     value={module.progress}

@@ -3,8 +3,6 @@ import Link from 'next/link'
 import type { LockState } from '@/lib/progress'
 import { formatPercent } from '@/lib/format'
 
-import { Card } from './Card'
-import { Chip } from './Chip'
 import { ProgressBar } from './ProgressBar'
 import { StatusDot } from './StatusDot'
 
@@ -17,8 +15,6 @@ export interface ModuleCardProps {
   progress: number | null | undefined
   lessonsTotal: number
   lessonsDone: number
-  /** Stage chip, already translated (e.g. "Foundation"). */
-  level?: string | null
   stateLabel: string
   lessonsLabel: string
   progressLabel: string
@@ -31,24 +27,20 @@ export function ModuleCard({
   progress,
   lessonsTotal,
   lessonsDone,
-  level,
   stateLabel,
   lessonsLabel,
   progressLabel,
 }: ModuleCardProps) {
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-primary font-semibold">{title}</h3>
-        {level ? <Chip tone="neutral">{level}</Chip> : null}
-      </div>
-      <p className="text-muted font-mono text-xs">{id}</p>
-      <div className="mt-3 flex items-center justify-between gap-3">
+      <h3 className="text-ui-foreground font-semibold group-hover:underline">{title}</h3>
+      <p className="text-ui-muted-foreground font-mono text-xs">{id}</p>
+      <div className="mt-2.5 flex items-center justify-between gap-3">
         <StatusDot state={state} label={stateLabel} />
-        <span className="text-muted text-xs">{lessonsLabel}</span>
+        <span className="text-ui-muted-foreground text-xs">{lessonsLabel}</span>
       </div>
       <ProgressBar
-        className="mt-3"
+        className="mt-2.5"
         value={progress}
         label={`${title} — ${progressLabel} ${formatPercent(progress)}`}
         showValue
@@ -59,10 +51,11 @@ export function ModuleCard({
 
   // Always a link: no module is gated on finishing another (ADR 0015).
   return (
-    <Card className="hover:border-border-accent focus-within:border-border-accent transition-colors">
-      <Link href={`/modules/${id}`} className="block">
-        {body}
-      </Link>
-    </Card>
+    <Link
+      href={`/modules/${id}`}
+      className="group border-ui-border hover:bg-ui-secondary block border-t px-2 py-3 sm:px-3"
+    >
+      {body}
+    </Link>
   )
 }

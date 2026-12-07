@@ -119,7 +119,7 @@ export default async function ResourcesPage({ searchParams }: Props) {
             <input type="hidden" name="kind" value={filter.kind} />
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:max-w-sm">
-            <label htmlFor="resource-search" className="text-primary text-sm font-medium">
+            <label htmlFor="resource-search" className="text-ui-foreground text-sm font-medium">
               {t('search')}
             </label>
             <input
@@ -129,7 +129,7 @@ export default async function ResourcesPage({ searchParams }: Props) {
               defaultValue={filter.query}
               maxLength={100}
               placeholder={t('searchPlaceholder')}
-              className="bg-surface border-border-default text-primary placeholder:text-muted min-h-11 w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
+              className="bg-ui-card border-ui-border text-ui-foreground placeholder:text-ui-muted-foreground min-h-11 w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
             />
           </div>
           <Button type="submit" kind="secondary">
@@ -149,12 +149,14 @@ export default async function ResourcesPage({ searchParams }: Props) {
                     className={cx(
                       'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-sm sm:min-h-9',
                       current
-                        ? 'bg-accent-light border-border-accent text-accent font-medium'
-                        : 'bg-surface border-border-default text-primary hover:bg-subtle',
+                        ? 'bg-ui-accent border-border-accent text-ui-accent-foreground font-medium'
+                        : 'bg-ui-card border-ui-border text-ui-foreground hover:bg-ui-secondary',
                     )}
                   >
                     {entry.label}
-                    <span className="text-muted text-xs tabular-nums">{entry.count}</span>
+                    <span className="text-ui-muted-foreground text-xs tabular-nums">
+                      {entry.count}
+                    </span>
                   </Link>
                 </li>
               )
@@ -162,7 +164,7 @@ export default async function ResourcesPage({ searchParams }: Props) {
           </ul>
         </nav>
 
-        <p className="text-muted text-sm" role="status">
+        <p className="text-ui-muted-foreground text-sm" role="status">
           {page.total === 0
             ? t('count', { count: 0 })
             : page.pages === 1
@@ -181,21 +183,21 @@ export default async function ResourcesPage({ searchParams }: Props) {
               <Link
                 href={resourcesHref({ ...filter, page: page.page - 1 })}
                 rel="prev"
-                className="text-accent text-sm underline underline-offset-2"
+                className="text-ui-accent-foreground text-sm underline underline-offset-2"
               >
                 ← {t('previousPage')}
               </Link>
             ) : (
               <span />
             )}
-            <span className="text-muted text-sm tabular-nums">
+            <span className="text-ui-muted-foreground text-sm tabular-nums">
               {t('pageOf', { page: page.page, pages: page.pages })}
             </span>
             {page.page < page.pages ? (
               <Link
                 href={resourcesHref({ ...filter, page: page.page + 1 })}
                 rel="next"
-                className="text-accent text-sm underline underline-offset-2"
+                className="text-ui-accent-foreground text-sm underline underline-offset-2"
               >
                 {t('nextPage')} →
               </Link>

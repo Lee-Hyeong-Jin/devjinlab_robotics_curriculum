@@ -197,12 +197,12 @@ export default async function ProfilePage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <nav aria-label={t('onThisPage')} className="lg:sticky lg:top-20 lg:self-start">
-          <ul className="flex flex-wrap gap-1 lg:flex-col">
+          <ul className="border-ui-border grid grid-cols-2 gap-x-2 border-y py-1 sm:grid-cols-3 lg:grid-cols-1 lg:border-b-0">
             {SECTIONS.map((section) => (
               <li key={section}>
                 <a
                   href={`#${section}`}
-                  className="text-muted hover:bg-subtle hover:text-primary block rounded-lg px-3 py-2 text-sm"
+                  className="text-ui-muted-foreground hover:bg-ui-secondary hover:text-ui-foreground min-h-ui-control rounded-ui-control flex h-full items-center gap-1 px-2 py-1.5 text-sm"
                 >
                   {t(section)}
                 </a>
@@ -213,13 +213,13 @@ export default async function ProfilePage() {
 
         <div className="flex min-w-0 flex-col gap-6">
           <Card as="section" aria-labelledby="account">
-            <h2 id="account" className="text-primary mb-4 font-semibold">
+            <h2 id="account" className="text-ui-foreground mb-4 font-semibold">
               {t('account')}
             </h2>
             <dl className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <dt className="text-muted text-xs">{t('email')}</dt>
-                <dd className="text-primary flex flex-wrap items-center gap-2 text-sm">
+                <dt className="text-ui-muted-foreground text-xs">{t('email')}</dt>
+                <dd className="text-ui-foreground flex flex-wrap items-center gap-2 text-sm">
                   <span className="min-w-0 wrap-anywhere">{user.email}</span>
                   {user.email_verification === 'verified' ? (
                     <Chip tone="success">{t('emailVerified')}</Chip>
@@ -228,7 +228,7 @@ export default async function ProfilePage() {
                       <Chip tone="warning">{t('emailUnverified')}</Chip>
                       <Link
                         href="/verify-email"
-                        className="text-accent text-xs underline underline-offset-2"
+                        className="text-ui-accent-foreground text-xs underline underline-offset-2"
                       >
                         {t('verifyEmailLink')}
                       </Link>
@@ -237,20 +237,20 @@ export default async function ProfilePage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-muted text-xs">{t('role')}</dt>
-                <dd className="text-primary text-sm">{tRole(user.role)}</dd>
+                <dt className="text-ui-muted-foreground text-xs">{t('role')}</dt>
+                <dd className="text-ui-foreground text-sm">{tRole(user.role)}</dd>
               </div>
               <div>
-                <dt className="text-muted text-xs">{t('createdAt')}</dt>
-                <dd className="text-primary text-sm">
+                <dt className="text-ui-muted-foreground text-xs">{t('createdAt')}</dt>
+                <dd className="text-ui-foreground text-sm">
                   {formatDate(user.created_at, locale, user.timezone)}
                 </dd>
               </div>
             </dl>
 
             {user.email_verification === 'pending' ? (
-              <div className="border-border-default mb-5 border-t pt-4">
-                <p className="text-muted mb-2 text-sm">{tVerify('resendHint')}</p>
+              <div className="border-ui-border mb-5 border-t pt-4">
+                <p className="text-ui-muted-foreground mb-2 text-sm">{tVerify('resendHint')}</p>
                 <RowAction
                   action={resendVerification}
                   hidden={{}}
@@ -292,7 +292,7 @@ export default async function ProfilePage() {
           </Card>
 
           <Card as="section" aria-labelledby="passwordSection">
-            <h2 id="passwordSection" className="text-primary mb-4 font-semibold">
+            <h2 id="passwordSection" className="text-ui-foreground mb-4 font-semibold">
               {t('passwordSection')}
             </h2>
             <ActionForm
@@ -328,23 +328,25 @@ export default async function ProfilePage() {
 
           <Card as="section" className="p-0" aria-labelledby="sessions">
             <div className="p-5 pb-3">
-              <h2 id="sessions" className="text-primary font-semibold">
+              <h2 id="sessions" className="text-ui-foreground font-semibold">
                 {t('sessions')}
               </h2>
-              <p className="text-muted mt-1 text-sm">{t('sessionsHint')}</p>
+              <p className="text-ui-muted-foreground mt-1 text-sm">{t('sessionsHint')}</p>
             </div>
             <DataTable
               caption={t('sessionsTableCaption')}
               columns={sessionColumns}
               rows={sessions ?? []}
               rowKey={(row) => String(row.id)}
-              empty={<p className="text-muted px-5 pb-5 text-sm">{t('noSessions')}</p>}
+              empty={
+                <p className="text-ui-muted-foreground px-5 pb-5 text-sm">{t('noSessions')}</p>
+              }
             />
           </Card>
 
           <Card as="section" className="p-0" aria-labelledby="identities">
             <div className="p-5 pb-3">
-              <h2 id="identities" className="text-primary font-semibold">
+              <h2 id="identities" className="text-ui-foreground font-semibold">
                 {t('identities')}
               </h2>
             </div>
@@ -353,11 +355,13 @@ export default async function ProfilePage() {
               columns={identityColumns}
               rows={identities ?? []}
               rowKey={(row) => String(row.id)}
-              empty={<p className="text-muted px-5 pb-5 text-sm">{t('noIdentities')}</p>}
+              empty={
+                <p className="text-ui-muted-foreground px-5 pb-5 text-sm">{t('noIdentities')}</p>
+              }
             />
             {connectable.length > 0 ? (
-              <div className="border-border-default border-t p-5">
-                <p className="text-muted mb-3 text-sm">{t('connectHint')}</p>
+              <div className="border-ui-border border-t p-5">
+                <p className="text-ui-muted-foreground mb-3 text-sm">{t('connectHint')}</p>
                 <ProviderButtons
                   providers={connectable}
                   returnTo="/profile"
@@ -369,18 +373,18 @@ export default async function ProfilePage() {
           </Card>
 
           <Card as="section" aria-labelledby="tokens">
-            <h2 id="tokens" className="text-primary font-semibold">
+            <h2 id="tokens" className="text-ui-foreground font-semibold">
               {t('tokens')}
             </h2>
-            <p className="text-muted mt-1 mb-4 text-sm">{t('tokensHint')}</p>
+            <p className="text-ui-muted-foreground mt-1 mb-4 text-sm">{t('tokensHint')}</p>
             <DataTable
               caption={t('tokensTableCaption')}
               columns={tokenColumns}
               rows={tokens ?? []}
               rowKey={(row) => String(row.id)}
-              empty={<p className="text-muted pb-4 text-sm">{t('noTokens')}</p>}
+              empty={<p className="text-ui-muted-foreground pb-4 text-sm">{t('noTokens')}</p>}
             />
-            <div className="border-border-default mt-5 border-t pt-5">
+            <div className="border-ui-border mt-5 border-t pt-5">
               <ActionForm
                 action={createToken}
                 submitLabel={t('createToken')}
@@ -412,23 +416,23 @@ export default async function ProfilePage() {
           </Card>
 
           <Card as="section" aria-labelledby="data">
-            <h2 id="data" className="text-primary font-semibold">
+            <h2 id="data" className="text-ui-foreground font-semibold">
               {t('data')}
             </h2>
-            <p className="text-muted mt-1 mb-4 text-sm">{t('exportHint')}</p>
+            <p className="text-ui-muted-foreground mt-1 mb-4 text-sm">{t('exportHint')}</p>
             <a
               href="/api/me/export"
-              className="bg-surface text-primary border-border-default hover:bg-subtle inline-flex items-center rounded-lg border px-4 py-2 text-sm font-medium"
+              className="bg-ui-card text-ui-foreground border-ui-border hover:bg-ui-secondary inline-flex items-center rounded-lg border px-4 py-2 text-sm font-medium"
             >
               {t('export')}
             </a>
           </Card>
 
-          <Card as="section" aria-labelledby="deleteAccount" className="border-danger">
-            <h2 id="deleteAccount" className="text-primary font-semibold">
+          <Card as="section" aria-labelledby="deleteAccount" className="border-ui-destructive">
+            <h2 id="deleteAccount" className="text-ui-foreground font-semibold">
               {t('deleteAccount')}
             </h2>
-            <p className="text-muted mt-1 mb-4 text-sm">{t('deleteHint')}</p>
+            <p className="text-ui-muted-foreground mt-1 mb-4 text-sm">{t('deleteHint')}</p>
             <ActionForm
               action={deleteAccount}
               submitLabel={t('deleteSubmit')}

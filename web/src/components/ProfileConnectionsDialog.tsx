@@ -51,10 +51,10 @@ export function ProfileConnectionsDialog({
         dismiss()
       }}
 
-      className="bg-surface text-primary fixed inset-0 m-auto max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-2xl shadow-xl backdrop:bg-black/50 max-sm:mb-0 sm:w-[32rem] sm:max-w-[calc(100%-2rem)] sm:rounded-2xl"
+      className="bg-ui-card text-ui-foreground rounded-t-ui-panel border-ui-border shadow-ui-raised sm:rounded-ui-panel fixed inset-0 m-auto max-h-[85dvh] w-full max-w-none overflow-hidden border backdrop:bg-black/50 max-sm:mb-0 sm:w-[32rem] sm:max-w-[calc(100%-2rem)]"
     >
       <div className="flex max-h-[85dvh] flex-col">
-        <header className="border-border-default flex items-center justify-between gap-3 border-b px-4 py-2">
+        <header className="border-ui-border flex items-center justify-between gap-3 border-b px-4 py-2">
           <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>
@@ -62,12 +62,12 @@ export function ProfileConnectionsDialog({
             type="button"
             onClick={dismiss}
             aria-label={closeLabel}
-            className="hover:bg-subtle grid size-11 place-items-center rounded-lg text-2xl"
+            className="hover:bg-ui-secondary size-ui-control rounded-ui-control grid place-items-center text-xl leading-none"
           >
             <span aria-hidden="true">×</span>
           </button>
         </header>
-        <nav className="border-border-default flex gap-4 border-b px-4">
+        <nav className="border-ui-border flex gap-4 border-b px-4">
           {tabs.map(({ label, href, current }) => (
             <Link
               key={label}
@@ -75,7 +75,7 @@ export function ProfileConnectionsDialog({
               replace
               scroll={false}
               aria-current={current ? 'page' : undefined}
-              className="text-muted hover:text-primary aria-[current=page]:border-accent aria-[current=page]:text-primary inline-flex min-h-11 items-center border-b-2 border-transparent text-sm font-semibold"
+              className="text-ui-muted-foreground hover:text-ui-foreground aria-[current=page]:border-accent aria-[current=page]:text-ui-foreground inline-flex min-h-11 items-center border-b-2 border-transparent text-sm font-semibold"
             >
               {label}
             </Link>

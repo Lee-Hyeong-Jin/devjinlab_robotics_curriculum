@@ -8,6 +8,7 @@
     "description": "로보틱스 전문가가 되기 위한 단계별 커리큘럼 — 수학·기구학·제어·인식·SLAM·ROS 2 를 레슨, 공부법, 퀴즈로."
   },
   "nav": {
+    "home": "홈",
     "dashboard": "대시보드",
     "roadmap": "로드맵",
     "resources": "자료실",
@@ -130,7 +131,7 @@
     "resourcesBody": "레슨마다 고른 교재·강의·논문·코드·데이터셋을 한곳에서 찾아볼 수 있습니다.",
     "openResources": "자료실 열기",
     "h1": "로보틱스 강의 — 기초부터 연구 수준까지",
-    "lead": "로보틱스를 처음 배우는 사람부터 대학원 수준의 연구를 준비하는 사람까지, 무엇을 어떤 순서로 공부할지 정리한 무료 로보틱스 강의입니다. 레슨마다 공부 순서, 추천 자료, 퀴즈가 있고 한국어와 영어로 볼 수 있습니다.",
+    "lead": "학습 순서, 추천 자료, 퀴즈를 갖춘 무료 로보틱스 강의입니다. 한국어와 영어로 원하는 단계부터 시작할 수 있습니다.",
     "readGuide": "로보틱스 공부 방법 보기",
     "whatTitle": "이 로보틱스 강의에서 배우는 것",
     "whatBody": "로봇을 움직이고, 주변을 인식하고, 스스로 판단하게 만드는 데 필요한 내용을 순서대로 다룹니다. 아래는 로보틱스 전문가 코스의 모듈입니다.",
@@ -490,6 +491,7 @@
     "menu": "계정 메뉴"
   },
   "profile": {
+    "studyCalendarScroll": "주별 학습 달력",
     "studyCalendar": "학습 잔디",
     "studyCalendarActive": "최근 1년 중 {count, number}일 학습",
     "studyCalendarDay": "{date} · 학습 활동 {count, number}회",
@@ -611,6 +613,8 @@
     "admin": "관리자"
   },
   "admin": {
+    "cancelAction": "취소",
+    "paginationLabel": "페이지 이동",
     "usersTitle": "사용자 관리",
     "usersSubtitle": "역할과 상태를 바꾸고, 필요하면 모든 기기에서 로그아웃시킵니다.",
     "auditTitle": "감사 로그",
@@ -793,6 +797,7 @@
     "auditReversedDates": "종료일은 시작일과 같거나 이후여야 합니다."
   },
   "monitoring": {
+    "paginationLabel": "페이지 이동",
     "disabled": "이 서버에서는 모니터링이 비활성화되어 있습니다.",
     "invalidErrorCursor": "올바르지 않은 페이지 링크입니다.",
     "resetErrorCursor": "최신 실패 요청 보기",

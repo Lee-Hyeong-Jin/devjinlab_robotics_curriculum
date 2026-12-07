@@ -31,13 +31,15 @@ export function ProgressBar({ value, label, showValue = false, className }: Prog
         className="bg-track h-2 w-full overflow-hidden rounded-full"
       >
         <div
-          className="bg-accent-solid h-full rounded-full"
+          className="bg-ui-primary h-full rounded-full"
           style={{ width: `${percent}%` }}
           aria-hidden="true"
         />
       </div>
       {showValue ? (
-        <span className="text-muted w-10 shrink-0 text-right text-xs tabular-nums">{percent}%</span>
+        <span className="text-ui-muted-foreground w-10 shrink-0 text-right text-xs tabular-nums">
+          {percent}%
+        </span>
       ) : null}
     </div>
   )

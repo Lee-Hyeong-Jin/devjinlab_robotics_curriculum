@@ -8,6 +8,7 @@
     "description": "A step-by-step curriculum for becoming a robotics expert: maths, kinematics, control, perception, SLAM and ROS 2, with lessons, study guides and quizzes."
   },
   "nav": {
+    "home": "Home",
     "dashboard": "Dashboard",
     "roadmap": "Roadmap",
     "resources": "Resources",
@@ -130,7 +131,7 @@
     "resourcesBody": "The textbooks, lectures, papers, code and datasets chosen for each lesson, in one place.",
     "openResources": "Open the library",
     "h1": "Learn robotics, from the basics to research level",
-    "lead": "A free robotics course built from step-by-step tutorials. It lays out what to study and in what order — for a beginner learning robotics from scratch and for someone preparing for graduate-level research. Every lesson comes with a study plan, recommended resources and a quiz, in English and Korean.",
+    "lead": "Follow a free, step-by-step robotics curriculum in English or Korean, with study plans, recommended resources, and quizzes.",
     "readGuide": "Read how to learn robotics",
     "whatTitle": "What you learn in these robotics tutorials",
     "whatBody": "Everything needed to make a robot move, perceive its surroundings and decide for itself, in order. These are the modules of the Robotics Expert Course.",
@@ -490,6 +491,7 @@
     "menu": "Account menu"
   },
   "profile": {
+    "studyCalendarScroll": "Study calendar by week",
     "studyCalendar": "Study calendar",
     "studyCalendarActive": "{count, plural, one {# active day} other {# active days}} in the past year",
     "studyCalendarDay": "{date} · {count, number} study activities",
@@ -611,6 +613,8 @@
     "admin": "Admin"
   },
   "admin": {
+    "cancelAction": "Cancel",
+    "paginationLabel": "Pagination",
     "usersTitle": "Users",
     "usersSubtitle": "Change a role or status, and sign a user out everywhere.",
     "auditTitle": "Audit log",
@@ -793,6 +797,7 @@
     "auditReversedDates": "The end date must be on or after the start date."
   },
   "monitoring": {
+    "paginationLabel": "Pagination",
     "disabled": "Monitoring is disabled on this server.",
     "invalidErrorCursor": "This page link is invalid.",
     "resetErrorCursor": "Show latest failed requests",

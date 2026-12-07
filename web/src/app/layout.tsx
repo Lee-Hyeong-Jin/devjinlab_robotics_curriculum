@@ -68,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Apply the stored theme before first paint so dark readers see no flash. */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="flex min-h-dvh flex-col">
+      <body className="bg-ui-background text-ui-foreground flex min-h-dvh flex-col">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <SkipLink label={t('skipToContent')} />
           <TopNav />

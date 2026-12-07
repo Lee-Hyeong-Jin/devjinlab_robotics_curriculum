@@ -14,9 +14,10 @@ import { getAdminViewer } from '@/lib/admin-viewer'
  * refuses the request behind it either way.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  const [t, tMonitoring] = await Promise.all([
+  const [t, tMonitoring, tNav] = await Promise.all([
     getTranslations('admin'),
     getTranslations('monitoring'),
+    getTranslations('nav'),
   ])
   if (!(await getAdminViewer())) return <Forbidden />
 
@@ -29,7 +30,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[11.5rem_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[12rem_minmax(0,1fr)] xl:gap-8">
-      <AdminNav label={t('nav')} items={items} />
+      <AdminNav label={t('nav')} closeLabel={tNav('closeMenu')} items={items} />
       <div className="min-w-0">
         <AdminBreadcrumb
           label={t('breadcrumb')}

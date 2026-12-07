@@ -1,5 +1,7 @@
 'use client'
 
+import { NativeSelect } from '@/components/ui/native-select'
+
 import { useRouter } from 'next/navigation'
 import { useOptimistic, useTransition } from 'react'
 
@@ -19,10 +21,9 @@ export function CommunitySortSelect({
   const [selectedSort, setSelectedSort] = useOptimistic<PostSort>(sort)
 
   return (
-    <label className="text-muted flex flex-wrap items-center gap-2 self-start text-sm font-medium">
+    <label className="text-ui-muted-foreground flex flex-wrap items-center gap-2 self-start text-sm font-medium">
       {label}
-      <select
-        className="bg-surface border-border-default text-primary min-h-11 rounded-lg border px-3 py-2 text-base sm:text-sm"
+      <NativeSelect
         value={selectedSort}
         onChange={(event) => {
           const nextSort = event.currentTarget.value as PostSort
@@ -37,7 +38,7 @@ export function CommunitySortSelect({
             {optionLabel}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   )
 }

@@ -3,9 +3,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
-import { Card } from '@/components/Card'
+import { AuthPanel } from '@/components/AuthPanel'
 import { ActionForm } from '@/components/form/ActionForm'
-import { PageHeader } from '@/components/PageHeader'
 import { ProviderButtons } from '@/components/ProviderButtons'
 import { signup } from '@/lib/actions/auth'
 import { getAuthProviders } from '@/lib/api/queries'
@@ -24,53 +23,50 @@ export default async function SignupPage() {
   const providers = await getAuthProviders()
 
   return (
-    <div className="auth-shell">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <Card className="p-5 sm:p-7">
-        <ActionForm
-          action={signup}
-          submitLabel={t('submit')}
-          pendingLabel={t('submitting')}
-          fields={[
-            {
-              name: 'email',
-              label: t('email'),
-              kind: 'email',
-              autoComplete: 'email',
-              required: true,
-            },
-            {
-              name: 'displayName',
-              label: t('displayName'),
-              autoComplete: 'name',
-              hint: t('displayNameHint'),
-            },
-            {
-              name: 'password',
-              label: t('password'),
-              kind: 'password',
-              autoComplete: 'new-password',
-              required: true,
-              minLength: 8,
-              hint: t('passwordHint'),
-            },
-            {
-              name: 'passwordConfirm',
-              label: t('passwordConfirm'),
-              kind: 'password',
-              autoComplete: 'new-password',
-              required: true,
-            },
-          ]}
-        />
-        <ProviderButtons providers={providers} withHeading className="mt-5" />
-        <p className="border-border-default text-muted mt-5 border-t pt-4 text-sm">
-          {t('haveAccount')}{' '}
-          <Link href="/login" className="text-accent underline underline-offset-2">
-            {t('loginLink')}
-          </Link>
-        </p>
-      </Card>
-    </div>
+    <AuthPanel title={t('title')} subtitle={t('subtitle')}>
+      <ActionForm
+        action={signup}
+        submitLabel={t('submit')}
+        pendingLabel={t('submitting')}
+        fields={[
+          {
+            name: 'email',
+            label: t('email'),
+            kind: 'email',
+            autoComplete: 'email',
+            required: true,
+          },
+          {
+            name: 'displayName',
+            label: t('displayName'),
+            autoComplete: 'name',
+            hint: t('displayNameHint'),
+          },
+          {
+            name: 'password',
+            label: t('password'),
+            kind: 'password',
+            autoComplete: 'new-password',
+            required: true,
+            minLength: 8,
+            hint: t('passwordHint'),
+          },
+          {
+            name: 'passwordConfirm',
+            label: t('passwordConfirm'),
+            kind: 'password',
+            autoComplete: 'new-password',
+            required: true,
+          },
+        ]}
+      />
+      <ProviderButtons providers={providers} withHeading className="mt-5" />
+      <p className="border-ui-border text-ui-muted-foreground mt-5 border-t pt-4 text-sm">
+        {t('haveAccount')}{' '}
+        <Link href="/login" className="text-ui-accent-foreground underline underline-offset-2">
+          {t('loginLink')}
+        </Link>
+      </p>
+    </AuthPanel>
   )
 }

@@ -25,7 +25,7 @@ export function ResourceRow({
 }: ResourceRowProps) {
   const host = hostnameOf(url)
   return (
-    <li className="border-border-default flex flex-col gap-1 border-b py-3 last:border-b-0">
+    <li className="border-ui-border flex flex-col gap-1 border-b py-3 last:border-b-0">
       <div className="flex flex-wrap items-center gap-2">
         {kind && kindLabel ? <Chip tone={RESOURCE_KIND_TONE[kind]}>{kindLabel}</Chip> : null}
         {url ? (
@@ -33,17 +33,17 @@ export function ResourceRow({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-accent text-sm font-medium underline underline-offset-2"
+            className="text-ui-accent-foreground text-sm font-medium underline underline-offset-2"
           >
             {title}
             <span className="sr-only"> ({externalLabel})</span>
           </a>
         ) : (
-          <span className="text-primary text-sm font-medium">{title}</span>
+          <span className="text-ui-foreground text-sm font-medium">{title}</span>
         )}
-        {host ? <span className="text-muted text-xs">{host}</span> : null}
+        {host ? <span className="text-ui-muted-foreground text-xs">{host}</span> : null}
       </div>
-      {note ? <p className="text-muted text-sm">{note}</p> : null}
+      {note ? <p className="text-ui-muted-foreground text-sm">{note}</p> : null}
     </li>
   )
 }

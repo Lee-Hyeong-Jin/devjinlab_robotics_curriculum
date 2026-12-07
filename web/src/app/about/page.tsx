@@ -59,11 +59,11 @@ export default async function AboutPage() {
       <div className="flex max-w-3xl flex-col gap-6">
         {sections.slice(0, 2).map(([id, title, paragraphs]) => (
           <section key={id} aria-labelledby={`about-${id}`}>
-            <h2 id={`about-${id}`} className="text-primary text-lg font-bold">
+            <h2 id={`about-${id}`} className="text-ui-foreground text-lg font-bold">
               {title}
             </h2>
             {paragraphs.map((paragraph) => (
-              <p key={paragraph} className="text-muted mt-2 text-sm">
+              <p key={paragraph} className="text-ui-muted-foreground mt-2 text-sm">
                 {paragraph}
               </p>
             ))}
@@ -71,11 +71,11 @@ export default async function AboutPage() {
         ))}
 
         <Card as="section" aria-labelledby="about-checked">
-          <h2 id="about-checked" className="text-primary font-semibold">
+          <h2 id="about-checked" className="text-ui-foreground font-semibold">
             {t('checkedTitle')}
           </h2>
-          <p className="text-muted mt-1 text-sm">{t('checkedLead')}</p>
-          <ul className="text-muted mt-3 flex list-disc flex-col gap-1.5 pl-5 text-sm">
+          <p className="text-ui-muted-foreground mt-1 text-sm">{t('checkedLead')}</p>
+          <ul className="text-ui-muted-foreground mt-3 flex list-disc flex-col gap-1.5 pl-5 text-sm">
             {checked.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -83,10 +83,10 @@ export default async function AboutPage() {
         </Card>
 
         <Card as="section" aria-labelledby="about-unchecked">
-          <h2 id="about-unchecked" className="text-primary font-semibold">
+          <h2 id="about-unchecked" className="text-ui-foreground font-semibold">
             {t('uncheckedTitle')}
           </h2>
-          <ul className="text-muted mt-3 flex list-disc flex-col gap-1.5 pl-5 text-sm">
+          <ul className="text-ui-muted-foreground mt-3 flex list-disc flex-col gap-1.5 pl-5 text-sm">
             {unchecked.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -95,11 +95,11 @@ export default async function AboutPage() {
 
         {sections.slice(2).map(([id, title, paragraphs]) => (
           <section key={id} aria-labelledby={`about-${id}`}>
-            <h2 id={`about-${id}`} className="text-primary text-lg font-bold">
+            <h2 id={`about-${id}`} className="text-ui-foreground text-lg font-bold">
               {title}
             </h2>
             {paragraphs.map((paragraph) => (
-              <p key={paragraph} className="text-muted mt-2 text-sm">
+              <p key={paragraph} className="text-ui-muted-foreground mt-2 text-sm">
                 {paragraph}
               </p>
             ))}
@@ -107,10 +107,10 @@ export default async function AboutPage() {
         ))}
 
         <section aria-labelledby="about-report">
-          <h2 id="about-report" className="text-primary text-lg font-bold">
+          <h2 id="about-report" className="text-ui-foreground text-lg font-bold">
             {t('reportTitle')}
           </h2>
-          <p className="text-muted mt-2 text-sm">{t('reportBody')}</p>
+          <p className="text-ui-muted-foreground mt-2 text-sm">{t('reportBody')}</p>
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
             {repository ? (
               <>
@@ -118,7 +118,7 @@ export default async function AboutPage() {
                   href={`${repository}/issues/new?template=content_issue.yml`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-accent underline underline-offset-2"
+                  className="text-ui-accent-foreground underline underline-offset-2"
                 >
                   {t('reportLink')}
                 </a>
@@ -126,13 +126,16 @@ export default async function AboutPage() {
                   href={`${repository}/blob/main/CONTRIBUTING.md`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-accent underline underline-offset-2"
+                  className="text-ui-accent-foreground underline underline-offset-2"
                 >
                   {t('contributeLink')}
                 </a>
               </>
             ) : null}
-            <Link href="/roadmap" className="text-accent underline underline-offset-2">
+            <Link
+              href="/roadmap"
+              className="text-ui-accent-foreground underline underline-offset-2"
+            >
               {t('roadmapLink')}
             </Link>
           </p>

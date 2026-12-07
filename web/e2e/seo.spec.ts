@@ -149,6 +149,10 @@ test('the home page is the front door when the curriculum is published', async (
   }
   expect(robots).toContain('index')
   expect(robots).not.toContain('noindex')
+  const homeLink = page
+    .getByRole('navigation', { name: /주요 메뉴|Main navigation/ })
+    .getByRole('link', { name: /^(홈|Home)$/ })
+  await expect(homeLink).toHaveAttribute('aria-current', 'page')
   const canonical = await page.locator('link[rel="canonical"]').getAttribute('href')
   expect(new URL(canonical ?? '').pathname).toBe('/')
 
@@ -399,6 +403,12 @@ test('the tutorials index links every lesson from one page', async ({ page }) =>
   expect(response?.status()).toBe(200)
   await expect(page.locator('main h1')).toHaveText(/Robotics tutorials/i)
   expect(await page.title()).toMatch(/Robotics Tutorials/i)
+  const index = page.getByRole('navigation', { name: 'Modules on this page' })
+  await expect(index).toBeHidden()
+  await page.getByText('Modules on this page', { exact: true }).click()
+  await expect(index.getByRole('link').first()).toBeVisible()
+  await index.getByRole('link').first().click()
+  expect(new URL(page.url()).hash).toMatch(/^#.+/)
   // A reader who came for one topic, and a crawler, reach any lesson in one step from here.
   const lessons = await page
     .locator('main a[href^="/modules/"]')

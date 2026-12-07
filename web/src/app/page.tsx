@@ -108,7 +108,7 @@ export default async function DashboardPage() {
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
 
       {status ? (
-        <div className="bg-border-default border-border-default grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border lg:grid-cols-4">
+        <div className="bg-border-default border-ui-border rounded-ui-panel grid grid-cols-2 gap-px overflow-hidden border lg:grid-cols-4">
           <StatTile
             compact
             // With several courses this figure covers all of them, and says so: "course
@@ -141,7 +141,10 @@ export default async function DashboardPage() {
             label={t('dueCards')}
             value={t('dueCardsValue', { count: status.due_cards ?? 0 })}
             hint={
-              <Link href="/review" className="text-accent underline underline-offset-2">
+              <Link
+                href="/review"
+                className="text-ui-accent-foreground underline underline-offset-2"
+              >
                 {t('dueCardsLink')}
               </Link>
             }
@@ -154,14 +157,14 @@ export default async function DashboardPage() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
         <div className="flex flex-col gap-6">
           <Card as="section" aria-labelledby="current-heading">
-            <h2 id="current-heading" className="text-primary mb-3 font-semibold">
+            <h2 id="current-heading" className="text-ui-foreground mb-3 font-semibold">
               {t('current')}
             </h2>
             {currentModule ? (
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   {currentStage ? <Chip tone="accent">{currentStage.levelLabel}</Chip> : null}
-                  <span className="text-primary font-medium">{currentModule.title}</span>
+                  <span className="text-ui-foreground font-medium">{currentModule.title}</span>
                 </div>
                 <ProgressBar
                   className="max-w-sm"
@@ -171,15 +174,17 @@ export default async function DashboardPage() {
                 />
               </div>
             ) : (
-              <p className="text-muted text-sm">{t('noCurrent')}</p>
+              <p className="text-ui-muted-foreground text-sm">{t('noCurrent')}</p>
             )}
 
             {recommended ? (
-              <div className="bg-accent-light mt-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] px-4 py-3">
+              <div className="bg-ui-accent rounded-ui-control mt-4 flex flex-wrap items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-muted text-xs">{t('nextLesson')}</p>
-                  <p className="text-primary text-sm font-medium">{recommended.lesson.title}</p>
-                  <p className="text-muted text-xs">{recommended.reason}</p>
+                  <p className="text-ui-muted-foreground text-xs">{t('nextLesson')}</p>
+                  <p className="text-ui-foreground text-sm font-medium">
+                    {recommended.lesson.title}
+                  </p>
+                  <p className="text-ui-muted-foreground text-xs">{recommended.reason}</p>
                 </div>
                 <ButtonLink
                   href={`/modules/${recommended.lesson.module_id}/${recommended.lesson.id}`}
@@ -192,7 +197,7 @@ export default async function DashboardPage() {
 
           {perCourse.length > 0 ? (
             <Card as="section" aria-labelledby="courses-heading">
-              <h2 id="courses-heading" className="text-primary mb-3 font-semibold">
+              <h2 id="courses-heading" className="text-ui-foreground mb-3 font-semibold">
                 {tCourse('progressHeading')}
               </h2>
               <ul className="flex flex-col gap-4">
@@ -201,11 +206,11 @@ export default async function DashboardPage() {
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <Link
                         href={`/roadmap?course=${encodeURIComponent(row.course.id)}`}
-                        className="text-accent text-sm font-medium underline underline-offset-2"
+                        className="text-ui-accent-foreground text-sm font-medium underline underline-offset-2"
                       >
                         {row.course.title}
                       </Link>
-                      <span className="text-muted text-xs tabular-nums">
+                      <span className="text-ui-muted-foreground text-xs tabular-nums">
                         {tCourse('lessonCount', { count: row.lessonsTotal })}
                       </span>
                     </div>
@@ -234,19 +239,19 @@ export default async function DashboardPage() {
         <div className="flex flex-col gap-6">
           {openSession ? (
             <Card as="section" aria-labelledby="open-session-heading">
-              <h2 id="open-session-heading" className="text-primary mb-2 font-semibold">
+              <h2 id="open-session-heading" className="text-ui-foreground mb-2 font-semibold">
                 {t('openSession')}
               </h2>
-              <p className="text-primary text-sm">
+              <p className="text-ui-foreground text-sm">
                 <Link
                   href={`/lessons/${encodeURIComponent(openSession.lesson_id)}`}
-                  className="text-accent underline underline-offset-2"
+                  className="text-ui-accent-foreground underline underline-offset-2"
                 >
                   {lessons.find((row) => row.lesson.id === openSession.lesson_id)?.lesson.title ??
                     openSession.lesson_id}
                 </Link>
               </p>
-              <p className="text-muted mt-1 text-xs">
+              <p className="text-ui-muted-foreground mt-1 text-xs">
                 {t('openSessionSince', { at: formatDateTime(openSession.started_at, locale) })}
               </p>
             </Card>
@@ -254,7 +259,7 @@ export default async function DashboardPage() {
 
           {status ? (
             <Card as="section" aria-labelledby="recent-heading">
-              <h2 id="recent-heading" className="text-primary mb-3 font-semibold">
+              <h2 id="recent-heading" className="text-ui-foreground mb-3 font-semibold">
                 {t('recent')}
               </h2>
               {(() => {
@@ -267,14 +272,14 @@ export default async function DashboardPage() {
                   )
                   .slice(0, 5)
                 if (recent.length === 0) {
-                  return <p className="text-muted text-sm">{t('noRecent')}</p>
+                  return <p className="text-ui-muted-foreground text-sm">{t('noRecent')}</p>
                 }
                 return (
                   <ul className="flex flex-col gap-3">
                     {recent.map((entry) => (
                       <li key={entry.lesson.id} className="flex flex-col">
-                        <span className="text-primary text-sm">{entry.lesson.title}</span>
-                        <span className="text-muted text-xs">
+                        <span className="text-ui-foreground text-sm">{entry.lesson.title}</span>
+                        <span className="text-ui-muted-foreground text-xs">
                           {tState(lessonLockState(entry))} ·{' '}
                           {formatDateTime(entry.completed_at ?? entry.started_at, locale)}
                         </span>

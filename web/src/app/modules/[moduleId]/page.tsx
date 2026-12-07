@@ -100,7 +100,7 @@ export default async function ModulePage({ params }: Params) {
         title={mod.title ?? moduleId}
         subtitle={renderInlineMarkdown(mod.summary) ?? mod.summary}
         eyebrow={
-          <Link href="/roadmap" className="text-accent underline underline-offset-2">
+          <Link href="/roadmap" className="text-ui-accent-foreground underline underline-offset-2">
             ← {t('backToRoadmap')}
           </Link>
         }
@@ -116,7 +116,7 @@ export default async function ModulePage({ params }: Params) {
             ) : null}
             <Link
               href={`/reports/modules/${encodeURIComponent(moduleId)}`}
-              className="text-accent text-sm underline underline-offset-2"
+              className="text-ui-accent-foreground text-sm underline underline-offset-2"
             >
               {t('report')}
             </Link>
@@ -125,7 +125,7 @@ export default async function ModulePage({ params }: Params) {
       />
 
       {mod.outcome ? (
-        <p className="text-primary mb-4 max-w-3xl text-sm">
+        <p className="text-ui-foreground mb-4 max-w-3xl text-sm">
           <span className="font-semibold">{t('outcomeLabel')}</span> {mod.outcome}
         </p>
       ) : null}
@@ -139,11 +139,11 @@ export default async function ModulePage({ params }: Params) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
         <Card as="section" className="p-2" aria-labelledby="lessons-heading">
-          <h2 id="lessons-heading" className="text-primary px-3 py-2 font-semibold">
+          <h2 id="lessons-heading" className="text-ui-foreground px-3 py-2 font-semibold">
             {t('lessons')}
           </h2>
           {lessons.length === 0 ? (
-            <p className="text-muted px-3 py-4 text-sm">{t('empty')}</p>
+            <p className="text-ui-muted-foreground px-3 py-4 text-sm">{t('empty')}</p>
           ) : (
             <ul className="flex flex-col">
               {lessons.map((lesson, index) => (
@@ -166,7 +166,7 @@ export default async function ModulePage({ params }: Params) {
         </Card>
 
         <Card as="section" aria-labelledby="module-resources-heading">
-          <h2 id="module-resources-heading" className="text-primary mb-2 font-semibold">
+          <h2 id="module-resources-heading" className="text-ui-foreground mb-2 font-semibold">
             {t('resources')}
           </h2>
           {resources && resources.length > 0 ? (
@@ -184,7 +184,7 @@ export default async function ModulePage({ params }: Params) {
               ))}
             </ul>
           ) : (
-            <p className="text-muted text-sm">—</p>
+            <p className="text-ui-muted-foreground text-sm">—</p>
           )}
         </Card>
       </div>

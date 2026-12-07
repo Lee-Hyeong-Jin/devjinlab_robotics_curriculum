@@ -128,8 +128,9 @@ test('an operator-sent reset mail leads to the same screen', async ({ page }) =>
   await page.goto(`/admin/users?q=${encodeURIComponent(learner.email)}`)
   await page.locator('a[href^="/admin/users/"]').first().click()
   await page.waitForURL(/\/admin\/users\/\d+/)
-  page.once('dialog', (dialog) => dialog.accept())
-  await page.getByRole('button', { name: /재설정 메일|reset/i }).click()
+  const sendReset = { name: /재설정 메일|reset/i }
+  await page.getByRole('button', sendReset).click()
+  await page.getByRole('dialog').getByRole('button', sendReset).click()
   // The operator is told it was sent (it used to say it failed).
   await expect(page.locator('[data-flash]')).toContainText(/보냈|sent/i)
 

@@ -24,10 +24,7 @@ export function PaperList({ papers }: PaperListProps) {
   return (
     <ul className="flex flex-col gap-3">
       {papers.map((paper) => (
-        <li
-          key={paper.id}
-          className="border-border-default border-t pt-3 first:border-t-0 first:pt-0"
-        >
+        <li key={paper.id} className="border-ui-border border-t pt-3 first:border-t-0 first:pt-0">
           <div className="mb-1 flex flex-wrap items-center gap-1.5">
             <Chip tone={paper.required ? 'accent' : 'neutral'}>
               {paper.required ? t('required') : t('optional')}
@@ -40,15 +37,19 @@ export function PaperList({ papers }: PaperListProps) {
               href={paper.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-accent text-sm font-medium underline underline-offset-2"
+              className="text-ui-accent-foreground text-sm font-medium underline underline-offset-2"
             >
               {paper.title}
             </a>
           ) : (
-            <span className="text-primary text-sm font-medium">{paper.title}</span>
+            <span className="text-ui-foreground text-sm font-medium">{paper.title}</span>
           )}
-          {paper.citation ? <p className="text-muted mt-0.5 text-xs">{paper.citation}</p> : null}
-          {paper.note ? <p className="text-muted mt-1 text-xs">{paper.note}</p> : null}
+          {paper.citation ? (
+            <p className="text-ui-muted-foreground mt-0.5 text-xs">{paper.citation}</p>
+          ) : null}
+          {paper.note ? (
+            <p className="text-ui-muted-foreground mt-1 text-xs">{paper.note}</p>
+          ) : null}
         </li>
       ))}
     </ul>

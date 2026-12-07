@@ -2,7 +2,8 @@
 
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 
-import { cx } from '@/lib/cx'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
   label: string
@@ -26,33 +27,29 @@ export function Field({ label, name, error, hint, className, ...rest }: FieldPro
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-primary text-sm font-medium">
+      <Label htmlFor={id}>
         {label}
         {rest.required ? (
-          <span className="text-danger ml-1" aria-hidden="true">
+          <span className="text-ui-destructive ml-1" aria-hidden="true">
             *
           </span>
         ) : null}
-      </label>
-      <input
+      </Label>
+      <Input
         id={id}
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={cx(
-          'bg-surface text-primary placeholder:text-muted min-h-11 w-full rounded-lg border px-3 py-2 text-base sm:text-sm',
-          error ? 'border-danger' : 'border-border-default',
-          className,
-        )}
+        className={className}
         {...rest}
       />
       {hint ? (
-        <p id={hintId} className="text-muted text-xs">
+        <p id={hintId} className="text-ui-muted-foreground text-xs">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="text-danger text-xs">
+        <p id={errorId} className="text-ui-destructive text-xs">
           {error}
         </p>
       ) : null}

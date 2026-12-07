@@ -27,7 +27,7 @@ export default async function QuizPage({ params }: Params) {
   const back = (
     <Link
       href={`/modules/${moduleId}/${lessonId}`}
-      className="text-accent underline underline-offset-2"
+      className="text-ui-accent-foreground underline underline-offset-2"
     >
       ← {t('backToLesson')}
     </Link>

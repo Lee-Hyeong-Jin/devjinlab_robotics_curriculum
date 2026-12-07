@@ -1,5 +1,7 @@
 'use client'
 
+import { NativeSelect } from '@/components/ui/native-select'
+
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useId, useTransition } from 'react'
@@ -42,19 +44,20 @@ export function LocaleSwitcher() {
       <label htmlFor={id} className="sr-only">
         {t('language')}
       </label>
-      <select
+      <NativeSelect
         id={id}
         value={current}
         disabled={pending}
         onChange={(event) => choose(event.target.value)}
-        className="bg-subtle text-primary border-border-default min-h-11 rounded-lg border px-2 py-1 text-sm xl:min-h-0 xl:text-xs"
+        density="compact"
+        className="bg-ui-secondary"
       >
         {LOCALES.map((locale) => (
           <option key={locale} value={locale}>
             {LABEL[locale]}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   )
 }

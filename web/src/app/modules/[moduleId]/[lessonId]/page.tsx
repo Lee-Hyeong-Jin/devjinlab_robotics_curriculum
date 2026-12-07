@@ -165,7 +165,10 @@ export default async function LessonPage({ params, searchParams }: Params) {
         title={lesson.title ?? lessonId}
         subtitle={renderInlineMarkdown(lesson.summary)}
         eyebrow={
-          <Link href={`/modules/${moduleId}`} className="text-accent underline underline-offset-2">
+          <Link
+            href={`/modules/${moduleId}`}
+            className="text-ui-accent-foreground underline underline-offset-2"
+          >
             ← {mod?.title ?? t('toModule')}
           </Link>
         }
@@ -198,16 +201,16 @@ export default async function LessonPage({ params, searchParams }: Params) {
         <div className="flex min-w-0 flex-col gap-6">
           {missingPrerequisites.length > 0 ? (
             <Card as="section" aria-labelledby="prereq-heading">
-              <h2 id="prereq-heading" className="text-primary mb-1 font-semibold">
+              <h2 id="prereq-heading" className="text-ui-foreground mb-1 font-semibold">
                 {t('prereqPendingTitle')}
               </h2>
-              <p className="text-muted mb-2 text-sm">{t('prereqPendingBody')}</p>
+              <p className="text-ui-muted-foreground mb-2 text-sm">{t('prereqPendingBody')}</p>
               <ul className="flex flex-wrap gap-2">
                 {missingPrerequisites.map((id) => (
                   <li key={id}>
                     <Link
                       href={`/lessons/${encodeURIComponent(id)}`}
-                      className="bg-subtle text-primary border-border-default hover:bg-surface inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 font-mono text-xs wrap-anywhere"
+                      className="bg-ui-secondary text-ui-foreground border-ui-border hover:bg-ui-card inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 font-mono text-xs wrap-anywhere"
                     >
                       {id}
                     </Link>
@@ -219,10 +222,10 @@ export default async function LessonPage({ params, searchParams }: Params) {
           {studyMethod.content ? (
             <Card
               as="section"
-              className="bg-accent-light border-border-accent"
+              className="bg-ui-accent border-border-accent"
               aria-labelledby="study-method-heading"
             >
-              <h2 id="study-method-heading" className="text-accent mb-2 font-bold">
+              <h2 id="study-method-heading" className="text-ui-accent-foreground mb-2 font-bold">
                 {t('studyMethod')}
               </h2>
               <MarkdownBody>{studyMethod.content}</MarkdownBody>
@@ -231,10 +234,10 @@ export default async function LessonPage({ params, searchParams }: Params) {
 
           {lesson.objectives && lesson.objectives.length > 0 ? (
             <Card as="section" aria-labelledby="objectives-heading">
-              <h2 id="objectives-heading" className="text-primary mb-2 font-semibold">
+              <h2 id="objectives-heading" className="text-ui-foreground mb-2 font-semibold">
                 {t('objectives')}
               </h2>
-              <ul className="text-primary list-disc pl-5 text-sm">
+              <ul className="text-ui-foreground list-disc pl-5 text-sm">
                 {lesson.objectives.map((objective, index) => (
                   <li key={index} className="markdown-body">
                     {renderInlineMarkdown(objective)}
@@ -248,12 +251,12 @@ export default async function LessonPage({ params, searchParams }: Params) {
             <h2 id="lesson-body-heading" className="sr-only">
               {t('body')}
             </h2>
-            <MarkdownBody empty={<p className="text-muted text-sm">{t('empty')}</p>}>
+            <MarkdownBody empty={<p className="text-ui-muted-foreground text-sm">{t('empty')}</p>}>
               {body.content}
             </MarkdownBody>
           </Card>
 
-          <p className="text-muted text-sm">
+          <p className="text-ui-muted-foreground text-sm">
             {updated ? (
               <>
                 {t('lastUpdated')} <time dateTime={updated}>{formatDate(updated, locale)}</time>
@@ -266,19 +269,19 @@ export default async function LessonPage({ params, searchParams }: Params) {
                   date: formatDate(lesson.review.date, locale),
                 })
               : t('notReviewed')}{' '}
-            <Link href="/about" className="text-accent underline underline-offset-2">
+            <Link href="/about" className="text-ui-accent-foreground underline underline-offset-2">
               {t('howWritten')}
             </Link>
           </p>
 
           {repository ? (
-            <p className="text-muted flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            <p className="text-ui-muted-foreground flex flex-wrap gap-x-5 gap-y-1 text-sm">
               <span>{t('feedbackPrompt')}</span>
               <a
                 href={lessonIssueUrl(repository, lesson.id, lesson.title)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-accent underline underline-offset-2"
+                className="text-ui-accent-foreground underline underline-offset-2"
               >
                 {t('reportProblem')}
               </a>
@@ -287,7 +290,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
                   href={editUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-accent underline underline-offset-2"
+                  className="text-ui-accent-foreground underline underline-offset-2"
                 >
                   {t('suggestEdit')}
                 </a>
@@ -297,10 +300,10 @@ export default async function LessonPage({ params, searchParams }: Params) {
 
           {problems.length > 0 ? (
             <Card as="section" aria-labelledby="problem-set-heading">
-              <h2 id="problem-set-heading" className="text-primary mb-1 font-semibold">
+              <h2 id="problem-set-heading" className="text-ui-foreground mb-1 font-semibold">
                 {tProblem('heading', { count: problems.length })}
               </h2>
-              <p className="text-muted mb-4 text-sm">{tProblem('hint')}</p>
+              <p className="text-ui-muted-foreground mb-4 text-sm">{tProblem('hint')}</p>
               <ProblemSet problems={problems} />
             </Card>
           ) : null}
@@ -312,7 +315,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
             {lesson.prev_lesson_id ? (
               <Link
                 href={`/modules/${moduleId}/${lesson.prev_lesson_id}`}
-                className="text-accent text-sm underline underline-offset-2"
+                className="text-ui-accent-foreground text-sm underline underline-offset-2"
               >
                 ← {t('prev')}
               </Link>
@@ -322,7 +325,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
             {lesson.next_lesson_id ? (
               <Link
                 href={`/modules/${moduleId}/${lesson.next_lesson_id}`}
-                className="text-accent text-sm underline underline-offset-2"
+                className="text-ui-accent-foreground text-sm underline underline-offset-2"
               >
                 {t('next')} →
               </Link>
@@ -342,7 +345,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
           aria-label={t('onThisPage')}
         >
           <Card as="section" aria-labelledby="quiz-link-heading">
-            <h2 id="quiz-link-heading" className="text-primary mb-2 text-sm font-semibold">
+            <h2 id="quiz-link-heading" className="text-ui-foreground mb-2 text-sm font-semibold">
               {tQuiz('title')}
             </h2>
             <ButtonLink href={`/modules/${moduleId}/${lessonId}/quiz`} kind="secondary">
@@ -359,7 +362,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
 
           {sectionHeadings.length > 0 ? (
             <Card as="nav" aria-labelledby="toc-heading">
-              <h2 id="toc-heading" className="text-primary mb-2 text-sm font-semibold">
+              <h2 id="toc-heading" className="text-ui-foreground mb-2 text-sm font-semibold">
                 {t('onThisPage')}
               </h2>
               <ul className="flex flex-col gap-1">
@@ -367,7 +370,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
                   <li key={heading.id}>
                     <a
                       href={`#${heading.id}`}
-                      className="text-muted hover:text-accent flex min-h-8 items-center py-1 text-sm wrap-anywhere"
+                      className="text-ui-muted-foreground hover:text-ui-accent-foreground flex min-h-8 items-center py-1 text-sm wrap-anywhere"
                     >
                       {heading.text}
                     </a>
@@ -379,7 +382,10 @@ export default async function LessonPage({ params, searchParams }: Params) {
 
           {lesson.prerequisites.length > 0 ? (
             <Card as="section" aria-labelledby="prerequisites-heading">
-              <h2 id="prerequisites-heading" className="text-primary mb-2 text-sm font-semibold">
+              <h2
+                id="prerequisites-heading"
+                className="text-ui-foreground mb-2 text-sm font-semibold"
+              >
                 {t('prerequisites')}
               </h2>
               <ul className="flex flex-col gap-1">
@@ -387,7 +393,7 @@ export default async function LessonPage({ params, searchParams }: Params) {
                   <li key={id}>
                     <Link
                       href={`/lessons/${encodeURIComponent(id)}`}
-                      className="text-accent font-mono text-xs underline underline-offset-2"
+                      className="text-ui-accent-foreground font-mono text-xs underline underline-offset-2"
                     >
                       {id}
                     </Link>
@@ -399,16 +405,18 @@ export default async function LessonPage({ params, searchParams }: Params) {
 
           {lesson.activities && lesson.activities.length > 0 ? (
             <Card as="section" aria-labelledby="activities-heading">
-              <h2 id="activities-heading" className="text-primary mb-2 text-sm font-semibold">
+              <h2 id="activities-heading" className="text-ui-foreground mb-2 text-sm font-semibold">
                 {t('activities')}
               </h2>
               <ul className="flex flex-col gap-2">
                 {lesson.activities.map((activity, index) => (
                   <li key={activity.id ?? index} className="flex flex-wrap items-center gap-2">
                     {activity.kind ? <Chip>{tActivity(activity.kind)}</Chip> : null}
-                    <span className="text-primary min-w-0 flex-1 text-sm">{activity.title}</span>
+                    <span className="text-ui-foreground min-w-0 flex-1 text-sm">
+                      {activity.title}
+                    </span>
                     {activity.estimated_minutes ? (
-                      <span className="text-muted text-xs">
+                      <span className="text-ui-muted-foreground text-xs">
                         {formatMinutes(activity.estimated_minutes, locale)}
                       </span>
                     ) : null}
@@ -420,7 +428,10 @@ export default async function LessonPage({ params, searchParams }: Params) {
 
           {lesson.papers && lesson.papers.length > 0 ? (
             <Card as="section" aria-labelledby="lesson-papers-heading">
-              <h2 id="lesson-papers-heading" className="text-primary mb-2 text-sm font-semibold">
+              <h2
+                id="lesson-papers-heading"
+                className="text-ui-foreground mb-2 text-sm font-semibold"
+              >
                 {tPaper('heading')}
               </h2>
               <PaperList papers={lesson.papers} />
@@ -429,7 +440,10 @@ export default async function LessonPage({ params, searchParams }: Params) {
 
           {lesson.resources && lesson.resources.length > 0 ? (
             <Card as="section" aria-labelledby="lesson-resources-heading">
-              <h2 id="lesson-resources-heading" className="text-primary mb-1 text-sm font-semibold">
+              <h2
+                id="lesson-resources-heading"
+                className="text-ui-foreground mb-1 text-sm font-semibold"
+              >
                 {t('resources')}
               </h2>
               <ul>
@@ -450,7 +464,10 @@ export default async function LessonPage({ params, searchParams }: Params) {
 
           {siblings.length > 0 ? (
             <Card as="nav" className="p-2" aria-labelledby="siblings-heading">
-              <h2 id="siblings-heading" className="text-primary px-3 py-2 text-sm font-semibold">
+              <h2
+                id="siblings-heading"
+                className="text-ui-foreground px-3 py-2 text-sm font-semibold"
+              >
                 {mod?.title ?? t('toModule')}
               </h2>
               <ul className="flex flex-col">

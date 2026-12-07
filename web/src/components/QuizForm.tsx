@@ -77,7 +77,7 @@ export function QuizForm({ moduleId, lessonId, questions }: QuizFormProps) {
       <span className="flex flex-col gap-1">
         {picked.map((n) => (
           <span key={n} className="flex gap-2">
-            <span className="text-muted shrink-0 font-mono text-xs">{n}.</span>
+            <span className="text-ui-muted-foreground shrink-0 font-mono text-xs">{n}.</span>
             <span className="markdown-body min-w-0">{question.choices[n - 1]}</span>
           </span>
         ))}
@@ -98,17 +98,17 @@ export function QuizForm({ moduleId, lessonId, questions }: QuizFormProps) {
       {state.error ? <FormMessage tone="error">{state.error}</FormMessage> : null}
 
       {run ? (
-        <Card aria-labelledby="quiz-result" className="bg-accent-light border-border-accent">
-          <h2 id="quiz-result" tabIndex={-1} className="text-accent font-bold">
+        <Card aria-labelledby="quiz-result" className="bg-ui-accent border-border-accent">
+          <h2 id="quiz-result" tabIndex={-1} className="text-ui-accent-foreground font-bold">
             {t('resultHeading')}
           </h2>
-          <p className="text-primary mt-1 text-2xl font-semibold tabular-nums">
+          <p className="text-ui-foreground mt-1 text-2xl font-semibold tabular-nums">
             {t('percent', { percent: run.percent })}
           </p>
-          <p className="text-primary text-sm">
+          <p className="text-ui-foreground text-sm">
             {t('graded', { correct: run.correct, total: run.total })}
           </p>
-          <p className="text-muted mt-1 text-xs">{t('cardsCreated')}</p>
+          <p className="text-ui-muted-foreground mt-1 text-xs">{t('cardsCreated')}</p>
         </Card>
       ) : null}
 
@@ -123,17 +123,17 @@ export function QuizForm({ moduleId, lessonId, questions }: QuizFormProps) {
               <Card
                 className={
                   missing
-                    ? 'border-danger'
+                    ? 'border-ui-destructive'
                     : result
                       ? result.correct
                         ? 'border-border-accent'
-                        : 'border-danger'
+                        : 'border-ui-destructive'
                       : undefined
                 }
               >
                 <fieldset aria-describedby={missing ? `${name}-missing` : undefined}>
                   <legend className="mb-2 flex max-w-full flex-wrap items-center gap-2">
-                    <span className="text-muted text-xs font-semibold">
+                    <span className="text-ui-muted-foreground text-xs font-semibold">
                       {t('of', { n: index + 1, total: questions.length })}
                     </span>
                     {result ? (
@@ -141,21 +141,25 @@ export function QuizForm({ moduleId, lessonId, questions }: QuizFormProps) {
                         {result.correct ? t('correct') : t('incorrect')}
                       </Chip>
                     ) : null}
-                    <span className="text-primary block w-full overflow-x-auto font-medium">
+                    <span className="text-ui-foreground block w-full overflow-x-auto font-medium">
                       {question.prompt}
                     </span>
                     {question.type === 'multiple' ? (
-                      <span className="text-muted block w-full text-xs">{t('multipleHint')}</span>
+                      <span className="text-ui-muted-foreground block w-full text-xs">
+                        {t('multipleHint')}
+                      </span>
                     ) : null}
                   </legend>
 
                   {question.type === 'short' ? (
                     <label className="flex flex-col gap-1">
-                      <span className="text-muted text-xs">{t('shortAnswerLabel')}</span>
+                      <span className="text-ui-muted-foreground text-xs">
+                        {t('shortAnswerLabel')}
+                      </span>
                       <input
                         type="text"
                         name={name}
-                        className="bg-surface border-border-default text-primary min-h-11 w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
+                        className="bg-ui-card border-ui-border text-ui-foreground min-h-11 w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
                       />
                     </label>
                   ) : question.type === 'truefalse' ? (
@@ -166,13 +170,13 @@ export function QuizForm({ moduleId, lessonId, questions }: QuizFormProps) {
                       ].map((option) => (
                         <label
                           key={option.value}
-                          className="text-primary hover:bg-subtle -mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm"
+                          className="text-ui-foreground hover:bg-ui-secondary -mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm"
                         >
                           <input
                             type="radio"
                             name={name}
                             value={option.value}
-                            className="border-border-default size-5 shrink-0"
+                            className="border-ui-border size-5 shrink-0"
                           />
                           {option.label}
                         </label>
@@ -183,15 +187,15 @@ export function QuizForm({ moduleId, lessonId, questions }: QuizFormProps) {
                       {question.choices.map((choice, choiceIndex) => (
                         <label
                           key={choiceValue(choiceIndex)}
-                          className="text-primary hover:bg-subtle -mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm"
+                          className="text-ui-foreground hover:bg-ui-secondary -mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm"
                         >
                           <input
                             type={question.type === 'multiple' ? 'checkbox' : 'radio'}
                             name={name}
                             value={choiceValue(choiceIndex)}
-                            className="border-border-default size-5 shrink-0"
+                            className="border-ui-border size-5 shrink-0"
                           />
-                          <span className="text-muted shrink-0 font-mono text-xs">
+                          <span className="text-ui-muted-foreground shrink-0 font-mono text-xs">
                             {choiceValue(choiceIndex)}
                           </span>
                           <span className="markdown-body min-w-0 flex-1 overflow-x-auto">
@@ -203,29 +207,33 @@ export function QuizForm({ moduleId, lessonId, questions }: QuizFormProps) {
                   )}
 
                   {missing ? (
-                    <p id={`${name}-missing`} role="alert" className="text-danger mt-2 text-xs">
+                    <p
+                      id={`${name}-missing`}
+                      role="alert"
+                      className="text-ui-destructive mt-2 text-xs"
+                    >
                       {missing}
                     </p>
                   ) : null}
 
                   {result ? (
-                    <dl className="border-border-default mt-3 flex flex-col gap-1 border-t pt-3 text-sm">
+                    <dl className="border-ui-border mt-3 flex flex-col gap-1 border-t pt-3 text-sm">
                       <div className="flex gap-2">
-                        <dt className="text-muted">{t('yourAnswer')}</dt>
-                        <dd className="text-primary min-w-0">
+                        <dt className="text-ui-muted-foreground">{t('yourAnswer')}</dt>
+                        <dd className="text-ui-foreground min-w-0">
                           {givenAnswer(question, result.given)}
                         </dd>
                       </div>
                       <div className="flex gap-2">
-                        <dt className="text-muted">{t('correctAnswer')}</dt>
-                        <dd className="text-primary markdown-body min-w-0">
+                        <dt className="text-ui-muted-foreground">{t('correctAnswer')}</dt>
+                        <dd className="text-ui-foreground markdown-body min-w-0">
                           {state.correctAnswers?.[question.id] ?? result.correct_answer}
                         </dd>
                       </div>
                       {explanation || result.explanation ? (
                         <div className="mt-1">
-                          <dt className="text-muted">{t('explanation')}</dt>
-                          <dd className="text-primary">
+                          <dt className="text-ui-muted-foreground">{t('explanation')}</dt>
+                          <dd className="text-ui-foreground">
                             {explanation ? (
                               <MarkdownBody>{explanation}</MarkdownBody>
                             ) : (
@@ -249,7 +257,7 @@ export function QuizForm({ moduleId, lessonId, questions }: QuizFormProps) {
         </SubmitButton>
         <Link
           href={`/modules/${moduleId}/${lessonId}`}
-          className="text-accent text-sm underline underline-offset-2"
+          className="text-ui-accent-foreground text-sm underline underline-offset-2"
         >
           {t('backToLesson')}
         </Link>

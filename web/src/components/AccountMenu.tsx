@@ -19,7 +19,7 @@ export async function AccountMenu({ user }: { user: User | null }) {
     return (
       <Link
         href="/login"
-        className="text-muted hover:text-primary flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap"
+        className="text-ui-muted-foreground hover:text-ui-foreground flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap"
       >
         {t('signIn')}
       </Link>
@@ -31,7 +31,7 @@ export async function AccountMenu({ user }: { user: User | null }) {
       {hasRole(user, 'admin') ? (
         <Link
           href="/admin/users"
-          className="text-muted hover:text-primary flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap"
+          className="text-ui-muted-foreground hover:text-ui-foreground flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap"
         >
           {t('admin')}
         </Link>

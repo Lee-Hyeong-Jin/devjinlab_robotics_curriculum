@@ -39,7 +39,7 @@ export function ProviderButtons({
   return (
     <div className={cx('flex flex-col gap-2', className)}>
       {withHeading ? (
-        <p className="text-muted flex items-center gap-3 text-xs">
+        <p className="text-ui-muted-foreground flex items-center gap-3 text-xs">
           <span className="bg-border-default h-px flex-1" aria-hidden="true" />
           {t('providersHeading')}
           <span className="bg-border-default h-px flex-1" aria-hidden="true" />
@@ -50,7 +50,7 @@ export function ProviderButtons({
           <li key={provider.id}>
             <a
               href={providerStartHref(provider.start_url, returnTo)}
-              className="bg-surface text-primary border-border-default hover:bg-subtle inline-flex w-full items-center justify-center rounded-lg border px-4 py-2 text-sm font-medium"
+              className="bg-ui-card text-ui-foreground border-ui-border hover:bg-ui-secondary inline-flex w-full items-center justify-center rounded-lg border px-4 py-2 text-sm font-medium"
             >
               {variant === 'login'
                 ? t('continueWith', { name: provider.name })

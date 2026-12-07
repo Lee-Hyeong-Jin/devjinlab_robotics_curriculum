@@ -44,7 +44,7 @@ export function Flash() {
       className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4"
     >
       {message ? (
-        <p className="border-border-accent bg-success-light text-success pointer-events-auto max-w-md rounded-lg border px-4 py-2 text-sm shadow-lg">
+        <p className="border-border-accent bg-ui-success text-ui-success-foreground shadow-ui-raised pointer-events-auto max-w-md rounded-lg border px-4 py-2 text-sm">
           <span aria-hidden="true">✓ </span>
           {message}
         </p>

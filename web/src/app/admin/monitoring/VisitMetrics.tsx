@@ -21,9 +21,9 @@ export function VisitMetrics({ visits, t, locale, zone }: Props) {
   const none = t('noData')
   return (
     <>
-      <p className="text-muted mb-3 max-w-3xl text-sm">{t('visitsHint', { zone })}</p>
+      <p className="text-ui-muted-foreground mb-3 max-w-3xl text-sm">{t('visitsHint', { zone })}</p>
       {visits.intake_refused > 0 ? (
-        <p role="alert" className="text-warning mb-3 max-w-3xl text-sm">
+        <p role="alert" className="text-ui-warning-foreground mb-3 max-w-3xl text-sm">
           {t('intakeRefused', {
             count: visits.intake_refused,
             at: formatDateTime(visits.intake_refused_at, locale),
@@ -65,7 +65,7 @@ export function VisitMetrics({ visits, t, locale, zone }: Props) {
       </div>
 
       <div className={`mt-4 ${styles.panel} ${styles.inset}`}>
-        <h3 className="text-primary mb-3 text-sm font-semibold">{t('chartVisits')}</h3>
+        <h3 className="text-ui-foreground mb-3 text-sm font-semibold">{t('chartVisits')}</h3>
         <BarChart
           label={t('chartVisits')}
           partTone="accent"
@@ -98,12 +98,12 @@ export function VisitMetrics({ visits, t, locale, zone }: Props) {
                 safeNext(row.path) === row.path ? (
                   <Link
                     href={row.path}
-                    className="text-accent font-mono text-xs underline underline-offset-2"
+                    className="text-ui-accent-foreground font-mono text-xs underline underline-offset-2"
                   >
                     {row.path}
                   </Link>
                 ) : (
-                  <span className="text-muted text-sm">{t('otherPages')}</span>
+                  <span className="text-ui-muted-foreground text-sm">{t('otherPages')}</span>
                 ),
             },
             {
@@ -117,8 +117,8 @@ export function VisitMetrics({ visits, t, locale, zone }: Props) {
           rowKey={(row) => row.path}
           empty={
             <div className={`${styles.panel} ${styles.inset}`}>
-              <h3 className="text-primary text-sm font-semibold">{t('topPages')}</h3>
-              <p className="text-muted mt-1 text-sm">{t('topPagesNone')}</p>
+              <h3 className="text-ui-foreground text-sm font-semibold">{t('topPages')}</h3>
+              <p className="text-ui-muted-foreground mt-1 text-sm">{t('topPagesNone')}</p>
             </div>
           }
         />
@@ -140,21 +140,23 @@ export function VisitMetrics({ visits, t, locale, zone }: Props) {
             rowKey={(row) => row.host}
             empty={
               <div className={`${styles.panel} ${styles.inset}`}>
-                <h3 className="text-primary text-sm font-semibold">{t('referrers')}</h3>
-                <p className="text-muted mt-1 text-sm">{t('referrersNone')}</p>
+                <h3 className="text-ui-foreground text-sm font-semibold">{t('referrers')}</h3>
+                <p className="text-ui-muted-foreground mt-1 text-sm">{t('referrersNone')}</p>
               </div>
             }
           />
           {Object.keys(visits.by_locale).length > 0 ? (
             <div className={`${styles.panel} ${styles.inset}`}>
-              <h3 className="text-primary mb-2 text-sm font-semibold">{t('byLocale')}</h3>
+              <h3 className="text-ui-foreground mb-2 text-sm font-semibold">{t('byLocale')}</h3>
               <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
                 {Object.entries(visits.by_locale)
                   .sort(([, a], [, b]) => b - a)
                   .map(([name, views]) => (
                     <div key={name} className="flex gap-2">
-                      <dt className="text-muted">{name}</dt>
-                      <dd className="text-primary font-semibold tabular-nums">{count(views)}</dd>
+                      <dt className="text-ui-muted-foreground">{name}</dt>
+                      <dd className="text-ui-foreground font-semibold tabular-nums">
+                        {count(views)}
+                      </dd>
                     </div>
                   ))}
               </dl>

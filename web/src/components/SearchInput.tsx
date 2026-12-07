@@ -1,5 +1,8 @@
 import { useId } from 'react'
 
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
 export interface SearchInputProps {
   label: string
   placeholder?: string
@@ -11,16 +14,16 @@ export function SearchInput({ label, placeholder, defaultValue }: SearchInputPro
   const id = useId()
   return (
     <div className="flex w-full flex-col gap-1 sm:w-auto">
-      <label htmlFor={id} className="text-muted text-xs font-medium">
+      <Label htmlFor={id} variant="muted">
         {label}
-      </label>
-      <input
+      </Label>
+      <Input
         id={id}
         type="search"
         name="q"
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className="bg-surface border-border-default text-primary placeholder:text-muted min-h-11 w-full rounded-lg border px-3 py-2 text-base sm:w-64 sm:text-sm"
+        className="sm:w-64"
       />
     </div>
   )

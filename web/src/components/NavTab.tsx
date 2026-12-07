@@ -24,7 +24,9 @@ export function NavTab({ href, children, matchPrefixes = [] }: NavTabProps) {
       aria-current={active ? 'page' : undefined}
       className={cx(
         'flex min-h-11 items-center rounded-lg px-3 py-2 text-base font-medium whitespace-nowrap transition-colors md:px-2 md:py-2 md:text-sm lg:px-3',
-        active ? 'bg-accent-light text-accent' : 'text-muted hover:bg-subtle hover:text-primary',
+        active
+          ? 'bg-ui-accent text-ui-accent-foreground'
+          : 'text-ui-muted-foreground hover:bg-ui-secondary hover:text-ui-foreground',
       )}
     >
       {children}

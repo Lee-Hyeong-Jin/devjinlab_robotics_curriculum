@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 
+import { AdminUserStatus } from '@/components/AdminUserStatus'
 import { Chip } from '@/components/Chip'
 import { DataTable, type Column } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
@@ -72,7 +73,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
   const back = (
     <Link
       href={usersListPath(param(query.list))}
-      className="text-accent underline underline-offset-2"
+      className="text-ui-accent-foreground underline underline-offset-2"
     >
       {t('backToUsers')}
     </Link>
@@ -134,7 +135,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
       cell: (row) => (
         <span className="flex flex-col">
           <span className="font-medium">{row.name}</span>
-          <code className="text-muted font-mono text-xs">{row.prefix}…</code>
+          <code className="text-ui-muted-foreground font-mono text-xs">{row.prefix}…</code>
         </span>
       ),
     },
@@ -191,9 +192,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
         actions={
           <>
             <Chip tone={user.role === 'learner' ? 'neutral' : 'accent'}>{tRole(user.role)}</Chip>
-            <Chip tone={user.status === 'active' ? 'success' : 'warning'}>
-              {tStatus(user.status)}
-            </Chip>
+            <AdminUserStatus status={user.status} label={tStatus(user.status)} />
           </>
         }
       />
@@ -218,10 +217,12 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
             {profile.map(([label, value]) => (
               <div
                 key={label}
-                className="border-border-default grid grid-cols-[minmax(6rem,2fr)_minmax(0,3fr)] gap-3 border-b py-2 text-sm last:border-b-0"
+                className="border-ui-border grid grid-cols-[minmax(6rem,2fr)_minmax(0,3fr)] gap-3 border-b py-2 text-sm last:border-b-0"
               >
-                <dt className="text-muted shrink-0">{label}</dt>
-                <dd className="text-primary font-medium wrap-anywhere tabular-nums">{value}</dd>
+                <dt className="text-ui-muted-foreground shrink-0">{label}</dt>
+                <dd className="text-ui-foreground font-medium wrap-anywhere tabular-nums">
+                  {value}
+                </dd>
               </div>
             ))}
           </dl>
@@ -236,7 +237,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
               {/* An admin cannot demote or disable themselves; the API refuses it. Offering
                 the controls and refusing afterwards only invites the attempt (QA B-32). */}
               {isSelf ? (
-                <p className="text-muted text-xs">{t('actionsSelfNote')}</p>
+                <p className="text-ui-muted-foreground text-xs">{t('actionsSelfNote')}</p>
               ) : (
                 <SelectAction
                   action={updateUser}
@@ -275,7 +276,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
 
             <section
               aria-labelledby="actions-heading"
-              className={`border-border-default border-t ${styles.inset}`}
+              className={`border-ui-border border-t ${styles.inset}`}
             >
               <h2 id="actions-heading" className={styles.sectionHeading}>
                 {t('secActions')}
@@ -287,6 +288,8 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
                   label={t('revokeSessions')}
                   pendingLabel={t('revoking')}
                   confirm={t('revokeConfirm')}
+                  dialogCancel={t('cancelAction')}
+                  destructive
                 />
                 <RowAction
                   action={revokeUserTokens}
@@ -294,6 +297,8 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
                   label={t('revokeTokens')}
                   pendingLabel={t('revokingTokens')}
                   confirm={t('revokeTokensConfirm')}
+                  dialogCancel={t('cancelAction')}
+                  destructive
                 />
                 {user.status === 'active' && user.email_verification !== 'unavailable' ? (
                   <RowAction
@@ -302,10 +307,11 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
                     label={t('sendReset')}
                     pendingLabel={t('sendingReset')}
                     confirm={t('sendResetConfirm')}
+                    dialogCancel={t('cancelAction')}
                   />
                 ) : null}
               </div>
-              <p className="text-muted mt-3 text-xs">
+              <p className="text-ui-muted-foreground mt-3 text-xs">
                 {user.status !== 'active'
                   ? t('sendResetInactive')
                   : user.email_verification === 'unavailable'
@@ -337,8 +343,8 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
                 ] as Array<[string, string]>
               ).map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-muted text-xs">{label}</dt>
-                  <dd className="text-primary font-semibold tabular-nums">{value}</dd>
+                  <dt className="text-ui-muted-foreground text-xs">{label}</dt>
+                  <dd className="text-ui-foreground font-semibold tabular-nums">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -346,10 +352,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
         </div>
       </div>
 
-      <section
-        aria-labelledby="sessions-heading"
-        className="border-border-default mt-6 border-t pt-4"
-      >
+      <section aria-labelledby="sessions-heading" className="border-ui-border mt-6 border-t pt-4">
         <h2 id="sessions-heading" className={`${styles.sectionHeading} scroll-mt-24`}>
           {t('secSessions')}
         </h2>
@@ -360,7 +363,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
           rows={data.sessions}
           rowKey={(row) => String(row.id)}
           empty={
-            <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>
+            <p className={`text-ui-muted-foreground text-sm ${styles.panel} ${styles.inset}`}>
               {t('noSessions')}
             </p>
           }
@@ -378,7 +381,9 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
           rows={data.tokens}
           rowKey={(row) => String(row.id)}
           empty={
-            <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>{t('noTokens')}</p>
+            <p className={`text-ui-muted-foreground text-sm ${styles.panel} ${styles.inset}`}>
+              {t('noTokens')}
+            </p>
           }
         />
       </section>
@@ -394,7 +399,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
           rows={data.identities}
           rowKey={(row) => String(row.id)}
           empty={
-            <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>
+            <p className={`text-ui-muted-foreground text-sm ${styles.panel} ${styles.inset}`}>
               {t('noIdentities')}
             </p>
           }
@@ -412,7 +417,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
           rows={data.recent_audit}
           rowKey={(row) => String(row.id)}
           empty={
-            <p className={`text-muted text-sm ${styles.panel} ${styles.inset}`}>
+            <p className={`text-ui-muted-foreground text-sm ${styles.panel} ${styles.inset}`}>
               {t('noUserAudit')}
             </p>
           }
@@ -420,7 +425,7 @@ export default async function AdminUserPage({ params, searchParams }: Params) {
         <p className="mt-3">
           <Link
             href={`/admin/audit?target_type=user&target_id=${user.id}`}
-            className="text-accent text-sm underline underline-offset-2"
+            className="text-ui-accent-foreground text-sm underline underline-offset-2"
           >
             {t('viewAllAudit')}
           </Link>

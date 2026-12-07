@@ -41,7 +41,7 @@ export default function Error({ error }: { error: RenderError; reset: () => void
         <>
           {unreachable ? t('apiUnreachable') : t('generic')}
           {digest && !unreachable ? (
-            <span className="text-muted mt-2 block font-mono text-xs">
+            <span className="text-ui-muted-foreground mt-2 block font-mono text-xs">
               {t('reference', { id: digest })}
             </span>
           ) : null}
