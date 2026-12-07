@@ -52,7 +52,7 @@ export default async function CommunityPostPage({ params, searchParams }: Props)
           <MarkdownBody className="[&_th]:min-w-[5rem]">
             {renderMarkdown(post.body, { discussion: true }).content}
           </MarkdownBody>
-          <div className="border-border-default border-t pt-3">
+          <div className="border-ui-border border-t pt-3">
             <CommunityPostControls
               entry={post}
               signedIn

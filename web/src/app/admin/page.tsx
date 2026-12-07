@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 
+import { ButtonLink } from '@/components/Button'
 import { DataTable, type Column } from '@/components/DataTable'
 import { Forbidden } from '@/components/Forbidden'
 import { PageHeader } from '@/components/PageHeader'
@@ -160,6 +161,11 @@ export default async function AdminOverviewPage() {
         compact
         title={t('overviewTitle')}
         subtitle={t('generatedAt', { time: formatDateTime(data.generated_at, locale) })}
+        actions={
+          <ButtonLink href="/admin/users" kind="secondary">
+            {t('users')}
+          </ButtonLink>
+        }
       />
 
       <section
@@ -170,17 +176,20 @@ export default async function AdminOverviewPage() {
           {t('secAttention')}
         </h2>
         {attention.length === 0 ? (
-          <p className="text-muted text-sm">{t('attentionNone')}</p>
+          <p className="text-ui-muted-foreground text-sm">{t('attentionNone')}</p>
         ) : (
-          <ul className="divide-border-default divide-y">
+          <ul className="divide-ui-border divide-y">
             {attention.map((item) => (
               <li
                 key={item.key}
                 className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-sm"
               >
-                <span className="text-primary">{item.text}</span>
+                <span className="text-ui-foreground">{item.text}</span>
                 {item.href ? (
-                  <Link href={item.href} className="text-accent underline underline-offset-2">
+                  <Link
+                    href={item.href}
+                    className="text-ui-accent-foreground underline underline-offset-2"
+                  >
                     {t('view')}
                   </Link>
                 ) : null}
@@ -258,7 +267,9 @@ export default async function AdminOverviewPage() {
           <h2 id="signups-heading" className={styles.sectionHeading}>
             {t('secSignups', { zone: timeZoneLabel(serviceTimeZone(), locale) })}
           </h2>
-          <p className="text-muted mb-3 text-sm">{t('signupsTotal', { count: signupTotal })}</p>
+          <p className="text-ui-muted-foreground mb-3 text-sm">
+            {t('signupsTotal', { count: signupTotal })}
+          </p>
           {/* A bar per day. The list is the accessible form of the same data: each item reads
               "date: count", so the chart needs no separate table. */}
           <ol aria-label={t('signupsChartLabel')} className="flex h-28 items-end gap-1">
@@ -270,13 +281,16 @@ export default async function AdminOverviewPage() {
                 <span
                   aria-hidden="true"
                   title={t('signupsDay', { day: day.day, count: day.count })}
-                  className={day.count > 0 ? 'bg-accent-solid rounded-t' : 'bg-track rounded-t'}
+                  className={day.count > 0 ? 'bg-ui-primary rounded-t' : 'bg-track rounded-t'}
                   style={{ height: `${Math.max(4, Math.round((day.count / peak) * 100))}%` }}
                 />
               </li>
             ))}
           </ol>
-          <p className="text-muted mt-2 flex justify-between text-xs" aria-hidden="true">
+          <p
+            className="text-ui-muted-foreground mt-2 flex justify-between text-xs"
+            aria-hidden="true"
+          >
             <span>{users.signups_daily[0]?.day}</span>
             <span>{users.signups_daily[users.signups_daily.length - 1]?.day}</span>
           </p>
@@ -290,10 +304,10 @@ export default async function AdminOverviewPage() {
             {systemRows.map(([label, value]) => (
               <div
                 key={label}
-                className="border-border-default flex justify-between gap-4 border-b py-2 text-sm last:border-b-0"
+                className="border-ui-border flex justify-between gap-4 border-b py-2 text-sm last:border-b-0"
               >
-                <dt className="text-muted">{label}</dt>
-                <dd className="text-primary text-right font-medium wrap-anywhere">{value}</dd>
+                <dt className="text-ui-muted-foreground">{label}</dt>
+                <dd className="text-ui-foreground text-right font-medium wrap-anywhere">{value}</dd>
               </div>
             ))}
           </dl>
@@ -311,10 +325,10 @@ export default async function AdminOverviewPage() {
             columns={recentColumns}
             rows={recent.data.items}
             rowKey={(row) => String(row.id)}
-            empty={<p className="text-muted text-sm">{t('noAudit')}</p>}
+            empty={<p className="text-ui-muted-foreground text-sm">{t('noAudit')}</p>}
           />
         ) : (
-          <p className="text-muted text-sm" role="status">
+          <p className="text-ui-muted-foreground text-sm" role="status">
             {t('recentUnavailable')}
           </p>
         )}

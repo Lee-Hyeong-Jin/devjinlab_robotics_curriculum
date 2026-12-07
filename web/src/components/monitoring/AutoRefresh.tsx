@@ -38,16 +38,16 @@ export function AutoRefresh({
         onClick={() => startTransition(() => router.refresh())}
         disabled={pending}
         aria-busy={pending || undefined}
-        className="bg-surface text-primary border-border-default hover:bg-subtle inline-flex min-h-11 items-center rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-50"
+        className="bg-ui-card text-ui-foreground border-ui-border hover:bg-ui-secondary inline-flex min-h-11 items-center rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-50"
       >
         {refreshLabel}
       </button>
-      <label className="text-primary flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+      <label className="text-ui-foreground flex min-h-11 cursor-pointer items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={auto}
           onChange={(event) => setAuto(event.target.checked)}
-          className="border-border-default size-5 shrink-0 rounded"
+          className="border-ui-border size-5 shrink-0 rounded"
         />
         {autoLabel}
       </label>

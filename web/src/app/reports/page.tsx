@@ -67,7 +67,7 @@ export default async function ReportsPage({ searchParams }: Props) {
         title={t('title')}
         subtitle={t('subtitle')}
         actions={
-          <span className="text-muted text-sm">
+          <span className="text-ui-muted-foreground text-sm">
             {t('generatedAt', { at: formatDate(report.generated_at, locale) })}
           </span>
         }
@@ -77,21 +77,21 @@ export default async function ReportsPage({ searchParams }: Props) {
         {previous ? (
           <Link
             href={`/reports?week=${previous}`}
-            className="text-accent underline underline-offset-2"
+            className="text-ui-accent-foreground underline underline-offset-2"
           >
             ← {t('previousWeek')}
           </Link>
         ) : null}
-        <span className="text-primary font-medium tabular-nums">{week}</span>
+        <span className="text-ui-foreground font-medium tabular-nums">{week}</span>
         {next ? (
           <Link
             href={next >= thisWeek ? '/reports' : `/reports?week=${next}`}
-            className="text-accent underline underline-offset-2"
+            className="text-ui-accent-foreground underline underline-offset-2"
           >
             {t('nextWeek')} →
           </Link>
         ) : (
-          <span className="text-muted">{t('thisWeek')}</span>
+          <span className="text-ui-muted-foreground">{t('thisWeek')}</span>
         )}
       </nav>
 
@@ -118,25 +118,25 @@ export default async function ReportsPage({ searchParams }: Props) {
         <h2 id="report-body" className="sr-only">
           {t('body')}
         </h2>
-        <MarkdownBody empty={<p className="text-muted text-sm">{t('empty')}</p>}>
+        <MarkdownBody empty={<p className="text-ui-muted-foreground text-sm">{t('empty')}</p>}>
           {body.content}
         </MarkdownBody>
       </Card>
 
       <Card as="section" className="mt-6" aria-labelledby="module-reports">
-        <h2 id="module-reports" className="text-primary font-semibold">
+        <h2 id="module-reports" className="text-ui-foreground font-semibold">
           {t('moduleReports')}
         </h2>
-        <p className="text-muted mt-1 mb-3 text-sm">{t('moduleReportsHint')}</p>
+        <p className="text-ui-muted-foreground mt-1 mb-3 text-sm">{t('moduleReportsHint')}</p>
         {modules.length === 0 ? (
-          <p className="text-muted text-sm">{t('noModules')}</p>
+          <p className="text-ui-muted-foreground text-sm">{t('noModules')}</p>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {modules.map((mod) => (
               <li key={mod.id}>
                 <Link
                   href={`/reports/modules/${encodeURIComponent(mod.id)}`}
-                  className="bg-subtle text-primary border-border-default hover:bg-surface inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-sm"
+                  className="bg-ui-secondary text-ui-foreground border-ui-border hover:bg-ui-card inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-sm"
                 >
                   {mod.title ?? mod.id}
                 </Link>

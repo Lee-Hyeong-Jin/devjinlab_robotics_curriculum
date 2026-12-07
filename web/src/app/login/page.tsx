@@ -3,9 +3,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
-import { Card } from '@/components/Card'
+import { AuthPanel } from '@/components/AuthPanel'
 import { ActionForm } from '@/components/form/ActionForm'
-import { PageHeader } from '@/components/PageHeader'
 import { ProviderButtons } from '@/components/ProviderButtons'
 import { login } from '@/lib/actions/auth'
 import { getAuthProviders } from '@/lib/api/queries'
@@ -51,46 +50,46 @@ export default async function LoginPage({ searchParams }: Props) {
               : undefined
 
   return (
-    <div className="auth-shell">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <Card className="p-5 sm:p-7">
-        <ActionForm
-          action={login}
-          hidden={{ next }}
-          notice={notice}
-          submitLabel={t('submit')}
-          pendingLabel={t('submitting')}
-          fields={[
-            {
-              name: 'email',
-              label: t('email'),
-              kind: 'email',
-              autoComplete: 'email',
-              required: true,
-            },
-            {
-              name: 'password',
-              label: t('password'),
-              kind: 'password',
-              autoComplete: 'current-password',
-              required: true,
-            },
-            { name: 'remember', label: t('remember'), kind: 'checkbox' },
-          ]}
-        />
-        <ProviderButtons providers={providers} returnTo={next} withHeading className="mt-5" />
-        <div className="border-border-default mt-5 flex flex-col gap-2 border-t pt-4 text-sm">
-          <Link href="/password/forgot" className="text-accent underline underline-offset-2">
-            {t('forgot')}
+    <AuthPanel title={t('title')} subtitle={t('subtitle')}>
+      <ActionForm
+        action={login}
+        hidden={{ next }}
+        notice={notice}
+        submitLabel={t('submit')}
+        pendingLabel={t('submitting')}
+        fields={[
+          {
+            name: 'email',
+            label: t('email'),
+            kind: 'email',
+            autoComplete: 'email',
+            required: true,
+          },
+          {
+            name: 'password',
+            label: t('password'),
+            kind: 'password',
+            autoComplete: 'current-password',
+            required: true,
+          },
+          { name: 'remember', label: t('remember'), kind: 'checkbox' },
+        ]}
+      />
+      <ProviderButtons providers={providers} returnTo={next} withHeading className="mt-5" />
+      <div className="border-ui-border mt-5 flex flex-col gap-2 border-t pt-4 text-sm">
+        <Link
+          href="/password/forgot"
+          className="text-ui-accent-foreground underline underline-offset-2"
+        >
+          {t('forgot')}
+        </Link>
+        <p className="text-ui-muted-foreground">
+          {t('noAccount')}{' '}
+          <Link href="/signup" className="text-ui-accent-foreground underline underline-offset-2">
+            {t('signupLink')}
           </Link>
-          <p className="text-muted">
-            {t('noAccount')}{' '}
-            <Link href="/signup" className="text-accent underline underline-offset-2">
-              {t('signupLink')}
-            </Link>
-          </p>
-        </div>
-      </Card>
-    </div>
+        </p>
+      </div>
+    </AuthPanel>
   )
 }

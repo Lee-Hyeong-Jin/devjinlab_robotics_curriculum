@@ -34,12 +34,14 @@ export async function ResourceTable({ resources, lessonTitles = {} }: ResourceTa
             href={row.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-accent font-medium underline underline-offset-2"
+            className="text-ui-accent-foreground font-medium underline underline-offset-2"
           >
             {row.title}
             <span className="sr-only"> ({t('externalLink')})</span>
             {hostnameOf(row.url) ? (
-              <span className="text-muted ml-2 text-xs font-normal">{hostnameOf(row.url)}</span>
+              <span className="text-ui-muted-foreground ml-2 text-xs font-normal">
+                {hostnameOf(row.url)}
+              </span>
             ) : null}
           </a>
         ) : (
@@ -57,18 +59,18 @@ export async function ResourceTable({ resources, lessonTitles = {} }: ResourceTa
     {
       key: 'note',
       header: t('colNote'),
-      cell: (row) => <span className="text-muted">{row.note ?? '—'}</span>,
+      cell: (row) => <span className="text-ui-muted-foreground">{row.note ?? '—'}</span>,
     },
     {
       key: 'lessons',
       header: t('colLessons'),
       cell: (row) => (
-        <span className="text-muted flex flex-col gap-0.5 text-xs">
+        <span className="text-ui-muted-foreground flex flex-col gap-0.5 text-xs">
           {(row.lesson_ids ?? []).map((id) => (
             <Link
               key={id}
               href={`/lessons/${encodeURIComponent(id)}`}
-              className={`hover:text-accent flex min-h-6 items-center underline underline-offset-2 ${lessonTitles[id] ? '' : 'font-mono'}`}
+              className={`hover:text-ui-accent-foreground flex min-h-6 items-center underline underline-offset-2 ${lessonTitles[id] ? '' : 'font-mono'}`}
             >
               {lessonTitles[id] ?? id}
             </Link>

@@ -22,7 +22,7 @@ export function SaveCommunityPost({ postId, saved }: { postId: number; saved: bo
         aria-pressed={saved}
         aria-label={saved ? t('unsavePost') : t('savePost')}
         title={saved ? t('unsavePost') : t('savePost')}
-        className="text-muted hover:bg-subtle aria-pressed:border-border-accent aria-pressed:bg-accent-light aria-pressed:text-accent border-border-default inline-flex size-11 items-center justify-center rounded-full border disabled:opacity-50"
+        className="text-ui-muted-foreground hover:bg-ui-secondary aria-pressed:border-border-accent aria-pressed:bg-ui-accent aria-pressed:text-ui-accent-foreground border-ui-border inline-flex size-11 items-center justify-center rounded-full border disabled:opacity-50"
         disabled={pending}
       >
         <svg
@@ -38,7 +38,7 @@ export function SaveCommunityPost({ postId, saved }: { postId: number; saved: bo
         </svg>
       </button>
       {state.error ? (
-        <p role="alert" className="text-danger text-xs">
+        <p role="alert" className="text-ui-destructive text-xs">
           {state.error}
         </p>
       ) : null}

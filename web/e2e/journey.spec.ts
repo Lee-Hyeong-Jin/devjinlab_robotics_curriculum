@@ -99,7 +99,7 @@ test('a learner signs up, studies a lesson, takes its quiz and reviews', async (
   // And the dashboard counts it.
   await page.goto('/')
   await expect(page.getByRole('progressbar').first()).toBeVisible()
-  await expect(page.getByRole('region', { name: /학습 잔디|Study calendar/ })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: /^(학습 잔디|Study calendar)$/ })).toHaveCount(0)
 
   // Quiz: one answer is not a submission (QA B-06) — the form says which questions are
   // left and keeps what was chosen; with every question answered it is graded.
@@ -161,7 +161,7 @@ test('a learner signs up, studies a lesson, takes its quiz and reviews', async (
 
   // Profile, then sign out.
   await page.goto('/profile')
-  const calendar = page.getByRole('region', { name: /학습 잔디|Study calendar/ })
+  const calendar = page.getByRole('region', { name: /^(학습 잔디|Study calendar)$/ })
   await expect(calendar).toBeVisible()
   await expect(calendar.getByText(/1 active day|1일 학습/)).toBeVisible()
   await expect(
@@ -367,6 +367,14 @@ test('a signed-in learner reaches the account controls on a phone', async ({ pag
   await nav.getByRole('link', { name: /^(프로필|Profile)$/ }).click()
   await expect(page).toHaveURL(/\/profile$/)
   await expect(page.getByRole('link', { name: /계정 설정|Account settings/ })).toBeVisible()
+  const calendar = page.getByRole('region', { name: /주별 학습 달력|Study calendar by week/ })
+  await calendar.focus()
+  await expect(calendar).toBeFocused()
+  await calendar.press('ArrowLeft')
+  await expect
+    .poll(() => calendar.evaluate((element) => Math.abs(element.scrollLeft)))
+    .toBeGreaterThan(0)
+
   await nav.getByRole('button', { name: /메뉴 열기|Open menu/ }).click()
   await expect(signOut).toBeVisible()
 
@@ -460,13 +468,23 @@ test('an operator works through the admin console (AC-ADM.5)', async ({ page }) 
   )
   await expect(page.getByText(/메일이 설정되지 않아|mail is not configured/).last()).toBeVisible()
 
-  page.once('dialog', (dialog) => void dialog.accept())
-  await page.getByRole('button', { name: /모든 기기|Sign out everywhere/ }).click()
+  const signOut = page.getByRole('button', { name: /모든 기기|Sign out everywhere/ })
+  await signOut.click()
+  const confirmation = page.getByRole('dialog')
+  await expect(confirmation.getByRole('button', { name: /취소|Cancel/ })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(confirmation).toBeHidden()
+  await expect(signOut).toBeFocused()
+  await expect(page.locator('[data-flash]')).toBeHidden()
+  await signOut.click()
+  await confirmation.getByRole('button', { name: /모든 기기|Sign out everywhere/ }).click()
   await expect(page.locator('[data-flash]')).toBeVisible()
 
   // An action asks first, runs, and says what happened.
-  page.once('dialog', (dialog) => void dialog.accept())
   await page.getByRole('button', { name: /API 토큰 모두 폐기|Revoke all API tokens/ }).click()
+  await confirmation
+    .getByRole('button', { name: /API 토큰 모두 폐기|Revoke all API tokens/ })
+    .click()
   await expect(page.getByText(/토큰 0개를 폐기했습니다|Revoked 0 tokens/)).toBeVisible()
 
   // Invalid input must not offer an export for a wider range.
@@ -529,10 +547,11 @@ test('an operator works through the admin console (AC-ADM.5)', async ({ page }) 
   // None of it scrolls sideways on a phone.
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/admin')
-  const adminNav = page.getByRole('navigation', { name: /^(관리자 메뉴|Admin menu)$/i })
-  const menu = adminNav.getByRole('button')
+  const menu = page.getByRole('button', { name: /^(관리자 메뉴|Admin menu)$/i })
   await menu.click()
-  const firstAdminLink = adminNav.getByRole('link').first()
+  const sheet = page.getByRole('dialog', { name: /^(관리자 메뉴|Admin menu)$/i })
+  await expect(sheet).toBeVisible()
+  const firstAdminLink = sheet.getByRole('link').first()
   await firstAdminLink.focus()
   await firstAdminLink.press('Escape')
   await expect(menu).toBeFocused()

@@ -39,12 +39,12 @@ export function CourseTabs({ courses, selected, basePath }: CourseTabsProps) {
                 className={cx(
                   'inline-flex min-h-11 items-center gap-2 rounded-t-lg border border-b-0 px-3 py-2 text-sm font-medium whitespace-nowrap sm:px-4',
                   current
-                    ? 'bg-surface border-border-default text-primary'
-                    : 'text-muted hover:bg-subtle hover:text-primary border-transparent',
+                    ? 'bg-ui-card border-ui-border text-ui-foreground'
+                    : 'text-ui-muted-foreground hover:bg-ui-secondary hover:text-ui-foreground border-transparent',
                 )}
               >
                 {course.title}
-                <span className="text-muted text-xs tabular-nums">
+                <span className="text-ui-muted-foreground text-xs tabular-nums">
                   {t('lessonCount', { count: course.lesson_count })}
                 </span>
               </Link>

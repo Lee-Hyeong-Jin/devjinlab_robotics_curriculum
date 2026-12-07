@@ -22,7 +22,7 @@ export function FilterBar({ label, options, value, onChange }: FilterBarProps) {
   const name = useId()
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className="text-muted text-xs font-medium">{label}</legend>
+      <legend className="text-ui-muted-foreground text-xs font-medium">{label}</legend>
       <div className="flex flex-wrap gap-1.5">
         {options.map((option) => {
           const selected = option.value === value
@@ -32,8 +32,8 @@ export function FilterBar({ label, options, value, onChange }: FilterBarProps) {
               className={cx(
                 'inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                 selected
-                  ? 'bg-accent-light text-accent border-border-accent'
-                  : 'bg-surface text-muted border-border-default hover:bg-subtle',
+                  ? 'bg-ui-accent text-ui-accent-foreground border-border-accent'
+                  : 'bg-ui-card text-ui-muted-foreground border-ui-border hover:bg-ui-secondary',
               )}
             >
               <input

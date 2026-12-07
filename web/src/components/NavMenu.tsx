@@ -66,12 +66,12 @@ export function NavMenu({ tabs, utilities, labels }: NavMenuProps) {
         aria-controls={panelId}
         aria-label={open ? labels.close : labels.open}
         onClick={() => setOpenedAt(open ? null : pathname)}
-        className="text-primary hover:bg-subtle order-last ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-lg xl:hidden"
+        className="text-ui-foreground hover:bg-ui-secondary size-ui-control rounded-ui-control order-last ml-auto inline-flex shrink-0 items-center justify-center xl:hidden"
       >
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className="size-6"
+          className="size-5"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -84,7 +84,7 @@ export function NavMenu({ tabs, utilities, labels }: NavMenuProps) {
         id={panelId}
         className={cx(
           open ? 'flex' : 'hidden',
-          'bg-surface border-border-default absolute inset-x-0 top-full max-h-[calc(100dvh-var(--nav-height))] flex-col gap-3 overflow-y-auto border-b p-4 shadow-lg',
+          'bg-ui-card border-ui-border shadow-ui-raised absolute inset-x-0 top-full max-h-[calc(100dvh-var(--nav-height))] flex-col gap-3 overflow-y-auto border-b p-4',
           'lg:contents',
         )}
       >
@@ -92,8 +92,8 @@ export function NavMenu({ tabs, utilities, labels }: NavMenuProps) {
         <div
           className={cx(
             open ? 'lg:flex' : 'lg:hidden',
-            'border-border-default flex flex-col items-start gap-3 border-t pt-3',
-            'lg:bg-surface lg:absolute lg:top-full lg:right-4 lg:w-80 lg:rounded-b-xl lg:border lg:border-t-0 lg:p-4 lg:shadow-lg',
+            'border-ui-border flex flex-col items-start gap-3 border-t pt-3',
+            'lg:bg-ui-card lg:rounded-b-ui-panel lg:shadow-ui-raised lg:absolute lg:top-full lg:right-4 lg:w-80 lg:border lg:border-t-0 lg:p-4',
             'xl:static xl:ml-auto xl:flex xl:w-auto xl:flex-row xl:items-center xl:gap-2 xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none',
           )}
         >

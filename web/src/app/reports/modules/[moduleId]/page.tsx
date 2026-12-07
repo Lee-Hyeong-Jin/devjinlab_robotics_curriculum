@@ -63,12 +63,12 @@ export default async function ModuleReportPage({ params }: Params) {
         title={summary?.module_title ?? moduleId}
         subtitle={t('moduleSubtitle')}
         eyebrow={
-          <Link href="/reports" className="text-accent underline underline-offset-2">
+          <Link href="/reports" className="text-ui-accent-foreground underline underline-offset-2">
             ← {t('title')}
           </Link>
         }
         actions={
-          <span className="text-muted text-sm">
+          <span className="text-ui-muted-foreground text-sm">
             {t('generatedAt', { at: formatDate(report.generated_at, locale) })}
           </span>
         }
@@ -99,7 +99,7 @@ export default async function ModuleReportPage({ params }: Params) {
       <div className="flex flex-wrap gap-4">
         <Link
           href={`/modules/${encodeURIComponent(moduleId)}`}
-          className="text-accent mb-4 text-sm underline underline-offset-2"
+          className="text-ui-accent-foreground mb-4 text-sm underline underline-offset-2"
         >
           {t('backToModule')}
         </Link>
@@ -109,7 +109,7 @@ export default async function ModuleReportPage({ params }: Params) {
         <h2 id="module-report-body" className="sr-only">
           {t('body')}
         </h2>
-        <MarkdownBody empty={<p className="text-muted text-sm">{t('empty')}</p>}>
+        <MarkdownBody empty={<p className="text-ui-muted-foreground text-sm">{t('empty')}</p>}>
           {body.content}
         </MarkdownBody>
       </Card>

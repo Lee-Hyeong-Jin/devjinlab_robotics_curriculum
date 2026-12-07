@@ -22,7 +22,9 @@ export async function CommunityPagination({
           {t('previousPage')}
         </ButtonLink>
       ) : null}
-      <span className="text-muted text-sm">{t('pageNumber', { page, total: totalPages })}</span>
+      <span className="text-ui-muted-foreground text-sm">
+        {t('pageNumber', { page, total: totalPages })}
+      </span>
       {page < totalPages ? (
         <ButtonLink href={href(page + 1)} kind="secondary" scroll={scroll}>
           {t('nextPage')}

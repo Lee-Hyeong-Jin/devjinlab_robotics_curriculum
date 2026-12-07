@@ -1,5 +1,7 @@
 'use client'
 
+import { NativeSelect } from '@/components/ui/native-select'
+
 import { useActionState, useEffect, useId, useRef, useTransition, type FormEvent } from 'react'
 
 import { EMPTY_ACTION_STATE, type ActionState } from '@/lib/actions/result'
@@ -92,19 +94,19 @@ export function ActionForm({
         if (field.kind === 'checkbox') {
           return (
             <div key={field.name} className="flex flex-col gap-1">
-              <label className="text-primary flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+              <label className="text-ui-foreground flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                 <input
                   type="checkbox"
                   name={field.name}
                   defaultChecked={field.defaultValue === 'on'}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? `${id}-error` : undefined}
-                  className="border-border-default size-5 shrink-0 rounded"
+                  className="border-ui-border size-5 shrink-0 rounded"
                 />
                 {field.label}
               </label>
               {error ? (
-                <p id={`${id}-error`} role="alert" className="text-danger text-xs">
+                <p id={`${id}-error`} role="alert" className="text-ui-destructive text-xs">
                   {error}
                 </p>
               ) : null}
@@ -115,26 +117,26 @@ export function ActionForm({
         if (field.kind === 'select') {
           return (
             <div key={field.name} className="flex flex-col gap-1.5">
-              <label htmlFor={id} className="text-primary text-sm font-medium">
+              <label htmlFor={id} className="text-ui-foreground text-sm font-medium">
                 {field.label}
               </label>
-              <select
+              <NativeSelect
                 id={id}
                 name={field.name}
                 defaultValue={field.defaultValue}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${id}-error` : undefined}
-                className="bg-surface border-border-default text-primary min-h-11 w-full rounded-lg border px-3 py-2 text-base sm:text-sm"
+                className="w-full"
               >
                 {(field.options ?? []).map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
-              </select>
-              {field.hint ? <p className="text-muted text-xs">{field.hint}</p> : null}
+              </NativeSelect>
+              {field.hint ? <p className="text-ui-muted-foreground text-xs">{field.hint}</p> : null}
               {error ? (
-                <p id={`${id}-error`} className="text-danger text-xs">
+                <p id={`${id}-error`} className="text-ui-destructive text-xs">
                   {error}
                 </p>
               ) : null}
@@ -145,17 +147,17 @@ export function ActionForm({
         if (field.kind === 'checkboxGroup') {
           return (
             <fieldset key={field.name} className="flex flex-col gap-1.5">
-              <legend className="text-primary text-sm font-medium">{field.label}</legend>
+              <legend className="text-ui-foreground text-sm font-medium">{field.label}</legend>
               {(field.options ?? []).map((option) => (
                 <label
                   key={option.value}
-                  className="text-primary flex min-h-11 cursor-pointer items-center gap-3 text-sm"
+                  className="text-ui-foreground flex min-h-11 cursor-pointer items-center gap-3 text-sm"
                 >
                   <input
                     type="checkbox"
                     name={`${field.name}:${option.value}`}
                     aria-invalid={error ? true : undefined}
-                    className="border-border-default size-5 shrink-0 rounded"
+                    className="border-ui-border size-5 shrink-0 rounded"
                   />
                   {option.mono ? (
                     <code className="font-mono text-xs">{option.label}</code>
@@ -164,9 +166,9 @@ export function ActionForm({
                   )}
                 </label>
               ))}
-              {field.hint ? <p className="text-muted text-xs">{field.hint}</p> : null}
+              {field.hint ? <p className="text-ui-muted-foreground text-xs">{field.hint}</p> : null}
               {error ? (
-                <p role="alert" className="text-danger text-xs">
+                <p role="alert" className="text-ui-destructive text-xs">
                   {error}
                 </p>
               ) : null}

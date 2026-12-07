@@ -4,12 +4,13 @@
   gap: 1px;
   overflow: hidden;
   border: 1px solid var(--border-default);
-  border-radius: 0.5rem;
-  background: var(--bg-surface);
+  border-radius: var(--radius-control);
+  background: var(--border-default);
 }
 
 .metrics > * {
-  outline: 1px solid var(--border-default);
+  min-inline-size: 0;
+  background-color: var(--bg-surface);
 }
 
 @media (min-width: 24rem) {
@@ -28,47 +29,10 @@
   --metric-columns: 3;
 }
 
-.filters {
-  display: grid;
-  align-items: end;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border-default);
-  border-radius: 0.5rem;
-  background: var(--bg-subtle);
-}
-
-.filters input,
-.filters select {
-  min-width: 0;
-  border-radius: 0.375rem;
-}
-
-@media (min-width: 22.5rem) {
-  .filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .filterActions {
-    grid-column: 1 / -1;
-    justify-content: flex-end;
-  }
-}
-
-@media (min-width: 80rem) {
-  .filters {
-    grid-template-columns: minmax(0, 1.75fr) repeat(3, minmax(0, 1fr)) auto;
-  }
-
-  .filterActions {
-    grid-column: auto;
-  }
-}
-
 .panel {
   min-width: 0;
   border: 1px solid var(--border-default);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   background: var(--bg-surface);
 }
 

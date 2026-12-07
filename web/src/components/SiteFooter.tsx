@@ -17,9 +17,9 @@ export async function SiteFooter() {
   const repository = repositoryUrl()
   const community = communityUrl()
   return (
-    <footer className="border-border-default bg-surface border-t">
+    <footer className="border-ui-border bg-ui-card border-t">
       <div className="site-frame grid gap-x-8 gap-y-2 py-6 text-sm lg:grid-cols-[minmax(14rem,1fr)_auto] lg:items-center">
-        <p className="text-primary font-medium">{t('tagline')}</p>
+        <p className="text-ui-foreground font-medium">{t('tagline')}</p>
         <nav aria-label={t('label')}>
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {(
@@ -34,7 +34,7 @@ export async function SiteFooter() {
               <li key={href}>
                 <Link
                   href={href}
-                  className="text-accent inline-flex min-h-11 items-center underline underline-offset-2"
+                  className="text-ui-accent-foreground inline-flex min-h-11 items-center underline underline-offset-2"
                 >
                   {label}
                 </Link>
@@ -51,7 +51,7 @@ export async function SiteFooter() {
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-accent inline-flex min-h-11 items-center underline underline-offset-2"
+                    className="text-ui-accent-foreground inline-flex min-h-11 items-center underline underline-offset-2"
                   >
                     {label}
                   </a>
@@ -59,7 +59,7 @@ export async function SiteFooter() {
               ))}
           </ul>
         </nav>
-        <p className="text-muted text-xs lg:col-span-2">{t('license')}</p>
+        <p className="text-ui-muted-foreground text-xs lg:col-span-2">{t('license')}</p>
       </div>
     </footer>
   )

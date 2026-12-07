@@ -17,8 +17,8 @@ export function FormMessage({ tone, children }: FormMessageProps) {
       className={cx(
         'flex items-start gap-2 rounded-lg border px-3 py-2 text-sm',
         error
-          ? 'border-danger bg-warning-light text-warning'
-          : 'border-border-accent bg-success-light text-success',
+          ? 'border-ui-destructive bg-ui-warning text-ui-warning-foreground'
+          : 'border-border-accent bg-ui-success text-ui-success-foreground',
       )}
     >
       <span aria-hidden="true">{error ? '⚠' : '✓'}</span>

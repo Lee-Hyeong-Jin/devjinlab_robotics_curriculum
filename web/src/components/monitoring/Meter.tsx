@@ -7,7 +7,7 @@ import { percentValue } from '@/lib/format'
 import { Chip } from '../Chip'
 
 const BAR: Record<MonitoringLevel, string> = {
-  ok: 'bg-accent-solid',
+  ok: 'bg-ui-primary',
   warning: 'bg-state-in-progress',
   critical: 'bg-danger',
 }
@@ -29,15 +29,15 @@ export interface MeterProps {
 export function Meter({ label, value, ratio, level, levelLabel, hint }: MeterProps) {
   const percent = ratio === null || ratio === undefined ? null : percentValue(ratio)
   return (
-    <div className="bg-surface flex min-w-0 flex-col gap-1.5 px-4 py-3">
+    <div className="bg-ui-card flex min-w-0 flex-col gap-1.5 px-4 py-3">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-muted text-xs font-medium">{label}</span>
+        <span className="text-ui-muted-foreground text-xs font-medium">{label}</span>
         <Chip tone={TONE[level]}>{levelLabel}</Chip>
       </div>
       <span
         className={cx(
           'text-xl leading-tight font-semibold wrap-anywhere tabular-nums',
-          level === 'critical' ? 'text-danger' : 'text-primary',
+          level === 'critical' ? 'text-ui-destructive' : 'text-ui-foreground',
         )}
       >
         {value}
@@ -54,7 +54,7 @@ export function Meter({ label, value, ratio, level, levelLabel, hint }: MeterPro
           <div className={cx('h-full rounded-full', BAR[level])} style={{ width: `${percent}%` }} />
         </div>
       ) : null}
-      {hint ? <span className="text-muted text-xs wrap-anywhere">{hint}</span> : null}
+      {hint ? <span className="text-ui-muted-foreground text-xs wrap-anywhere">{hint}</span> : null}
     </div>
   )
 }

@@ -78,13 +78,13 @@ export default async function ProfilePage({ searchParams }: Props) {
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="bg-accent-light text-accent grid size-12 shrink-0 place-items-center rounded-full text-lg font-bold"
+              className="bg-ui-accent text-ui-accent-foreground grid size-12 shrink-0 place-items-center rounded-full text-lg font-bold"
             >
               {Array.from(name)[0]}
             </span>
-            <h2 className="text-primary min-w-0 font-semibold wrap-anywhere">{name}</h2>
+            <h2 className="text-ui-foreground min-w-0 font-semibold wrap-anywhere">{name}</h2>
           </div>
-          <div className="border-border-default grid grid-cols-2 gap-2 border-t pt-3">
+          <div className="border-ui-border grid grid-cols-2 gap-2 border-t pt-3">
             {connectionTabs.map(([id, label]) => (
               <Link
                 key={id}
@@ -92,10 +92,10 @@ export default async function ProfilePage({ searchParams }: Props) {
                 id={`profile-${id}-trigger`}
                 scroll={false}
                 aria-haspopup="dialog"
-                className="text-accent hover:bg-subtle flex flex-col gap-1 rounded-lg p-2 text-sm"
+                className="text-ui-accent-foreground hover:bg-ui-secondary flex flex-col gap-1 rounded-lg p-2 text-sm"
               >
                 <span>{label}</span>
-                <span className="text-primary text-lg font-semibold tabular-nums">
+                <span className="text-ui-foreground text-lg font-semibold tabular-nums">
                   {format.number(
                     id === 'followers' ? member.follower_count : member.following_count,
                   )}
@@ -105,7 +105,7 @@ export default async function ProfilePage({ searchParams }: Props) {
           </div>
           <Link
             href={`/community/members/${user.id}`}
-            className="text-accent text-sm underline underline-offset-2"
+            className="text-ui-accent-foreground text-sm underline underline-offset-2"
           >
             {t('communityProfile')}
           </Link>
@@ -114,14 +114,14 @@ export default async function ProfilePage({ searchParams }: Props) {
           <StudyCalendar days={calendar.days} streak={calendar.streak_days} />
           <nav
             aria-label={t('activityNav')}
-            className="border-border-default flex flex-wrap gap-x-4 gap-y-1 border-b"
+            className="border-ui-border flex flex-wrap gap-x-4 gap-y-1 border-b"
           >
             {tabs.map(([id, label]) => (
               <Link
                 key={id}
                 href={`/profile?tab=${id}`}
                 aria-current={id === tab ? 'page' : undefined}
-                className="text-muted hover:text-primary aria-[current=page]:border-accent aria-[current=page]:text-primary inline-flex min-h-11 items-center border-b-2 border-transparent px-1 text-sm"
+                className="text-ui-muted-foreground hover:text-ui-foreground aria-[current=page]:border-accent aria-[current=page]:text-ui-foreground inline-flex min-h-11 items-center border-b-2 border-transparent px-1 text-sm"
               >
                 {label}
               </Link>
@@ -148,7 +148,7 @@ export default async function ProfilePage({ searchParams }: Props) {
           }))}
         >
           {connections.items.length ? (
-            <ul className="divide-border-default divide-y">
+            <ul className="divide-ui-border divide-y">
               {connections.items.map((connection) => (
                 <li key={connection.id}>
                   <CommunityMemberCard member={connection} />
@@ -156,7 +156,7 @@ export default async function ProfilePage({ searchParams }: Props) {
               ))}
             </ul>
           ) : (
-            <p className="text-muted text-sm">{t('noMembers')}</p>
+            <p className="text-ui-muted-foreground text-sm">{t('noMembers')}</p>
           )}
           <CommunityPagination
             page={connections.page}

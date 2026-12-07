@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { AuthProvider, CourseSummary, Paper } from '@/lib/api/types'
 import { renderWithIntl } from '@/test/render'
 
+import { Button, ButtonLink } from './Button'
 import { Chip } from './Chip'
 import { CourseTabs } from './CourseTabs'
 import { DataTable, type Column } from './DataTable'
@@ -15,10 +16,42 @@ import { PaperList } from './PaperList'
 import { ProblemSet, type RenderedProblem } from './ProblemSet'
 import { ProviderButtons } from './ProviderButtons'
 import { ResourceRow } from './ResourceRow'
+import { Field } from './form/Field'
 import { StageProgress } from './StageProgress'
 import { StatTile } from './StatTile'
 import { StatusDot } from './StatusDot'
 import { StudyStep } from './StudyStep'
+
+describe('shared controls', () => {
+  it('keeps action buttons and navigation links semantically distinct', () => {
+    render(
+      <form>
+        <Button>Preview</Button>
+        <Button type="submit">Save</Button>
+        <ButtonLink href="https://example.com/guide" external>
+          Guide
+        </ButtonLink>
+      </form>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Preview' })).toHaveAttribute('type', 'button')
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('type', 'submit')
+    const link = screen.getByRole('link', { name: 'Guide' })
+    expect(link).toHaveAttribute('href', 'https://example.com/guide')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('keeps the field label, help and validation message associated with the input', () => {
+    render(
+      <Field name="email" label="Email" hint="Use your school email" error="Check the address" />,
+    )
+
+    const input = screen.getByRole('textbox', { name: 'Email' })
+    expect(input).toHaveAttribute('name', 'email')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAccessibleDescription('Check the address Use your school email')
+  })
+})
 
 describe('StatusDot', () => {
   it('always carries a text label, never colour alone (AC-A11Y.2)', () => {

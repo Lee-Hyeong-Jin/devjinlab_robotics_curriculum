@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Web: align toolbar controls and table columns, and refine compact number and empty-state typography.
+- Web: keep native controls in the selected theme, improve field boundaries, and make the study calendar keyboard-scrollable.
+- Web: replace repeated catalog cards and stage badges with readable course indexes and reduce visual weight in menus and dialogs.
+- Admin: add a mobile navigation sheet, shared cursor controls, and accessible confirmations for account actions.
+- Web: apply the shared semantic palette, authentication frame, and form controls across the application.
+- Web: clarify the public course entry point and group admin user search, filters, and results in one workspace.
+- Web: unify button, field, and status styles and give the sign-in form a subtly raised surface.
 - Restore reliable permission and retry screens, honor reduced motion while loading, and compact phone-width admin filters.
 - Reuse lesson status on the lesson page, trim dashboard queries, and reduce the Edge middleware bundle.
 - Fetch localized lesson labels in one cached request and validate web API responses against OpenAPI.

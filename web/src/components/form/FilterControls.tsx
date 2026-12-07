@@ -1,9 +1,9 @@
+import { NativeSelect } from '@/components/ui/native-select'
 import { useId, type InputHTMLAttributes } from 'react'
 
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { cx } from '@/lib/cx'
-
-const CONTROL =
-  'bg-surface border-border-default text-primary placeholder:text-muted min-h-11 w-full rounded-lg border px-3 py-2 text-base sm:text-sm'
 
 /**
  * Controls for a filter form that submits with GET.
@@ -19,10 +19,10 @@ export function FilterInput({
   const id = useId()
   return (
     <div className={cx('flex min-w-0 flex-col gap-1', className)}>
-      <label htmlFor={id} className="text-muted text-xs font-medium">
+      <Label htmlFor={id} variant="muted">
         {label}
-      </label>
-      <input id={id} className={CONTROL} {...rest} />
+      </Label>
+      <Input id={id} {...rest} />
     </div>
   )
 }
@@ -39,16 +39,16 @@ export function FilterSelect({ label, name, value, options, className }: FilterS
   const id = useId()
   return (
     <div className={cx('flex min-w-0 flex-col gap-1', className)}>
-      <label htmlFor={id} className="text-muted text-xs font-medium">
+      <Label htmlFor={id} variant="muted">
         {label}
-      </label>
-      <select id={id} name={name} defaultValue={value} className={CONTROL}>
+      </Label>
+      <NativeSelect id={id} name={name} defaultValue={value} className="w-full">
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   )
 }

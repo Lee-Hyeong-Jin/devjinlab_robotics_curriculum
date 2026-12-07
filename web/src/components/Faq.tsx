@@ -16,17 +16,17 @@ export interface FaqProps {
 export function Faq({ id, title, items }: FaqProps) {
   return (
     <Card as="section" aria-labelledby={id}>
-      <h2 id={id} className="text-primary text-xl font-bold">
+      <h2 id={id} className="text-ui-foreground text-xl font-bold">
         {title}
       </h2>
       <dl className="mt-3 flex flex-col">
         {items.map(([question, answer]) => (
           <div
             key={question}
-            className="border-border-default border-b py-4 first:pt-1 last:border-b-0 last:pb-0"
+            className="border-ui-border border-b py-4 first:pt-1 last:border-b-0 last:pb-0"
           >
-            <dt className="text-primary font-semibold">{question}</dt>
-            <dd className="text-muted mt-1 max-w-3xl text-sm">{answer}</dd>
+            <dt className="text-ui-foreground font-semibold">{question}</dt>
+            <dd className="text-ui-muted-foreground mt-1 max-w-3xl text-sm">{answer}</dd>
           </div>
         ))}
       </dl>

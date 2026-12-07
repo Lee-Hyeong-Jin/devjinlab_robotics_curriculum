@@ -13,11 +13,11 @@ export async function CommunityMemberCard({ member }: { member: CommunityMember 
       <div className="min-w-0 break-words">
         <Link
           href={`/community/members/${member.id}`}
-          className="text-accent font-semibold underline underline-offset-2"
+          className="text-ui-accent-foreground font-semibold underline underline-offset-2"
         >
           {member.display_name?.trim() || t('memberName', { id: member.id })}
         </Link>
-        <p className="text-muted mt-1 text-sm">
+        <p className="text-ui-muted-foreground mt-1 text-sm">
           {t('followersCount', { count: member.follower_count })} ·{' '}
           {t('followingCount', { count: member.following_count })}
         </p>

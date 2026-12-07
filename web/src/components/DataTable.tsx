@@ -19,6 +19,8 @@ export interface DataTableProps<Row> {
   /** Render the caption visually, not only for assistive tech. */
   captionVisible?: boolean
   compact?: boolean
+  /** Use the surrounding panel border when the table shares a surface with filters. */
+  embedded?: boolean
   tableClassName?: string
   columns: ReadonlyArray<Column<Row>>
   rows: readonly Row[]
@@ -39,6 +41,7 @@ export function DataTable<Row>({
   caption,
   captionVisible = false,
   compact = false,
+  embedded = false,
   tableClassName,
   columns,
   rows,
@@ -56,8 +59,10 @@ export function DataTable<Row>({
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       className={cx(
-        'border-border-default bg-surface focus-visible:outline-accent overflow-x-auto border focus-visible:outline-2',
-        compact ? 'rounded-lg' : 'rounded-[var(--radius-card)]',
+        'focus-visible:outline-ui-ring overflow-x-auto focus-visible:outline-2',
+        embedded
+          ? 'focus-visible:-outline-offset-2'
+          : cx('bg-ui-card border-ui-border border', compact ? 'rounded-lg' : 'rounded-ui-panel'),
       )}
     >
       <table
@@ -67,22 +72,22 @@ export function DataTable<Row>({
         <caption
           className={cx(
             captionVisible
-              ? 'text-muted block px-4 py-3 text-left text-sm md:table-caption'
+              ? 'text-ui-muted-foreground block px-4 py-3 text-left text-sm md:table-caption'
               : 'sr-only',
           )}
         >
           {caption}
         </caption>
         <thead className="max-md:sr-only">
-          <tr role="row" className="border-border-default bg-subtle border-b">
+          <tr role="row" className="border-ui-border bg-ui-secondary border-b">
             {columns.map((column) => (
               <th
                 key={column.key}
                 role="columnheader"
                 scope="col"
                 className={cx(
-                  'text-muted text-xs font-semibold',
-                  compact ? 'px-3 py-2' : 'px-4 py-2.5',
+                  'text-ui-muted-foreground text-xs font-semibold',
+                  compact ? 'px-4 py-2' : 'px-4 py-2.5',
                   column.align === 'numeric' ? 'text-right tabular-nums' : 'text-left',
                   column.hideOnMobile && 'hidden sm:table-cell',
                   column.className,
@@ -99,8 +104,8 @@ export function DataTable<Row>({
               key={rowKey(row, index)}
               role="row"
               className={cx(
-                'border-border-default md:hover:bg-subtle flex flex-col border-b last:border-b-0 md:table-row md:p-0',
-                compact ? 'gap-1.5 px-3 py-2.5' : 'gap-2 px-4 py-3',
+                'border-ui-border md:hover:bg-ui-secondary flex flex-col border-b last:border-b-0 md:table-row md:p-0',
+                compact ? 'gap-1.5 px-3 py-2.5 sm:px-4' : 'gap-2 px-4 py-3',
               )}
             >
               {columns.map((column, columnIndex) => (
@@ -108,8 +113,8 @@ export function DataTable<Row>({
                   key={column.key}
                   className={cx(
                     // Below `md`: the first column is the row's title; the others read "name  value".
-                    'text-primary min-w-0 align-top wrap-anywhere md:table-cell',
-                    compact ? 'md:px-3 md:py-2' : 'md:px-4 md:py-3',
+                    'text-ui-foreground min-w-0 align-top wrap-anywhere md:table-cell',
+                    compact ? 'md:px-4 md:py-2.5' : 'md:px-4 md:py-3',
                     column.align === 'numeric' && 'tabular-nums md:text-right',
                     columnIndex > 0
                       ? 'grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline justify-items-start gap-x-3'
@@ -121,7 +126,10 @@ export function DataTable<Row>({
                   {/* The header row is visually hidden below `md`, so name the value here.
                       Hidden from assistive tech: it already reads the column header. */}
                   {columnIndex > 0 ? (
-                    <span aria-hidden="true" className="text-muted text-xs font-semibold md:hidden">
+                    <span
+                      aria-hidden="true"
+                      className="text-ui-muted-foreground text-xs font-semibold md:hidden"
+                    >
                       {column.header}
                     </span>
                   ) : null}

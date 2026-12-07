@@ -18,8 +18,6 @@ import {
 
 import roboticsWorkbench from '../../public/robotics-workbench.webp'
 import { ButtonLink } from './Button'
-import { Card } from './Card'
-import { Chip } from './Chip'
 import { Faq } from './Faq'
 import { JsonLd } from './JsonLd'
 
@@ -96,51 +94,55 @@ export async function Landing() {
         ]}
       />
 
-      <section
-        aria-labelledby="landing-title"
-        className="border-border-default mb-[var(--section-space)] grid items-center gap-7 border-b pb-[var(--section-space)] lg:grid-cols-[1.12fr_1fr] lg:gap-10 xl:gap-14"
-      >
-        <div className="min-w-0">
-          <h1
-            id="landing-title"
-            className="text-primary max-w-[19ch] text-[clamp(2rem,1.5rem+2vw,3.625rem)] leading-[1.08] font-bold tracking-tight text-balance"
-          >
-            {t('h1')}
-          </h1>
-          <p className="text-muted mt-4 max-w-[58ch] text-base leading-relaxed sm:text-lg">
-            {t('lead')}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2.5">
-            <ButtonLink href="/roadmap">{t('viewRoadmap')}</ButtonLink>
-            <ButtonLink href="/signup" kind="secondary">
-              {t('signUp')}
-            </ButtonLink>
+      <section aria-labelledby="landing-title" className="mb-[var(--section-space)]">
+        <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-10 xl:gap-14">
+          <div className="min-w-0">
+            <h1
+              id="landing-title"
+              className="text-ui-foreground max-w-[21ch] text-[clamp(1.875rem,1.4rem+2vw,3.25rem)] leading-[1.12] font-bold tracking-tight text-balance"
+            >
+              {t('h1')}
+            </h1>
+            <p className="text-ui-muted-foreground mt-4 max-w-[52ch] text-base leading-relaxed sm:text-lg">
+              {t('lead')}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2.5 sm:mt-6">
+              <ButtonLink href="/roadmap">{t('viewRoadmap')}</ButtonLink>
+              <ButtonLink href="/signup" kind="secondary">
+                {t('signUp')}
+              </ButtonLink>
+            </div>
+            <p className="text-ui-muted-foreground mt-3 max-w-[56ch] text-sm leading-relaxed">
+              {t('free')}
+            </p>
           </div>
-          <p className="text-muted mt-3 text-sm">{t('free')}</p>
-          <dl className="border-border-default mt-5 grid max-w-md grid-cols-3 gap-2 border-t pt-4">
-            {(
-              [
-                [t('statCourses'), courses.length],
-                [t('statModules'), moduleCount],
-                [t('statLessons'), lessonCount],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={String(label)} className="flex flex-col-reverse gap-0.5">
-                <dt className="text-muted text-xs font-medium">{label}</dt>
-                <dd className="text-primary text-xl font-semibold tabular-nums sm:text-2xl">
-                  {value.toLocaleString(locale)}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <Image
+            src={roboticsWorkbench}
+            alt=""
+            preload
+            sizes="(min-width: 1440px) 650px, (min-width: 1024px) 44vw, 94vw"
+            className="border-ui-border rounded-ui-panel aspect-[16/10] w-full border object-cover object-[50%_58%] lg:aspect-[4/3]"
+          />
         </div>
-        <Image
-          src={roboticsWorkbench}
-          alt=""
-          preload
-          sizes="(min-width: 1440px) 620px, (min-width: 1024px) 44vw, 94vw"
-          className="border-border-default aspect-[4/3] w-full rounded-[var(--radius-card)] border object-cover"
-        />
+
+        <dl className="border-ui-border divide-ui-border mt-6 grid grid-cols-3 divide-x border-y py-3 sm:mt-8 sm:py-4">
+          {(
+            [
+              [t('statCourses'), courses.length],
+              [t('statModules'), moduleCount],
+              [t('statLessons'), lessonCount],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={String(label)} className="flex min-w-0 flex-col-reverse gap-0.5 px-3 sm:px-5">
+              <dt className="text-ui-muted-foreground text-ui-caption font-medium sm:text-sm">
+                {label}
+              </dt>
+              <dd className="text-ui-foreground text-xl leading-tight font-semibold tabular-nums sm:text-2xl">
+                {value.toLocaleString(locale)}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <div className="flex flex-col gap-[var(--section-space)]">
@@ -150,40 +152,42 @@ export async function Landing() {
               <div>
                 <h2
                   id="landing-what"
-                  className="text-primary text-xl font-bold tracking-tight sm:text-2xl"
+                  className="text-ui-foreground text-xl font-bold tracking-tight sm:text-2xl"
                 >
                   {t('whatTitle')}
                 </h2>
-                <p className="text-muted mt-2 max-w-3xl text-sm leading-relaxed">{t('whatBody')}</p>
+                <p className="text-ui-muted-foreground mt-2 max-w-3xl text-sm leading-relaxed">
+                  {t('whatBody')}
+                </p>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 <Link
                   href="/guide"
-                  className="text-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2"
+                  className="text-ui-accent-foreground inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2"
                 >
                   {t('readGuide')}
                 </Link>
                 <Link
                   href="/tutorials"
-                  className="text-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2"
+                  className="text-ui-accent-foreground inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2"
                 >
                   {t('browseTutorials')}
                 </Link>
               </div>
             </div>
-            <ol className="border-border-default mt-4 grid border-t md:grid-cols-2 md:gap-x-8">
+            <ol className="border-ui-border mt-4 grid border-t md:grid-cols-2 md:gap-x-8">
               {(main.stages ?? [])
                 .flatMap((stage) => stage.modules ?? [])
                 .map((module) => (
-                  <li key={module.id} className="border-border-default border-b">
+                  <li key={module.id} className="border-ui-border border-b">
                     <Link
                       href={`/modules/${encodeURIComponent(module.id)}`}
-                      className="group hover:bg-surface flex h-full flex-col gap-1 px-1 py-3.5 sm:px-3"
+                      className="group hover:bg-ui-card flex h-full flex-col gap-1 px-1 py-3.5 sm:px-3"
                     >
-                      <span className="text-primary group-hover:text-accent font-semibold">
+                      <span className="text-ui-foreground group-hover:text-ui-accent-foreground font-semibold">
                         {module.title}
                       </span>
-                      <span className="text-muted text-sm">
+                      <span className="text-ui-muted-foreground text-sm">
                         {module.outcome
                           ? t('moduleOutcome', { outcome: module.outcome })
                           : metaDescription(module.summary, 140)}
@@ -196,71 +200,79 @@ export async function Landing() {
         ) : null}
 
         <section aria-labelledby="landing-who">
-          <h2 id="landing-who" className="text-primary text-xl font-bold">
+          <h2 id="landing-who" className="text-ui-foreground text-xl font-bold">
             {t('whoTitle')}
           </h2>
           <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
             {audiences.map(([title, body, href, link]) => (
-              <li key={title} className="border-border-default flex flex-col gap-2 border-t pt-4">
-                <h3 className="text-primary font-semibold">{title}</h3>
-                <p className="text-muted flex-1 text-sm">{body}</p>
+              <li key={title} className="border-ui-border flex flex-col gap-2 border-t pt-4">
+                <h3 className="text-ui-foreground font-semibold">{title}</h3>
+                <p className="text-ui-muted-foreground flex-1 text-sm">{body}</p>
                 <Link
                   href={href}
-                  className="text-accent text-sm font-medium underline underline-offset-2"
+                  className="text-ui-accent-foreground text-sm font-medium underline underline-offset-2"
                 >
                   {link}
                 </Link>
               </li>
             ))}
           </ul>
-          <p className="text-muted mt-3 max-w-3xl text-sm">{t('whoNot')}</p>
+          <p className="text-ui-muted-foreground mt-3 max-w-3xl text-sm">{t('whoNot')}</p>
         </section>
 
         <section aria-labelledby="landing-how">
-          <h2 id="landing-how" className="text-primary text-xl font-bold">
+          <h2 id="landing-how" className="text-ui-foreground text-xl font-bold">
             {t('howTitle')}
           </h2>
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {how.map(([title, body]) => (
-              <li key={title} className="border-border-default border-t pt-4">
-                <h3 className="text-primary font-semibold">{title}</h3>
-                <p className="text-muted mt-1 text-sm">{body}</p>
+              <li key={title} className="border-ui-border border-t pt-4">
+                <h3 className="text-ui-foreground font-semibold">{title}</h3>
+                <p className="text-ui-muted-foreground mt-1 text-sm">{body}</p>
               </li>
             ))}
           </ul>
         </section>
 
         {courses.map((course) => (
-          <Card as="section" key={course.id} aria-labelledby={`course-${course.id}`}>
+          <section
+            key={course.id}
+            aria-labelledby={`course-${course.id}`}
+            className="border-ui-border border-t pt-6 sm:pt-8"
+          >
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 id={`course-${course.id}`} className="text-primary text-xl font-bold">
-                <Link href={roadmapPath(course.id)} className="hover:text-accent">
+              <h2 id={`course-${course.id}`} className="text-ui-foreground text-xl font-bold">
+                <Link href={roadmapPath(course.id)} className="hover:text-ui-accent-foreground">
                   {course.title}
                 </Link>
               </h2>
-              <span className="text-muted text-sm">
+              <span className="text-ui-muted-foreground text-sm">
                 {tCourse('lessonCount', { count: course.lesson_count ?? 0 })}
               </span>
             </div>
-            <p className="text-muted mt-2 max-w-3xl text-sm">{plainText(course.summary)}</p>
+            <p className="text-ui-muted-foreground mt-2 max-w-3xl text-sm">
+              {plainText(course.summary)}
+            </p>
 
             {(course.stages ?? []).map((stage) => (
               <div key={stage.level} className="mt-5">
-                <h3 className="text-primary mb-2 flex items-center gap-2 text-sm font-semibold">
-                  <Chip tone="neutral">{stage.level_label ?? stage.level}</Chip>
-                  <span className="text-muted font-normal">
+                <h3 className="text-ui-foreground mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm font-semibold">
+                  {stage.level_label ?? stage.level}
+                  <span className="text-ui-muted-foreground font-normal">
                     {t('moduleCount', { count: (stage.modules ?? []).length })}
                   </span>
                 </h3>
-                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
                   {(stage.modules ?? []).map((module) => (
                     <li key={module.id}>
                       <Link
                         href={`/modules/${encodeURIComponent(module.id)}`}
-                        className="border-border-default hover:border-border-accent flex min-h-11 flex-col justify-center rounded-lg border px-3 py-2"
+                        className="group border-ui-border hover:bg-ui-secondary min-h-ui-control flex flex-col justify-center border-t py-2.5"
                       >
-                        <span className="text-primary text-sm font-medium">{module.title}</span>
-                        <span className="text-muted text-xs">
+                        <span className="text-ui-foreground text-sm font-medium group-hover:underline">
+                          {module.title}
+                        </span>
+                        <span className="text-ui-muted-foreground text-xs">
                           {tCourse('lessonCount', { count: module.lesson_count ?? 0 })}
                           {module.estimated_minutes
                             ? ` · ${formatMinutes(module.estimated_minutes, locale)}`
@@ -276,30 +288,33 @@ export async function Landing() {
             <p className="mt-5">
               <Link
                 href={roadmapPath(course.id)}
-                className="text-accent text-sm font-medium underline underline-offset-2"
+                className="text-ui-accent-foreground text-sm font-medium underline underline-offset-2"
               >
                 {t('openRoadmap', { course: course.title })}
               </Link>
             </p>
-          </Card>
+          </section>
         ))}
 
         <Faq id="landing-faq" title={t('faqTitle')} items={faq} />
 
-        <Card as="section" aria-labelledby="landing-resources">
-          <h2 id="landing-resources" className="text-primary text-lg font-bold">
+        <section
+          aria-labelledby="landing-resources"
+          className="border-ui-border border-t pt-6 sm:pt-8"
+        >
+          <h2 id="landing-resources" className="text-ui-foreground text-lg font-bold">
             {t('resourcesTitle')}
           </h2>
-          <p className="text-muted mt-1 max-w-3xl text-sm">{t('resourcesBody')}</p>
+          <p className="text-ui-muted-foreground mt-1 max-w-3xl text-sm">{t('resourcesBody')}</p>
           <p className="mt-3">
             <Link
               href="/resources"
-              className="text-accent text-sm font-medium underline underline-offset-2"
+              className="text-ui-accent-foreground text-sm font-medium underline underline-offset-2"
             >
               {t('openResources')}
             </Link>
           </p>
-        </Card>
+        </section>
       </div>
     </>
   )

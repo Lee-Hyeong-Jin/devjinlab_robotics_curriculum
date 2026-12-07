@@ -1,0 +1,47 @@
+/* Keep the new component roles distinct from the existing text-primary,
+ * text-muted, and text-accent utilities during migration. */
+@theme inline {
+  --color-ui-background: var(--bg-page);
+  --color-ui-foreground: var(--text-primary);
+  --color-ui-card: var(--bg-surface);
+  --color-ui-card-foreground: var(--text-primary);
+  --color-ui-popover: var(--bg-surface);
+  --color-ui-popover-foreground: var(--text-primary);
+  --color-ui-primary: var(--accent-primary);
+  --color-ui-primary-foreground: var(--text-on-accent);
+  --color-ui-secondary: var(--bg-subtle);
+  --color-ui-secondary-foreground: var(--text-primary);
+  --color-ui-muted: var(--bg-subtle);
+  --color-ui-muted-foreground: var(--text-muted);
+  --color-ui-accent: var(--bg-accent-light);
+  --color-ui-accent-foreground: var(--text-accent);
+  --color-ui-destructive: var(--status-danger);
+  --color-ui-destructive-foreground: var(--text-on-accent);
+  --color-ui-border: var(--border-default);
+  --color-ui-input: var(--border-input);
+  --color-ui-ring: var(--accent-primary);
+  --color-ui-info: var(--bg-accent-light);
+  --color-ui-info-foreground: var(--text-accent);
+  --color-ui-success: var(--bg-success-light);
+  --color-ui-success-foreground: var(--text-success);
+  --color-ui-warning: var(--bg-warning-light);
+  --color-ui-warning-foreground: var(--text-warning);
+
+  --radius-ui-control: var(--radius-control);
+  --radius-ui-panel: var(--radius-card);
+}
+
+/* Component dimensions and type use rem to follow the user's text scale. */
+@theme {
+  --spacing-ui-toolbar: 2rem;
+  --spacing-ui-compact: 2.25rem;
+  --spacing-ui-control: 2.75rem;
+  --spacing-ui-large: 3rem;
+  --text-ui-caption: 0.75rem;
+  --text-ui-caption--line-height: 1rem;
+  --text-ui-label: 0.875rem;
+  --text-ui-label--line-height: 1.25rem;
+  --text-ui-body: 1rem;
+  --text-ui-body--line-height: 1.5rem;
+  --shadow-ui-raised: 0 1px 2px rgb(15 17 21 / 0.08);
+}

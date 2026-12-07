@@ -28,10 +28,10 @@ export interface DeckCard extends ReviewCard {
 const EMPTY: ReviewState = {}
 
 const TONE: Record<Rating, string> = {
-  again: 'bg-surface text-danger border-danger',
-  hard: 'bg-surface text-warning border-border-default',
-  good: 'bg-surface text-primary border-border-default',
-  easy: 'bg-accent-solid text-on-accent border-transparent',
+  again: 'bg-ui-card text-ui-destructive border-ui-destructive',
+  hard: 'bg-ui-card text-ui-warning-foreground border-ui-border',
+  good: 'bg-ui-card text-ui-foreground border-ui-border',
+  easy: 'bg-ui-primary text-ui-primary-foreground border-transparent',
 }
 
 /**
@@ -77,7 +77,7 @@ export function ReviewDeck({ cards }: { cards: DeckCard[] }) {
       <EmptyState
         title={t('none')}
         action={
-          <Link href="/" className="text-accent text-sm underline underline-offset-2">
+          <Link href="/" className="text-ui-accent-foreground text-sm underline underline-offset-2">
             {t('title')}
           </Link>
         }
@@ -87,13 +87,13 @@ export function ReviewDeck({ cards }: { cards: DeckCard[] }) {
 
   return (
     <div className="mx-auto max-w-xl">
-      <p className="text-muted mb-3 text-sm" role="status">
+      <p className="text-ui-muted-foreground mb-3 text-sm" role="status">
         {t('due', { count: remaining.length })}
       </p>
 
       {state.error ? <FormMessage tone="error">{state.error}</FormMessage> : null}
       {state.message && !state.error ? (
-        <p className="text-success mb-3 text-sm" role="status">
+        <p className="text-ui-success-foreground mb-3 text-sm" role="status">
           {state.message}
         </p>
       ) : null}
@@ -105,30 +105,32 @@ export function ReviewDeck({ cards }: { cards: DeckCard[] }) {
           </Chip>
           <Link
             href={`/lessons/${encodeURIComponent(card.lesson_id)}`}
-            className={`text-accent text-xs underline underline-offset-2 ${card.lessonTitle ? '' : 'font-mono'}`}
+            className={`text-ui-accent-foreground text-xs underline underline-offset-2 ${card.lessonTitle ? '' : 'font-mono'}`}
           >
             {card.lessonTitle ?? card.lesson_id}
           </Link>
         </div>
 
-        <h2 id="review-card-front" className="text-muted text-xs font-semibold">
+        <h2 id="review-card-front" className="text-ui-muted-foreground text-xs font-semibold">
           {t('front')}
         </h2>
         <MarkdownBody className="mt-1 text-lg">{card.frontBody ?? card.front}</MarkdownBody>
 
         {revealed ? (
           <>
-            <h3 className="text-muted mt-5 text-xs font-semibold">{t('back')}</h3>
+            <h3 className="text-ui-muted-foreground mt-5 text-xs font-semibold">{t('back')}</h3>
             <MarkdownBody className="mt-1">{card.backBody ?? card.back}</MarkdownBody>
           </>
         ) : null}
 
-        <div className="border-border-default mt-5 border-t pt-4">
+        <div className="border-ui-border mt-5 border-t pt-4">
           {revealed ? (
             <form action={formAction}>
               <input type="hidden" name="cardId" value={card.card_id} />
               <fieldset>
-                <legend className="text-muted mb-2 text-xs font-semibold">{t('rate')}</legend>
+                <legend className="text-ui-muted-foreground mb-2 text-xs font-semibold">
+                  {t('rate')}
+                </legend>
                 <div className="flex flex-wrap gap-2">
                   {RATINGS.map((rating, index) => (
                     <button
@@ -154,7 +156,7 @@ export function ReviewDeck({ cards }: { cards: DeckCard[] }) {
                 interacted.current = true
                 setRevealedId(card.card_id)
               }}
-              className="bg-accent-solid text-on-accent min-h-11 rounded-lg border border-transparent px-4 py-2 text-sm font-medium"
+              className="bg-ui-primary text-ui-primary-foreground min-h-11 rounded-lg border border-transparent px-4 py-2 text-sm font-medium"
             >
               {t('reveal')}
             </button>

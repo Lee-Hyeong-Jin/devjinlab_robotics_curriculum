@@ -35,32 +35,32 @@ export function ProblemSet({ problems }: ProblemSetProps) {
   return (
     <ol className="flex flex-col gap-5">
       {problems.map((problem, index) => (
-        <li
-          key={problem.id}
-          className="border-border-default border-t pt-4 first:border-t-0 first:pt-0"
-        >
+        <li key={problem.id} className="border-ui-border border-t pt-4 first:border-t-0 first:pt-0">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="text-muted text-xs font-semibold">{index + 1}</span>
+            <span className="text-ui-muted-foreground text-xs font-semibold">{index + 1}</span>
             <Chip>{t(`type.${problem.type}`)}</Chip>
-            <span className="text-muted text-xs" aria-label={t('stars', { count: problem.stars })}>
+            <span
+              className="text-ui-muted-foreground text-xs"
+              aria-label={t('stars', { count: problem.stars })}
+            >
               {stars(problem.stars)}
             </span>
             {problem.refers_to.length > 0 ? (
-              <span className="text-muted text-xs">
+              <span className="text-ui-muted-foreground text-xs">
                 {t('refersTo')}: {problem.refers_to.join(' · ')}
               </span>
             ) : null}
           </div>
           <MarkdownBody>{problem.prompt}</MarkdownBody>
           {problem.solution ? (
-            <details className="border-border-default mt-3 rounded-lg border px-3 py-2">
-              <summary className="text-accent cursor-pointer text-sm font-medium">
+            <details className="border-ui-border mt-3 rounded-lg border px-3 py-2">
+              <summary className="text-ui-accent-foreground cursor-pointer text-sm font-medium">
                 {t(`policy.${problem.solution_policy}`)}
               </summary>
               <div className="mt-2">
                 <MarkdownBody>{problem.solution}</MarkdownBody>
                 {problem.tolerance !== null ? (
-                  <p className="text-muted mt-2 text-xs">
+                  <p className="text-ui-muted-foreground mt-2 text-xs">
                     {t('tolerance')}: <code className="font-mono">{problem.tolerance}</code>
                   </p>
                 ) : null}

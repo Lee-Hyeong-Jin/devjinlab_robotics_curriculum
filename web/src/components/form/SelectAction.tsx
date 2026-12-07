@@ -1,5 +1,7 @@
 'use client'
 
+import { NativeSelect } from '@/components/ui/native-select'
+
 import { startTransition, useActionState, useId, useState } from 'react'
 
 import { EMPTY_ACTION_STATE, type ActionState } from '@/lib/actions/result'
@@ -52,10 +54,13 @@ export function SelectAction({ action, hidden, selects, label, pendingLabel }: S
       ))}
       {selects.map((select) => (
         <div key={select.name} className="flex flex-col gap-1">
-          <label htmlFor={`${prefix}-${select.name}`} className="text-muted text-xs font-medium">
+          <label
+            htmlFor={`${prefix}-${select.name}`}
+            className="text-ui-muted-foreground text-xs font-medium"
+          >
             {select.label}
           </label>
-          <select
+          <NativeSelect
             id={`${prefix}-${select.name}`}
             name={select.name}
             value={draft[select.name] ?? select.value}
@@ -64,26 +69,25 @@ export function SelectAction({ action, hidden, selects, label, pendingLabel }: S
               setDraft((fields) => ({ ...fields, [select.name]: value }))
             }}
             disabled={pending}
-            className="bg-surface border-border-default text-primary min-h-11 rounded-lg border px-2 py-1.5 text-base sm:text-sm"
           >
             {select.options.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       ))}
       <SubmitButton kind="secondary" pendingLabel={pendingLabel} pending={pending}>
         {label}
       </SubmitButton>
       {state.error ? (
-        <p role="alert" className="text-danger basis-full text-xs">
+        <p role="alert" className="text-ui-destructive basis-full text-xs">
           {state.error}
         </p>
       ) : null}
       {state.message ? (
-        <p role="status" className="text-success basis-full text-xs">
+        <p role="status" className="text-ui-success-foreground basis-full text-xs">
           {state.message}
         </p>
       ) : null}

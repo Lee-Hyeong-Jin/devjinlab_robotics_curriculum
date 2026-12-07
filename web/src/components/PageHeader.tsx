@@ -24,7 +24,7 @@ export function PageHeader({
     <header
       className={cx('flex min-w-0 flex-col', compact ? 'mb-4 gap-1.5' : 'mb-6 gap-2.5 sm:mb-7')}
     >
-      {eyebrow ? <div className="text-muted text-sm">{eyebrow}</div> : null}
+      {eyebrow ? <div className="text-ui-muted-foreground text-sm">{eyebrow}</div> : null}
       <div
         className={cx(
           'flex flex-wrap justify-between',
@@ -33,7 +33,7 @@ export function PageHeader({
       >
         <h1
           className={cx(
-            'page-title text-primary min-w-0 wrap-anywhere',
+            'page-title text-ui-foreground min-w-0 wrap-anywhere',
             compact && 'page-title-compact',
           )}
         >
@@ -46,7 +46,7 @@ export function PageHeader({
       {subtitle ? (
         <p
           className={cx(
-            'text-muted max-w-[var(--reading-measure)] leading-relaxed',
+            'text-ui-muted-foreground max-w-[var(--reading-measure)] leading-relaxed',
             compact ? 'text-sm' : 'text-sm sm:text-base',
           )}
         >

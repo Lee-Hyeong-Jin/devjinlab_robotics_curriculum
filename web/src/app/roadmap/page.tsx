@@ -137,10 +137,10 @@ export default async function RoadmapPage({ searchParams }: Props) {
 
       {goals.length > 0 ? (
         <Card as="section" className="mb-8" aria-labelledby="goal-heading">
-          <h2 id="goal-heading" className="text-primary font-semibold">
+          <h2 id="goal-heading" className="text-ui-foreground font-semibold">
             {t('goalHeading')}
           </h2>
-          <p className="text-muted mt-1 mb-3 max-w-3xl text-sm">{t('goalHint')}</p>
+          <p className="text-ui-muted-foreground mt-1 mb-3 max-w-3xl text-sm">{t('goalHint')}</p>
           <nav aria-label={t('goalHeading')}>
             <ul className="flex flex-wrap gap-2">
               {[{ id: null, title: t('goalAll') }, ...goals].map((entry) => {
@@ -151,10 +151,10 @@ export default async function RoadmapPage({ searchParams }: Props) {
                       href={roadmapHref(courseId, defaultCourseId(), entry.id)}
                       aria-current={current ? 'page' : undefined}
                       className={cx(
-                        'inline-flex min-h-11 items-center rounded-full border px-3 py-1 text-sm sm:min-h-9',
+                        'rounded-ui-control inline-flex min-h-11 items-center border px-3 py-1 text-sm sm:min-h-9',
                         current
-                          ? 'bg-accent-light border-border-accent text-accent font-medium'
-                          : 'bg-surface border-border-default text-primary hover:bg-subtle',
+                          ? 'bg-ui-accent border-border-accent text-ui-accent-foreground font-medium'
+                          : 'bg-ui-card border-ui-border text-ui-foreground hover:bg-ui-secondary',
                       )}
                     >
                       {entry.title}
@@ -166,10 +166,10 @@ export default async function RoadmapPage({ searchParams }: Props) {
           </nav>
 
           {goal && onGoal ? (
-            <div className="border-border-default mt-4 border-t pt-4">
-              <p className="text-primary text-sm font-medium">{goal.title}</p>
-              <p className="text-muted mt-1 max-w-3xl text-sm">{goal.summary}</p>
-              <p className="text-primary mt-2 text-sm" role="status">
+            <div className="border-ui-border mt-4 border-t pt-4">
+              <p className="text-ui-foreground text-sm font-medium">{goal.title}</p>
+              <p className="text-ui-muted-foreground mt-1 max-w-3xl text-sm">{goal.summary}</p>
+              <p className="text-ui-foreground mt-2 text-sm" role="status">
                 {t('goalProgress', {
                   done: onGoal.done,
                   total: onGoal.total,
@@ -182,17 +182,17 @@ export default async function RoadmapPage({ searchParams }: Props) {
                   const state = states[lesson.id] ?? 'available'
                   return (
                     <li key={lesson.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
-                      <span className="text-muted w-6 shrink-0 text-right tabular-nums">
+                      <span className="text-ui-muted-foreground w-6 shrink-0 text-right tabular-nums">
                         {index + 1}.
                       </span>
                       <Link
                         href={`/modules/${encodeURIComponent(lesson.module_id)}/${encodeURIComponent(lesson.id)}`}
-                        className="text-accent underline underline-offset-2"
+                        className="text-ui-accent-foreground underline underline-offset-2"
                       >
                         {lesson.title}
                       </Link>
                       <StatusDot state={state} label={tState(state)} />
-                      <span className="text-muted text-xs">
+                      <span className="text-ui-muted-foreground text-xs">
                         {formatMinutes(lesson.estimated_minutes, locale)}
                       </span>
                     </li>
@@ -208,10 +208,10 @@ export default async function RoadmapPage({ searchParams }: Props) {
         {stages.map((stage, index) => (
           <section key={stage.level || index} aria-labelledby={`stage-${index}`}>
             <div className="mb-3 flex flex-wrap items-center gap-4">
-              <h2 id={`stage-${index}`} className="text-primary text-lg font-bold">
+              <h2 id={`stage-${index}`} className="text-ui-foreground text-lg font-bold">
                 {t('stage', { level: stage.levelLabel })}
               </h2>
-              <span className="text-muted text-sm">
+              <span className="text-ui-muted-foreground text-sm">
                 {t('stageLessons', { done: stage.lessonsDone, total: stage.lessonsTotal })}
               </span>
               <ProgressBar
@@ -221,7 +221,7 @@ export default async function RoadmapPage({ searchParams }: Props) {
                 showValue
               />
             </div>
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
               {stage.modules.map((module) => (
                 <li
                   key={module.id}
@@ -230,12 +230,12 @@ export default async function RoadmapPage({ searchParams }: Props) {
                   // perfectly usable — the line above each card says which is which.
                   className={
                     goal && lessonsOnPath(goal, module.id) > 0
-                      ? 'ring-border-accent rounded-[var(--radius-card)] ring-2 ring-offset-2 ring-offset-transparent'
+                      ? 'ring-border-accent rounded-ui-panel ring-2 ring-offset-2 ring-offset-transparent'
                       : undefined
                   }
                 >
                   {goal ? (
-                    <p className="text-muted mb-1 text-xs">
+                    <p className="text-ui-muted-foreground mb-1 text-xs">
                       {lessonsOnPath(goal, module.id) === 0
                         ? t('goalModuleOff')
                         : t('goalModuleOn', {
@@ -251,7 +251,6 @@ export default async function RoadmapPage({ searchParams }: Props) {
                     progress={module.progress}
                     lessonsTotal={module.lessonsTotal}
                     lessonsDone={doneCount(module.lessons.map((lesson) => lesson.state))}
-                    level={stage.levelLabel}
                     stateLabel={tState(module.state)}
                     lessonsLabel={t('lessonCount', { count: module.lessonsTotal })}
                     progressLabel={t('colProgress')}
